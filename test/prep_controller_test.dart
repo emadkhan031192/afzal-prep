@@ -38,6 +38,17 @@ void main() {
     },
   );
 
+  test('small text size is the default; stored choice is honoured', () async {
+    final fresh = await PrepController.load(
+      data: fixtureData(),
+      store: InMemoryPrepStore(),
+    );
+    expect(fresh.textSize, TextSizeChoice.small);
+    expect(TextSizeChoiceX.fromStorage(null), TextSizeChoice.small);
+    expect(TextSizeChoiceX.fromStorage('medium'), TextSizeChoice.medium);
+    expect(TextSizeChoiceX.fromStorage('large'), TextSizeChoice.large);
+  });
+
   test('wrong answers collect, then clear when answered correctly', () async {
     final store = InMemoryPrepStore();
     final controller = fixtureController(store: store);

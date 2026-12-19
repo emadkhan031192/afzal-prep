@@ -48,7 +48,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(controller.language, AppLanguage.english);
-    expect(find.text('Afzal Prep'), findsOneWidget);
+    expect(find.text('Afzal Preps'), findsOneWidget);
     expect(find.text('Check Syllabus'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Preps'), findsOneWidget);

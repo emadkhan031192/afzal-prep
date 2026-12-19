@@ -308,7 +308,7 @@ class _AggregateCalculatorScreenState extends State<AggregateCalculatorScreen> {
               : () => copyText(
                   context,
                   c,
-                  '${c.s.aggregate}: ${aggregate.toStringAsFixed(2)}% — Afzal Prep\n${c.s.estimateNote}',
+                  '${c.s.aggregate}: ${aggregate.toStringAsFixed(2)}% — Afzal Preps\n${c.s.estimateNote}',
                 ),
           icon: const Icon(Icons.share_outlined, size: 18),
           label: Text(c.s.shareResult),
@@ -426,8 +426,8 @@ class _PercentageCalculatorScreenState
             context,
             c,
             targetMode
-                ? '${c.s.marksNeeded}: ${needed?.toStringAsFixed(0)} / ${total.text} — Afzal Prep'
-                : '${c.s.percentage}: ${pct?.toStringAsFixed(2)}% (${obtained.text}/${total.text}) — Afzal Prep',
+                ? '${c.s.marksNeeded}: ${needed?.toStringAsFixed(0)} / ${total.text} — Afzal Preps'
+                : '${c.s.percentage}: ${pct?.toStringAsFixed(2)}% (${obtained.text}/${total.text}) — Afzal Preps',
           ),
           icon: const Icon(Icons.share_outlined, size: 18),
           label: Text(c.s.shareResult),
@@ -639,7 +639,7 @@ class _AgeCalculatorScreenState extends State<AgeCalculatorScreen> {
             context,
             c,
             '${c.s.ageForPost}: ${c.s.ageText(result.years, result.months, result.days)} '
-            '(${result.eligible ? c.s.withinLimit : c.s.overLimit}, ${c.s.limitText(result.effectiveLimitYears)}) — Afzal Prep\n${c.s.estimateNote}',
+            '(${result.eligible ? c.s.withinLimit : c.s.overLimit}, ${c.s.limitText(result.effectiveLimitYears)}) — Afzal Preps\n${c.s.estimateNote}',
           ),
           icon: const Icon(Icons.share_outlined, size: 18),
           label: Text(c.s.shareResult),

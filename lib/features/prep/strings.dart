@@ -8,7 +8,7 @@ class S {
   bool get ur => lang.isUrdu;
   String t(String urdu, String english) => ur ? urdu : english;
 
-  String get appTitle => t('افضل تیاری', 'Afzal Prep');
+  String get appTitle => t('افضل تیاری', 'Afzal Preps');
   String get disclaimer => t(
     'صرف مشق کے لیے مواد — کسی ٹیسٹنگ ادارے کی سرکاری ایپ نہیں',
     'Practice material only — not an official app of any testing body',

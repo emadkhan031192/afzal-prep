@@ -1,4 +1,4 @@
-# Afzal Prep
+# Afzal Preps
 
 Standalone Flutter prototype for the Afzal E Services test-preparation section.
 It is developed and tested separately, then the `lib/features/prep/` code will be

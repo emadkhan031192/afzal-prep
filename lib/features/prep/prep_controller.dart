@@ -83,10 +83,13 @@ extension TextSizeChoiceX on TextSizeChoice {
     TextSizeChoice.medium => 1.0,
     TextSizeChoice.large => 1.15,
   };
+  // Small is the default (user decision 2026-12-19): more content fits
+  // on screen. Medium/large remain selectable in Account settings, and a
+  // previously stored choice is always honoured.
   static TextSizeChoice fromStorage(String? value) => switch (value) {
-    'small' => TextSizeChoice.small,
+    'medium' => TextSizeChoice.medium,
     'large' => TextSizeChoice.large,
-    _ => TextSizeChoice.medium,
+    _ => TextSizeChoice.small,
   };
 }
 
@@ -95,7 +98,7 @@ class PrepController extends ChangeNotifier {
     required this.data,
     required this.store,
     this.language = AppLanguage.urdu,
-    this.textSize = TextSizeChoice.medium,
+    this.textSize = TextSizeChoice.small,
     this.hintsEnabled = true,
     Set<String>? studiedQuestionIds,
     Set<String>? savedQuestionIds,

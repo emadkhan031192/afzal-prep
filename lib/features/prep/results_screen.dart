@@ -251,7 +251,7 @@ class ResultsScreen extends StatelessWidget {
                 context,
                 c,
                 '${config.title}: ${score.correct}/${score.total} '
-                '(${c.s.correctPercent(pct)}) — Afzal Prep',
+                '(${c.s.correctPercent(pct)}) — Afzal Preps',
               ),
               icon: const Icon(Icons.share_outlined, size: 18),
               label: Text(c.s.shareResult),
