@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'models.dart';
 import 'prep_controller.dart';
 import 'test_engine.dart';
+import 'test_screens.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -12,233 +13,456 @@ class ResultsScreen extends StatelessWidget {
     required this.controller,
     required this.config,
     required this.answers,
+    required this.score,
     required this.timeUsed,
-    required this.onRetry,
   });
 
   final PrepController controller;
   final TestConfig config;
   final Map<int, int> answers;
+  final TestScore score;
   final Duration timeUsed;
-  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
-    final score = scoreTest(config.questions, answers);
+    final c = controller;
+    final wrong = score.answered - score.correct;
+    final skipped = score.total - score.answered;
+    final pct = (score.accuracy * 100).round();
     final weakest = score.weakestSubjectId == null
         ? null
-        : controller.data.subjectName(score.weakestSubjectId!);
-    final mistakes = <int>[
-      for (var i = 0; i < config.questions.length; i++)
-        if (answers[i] != config.questions[i].correctIndex) i,
-    ];
+        : c.data.subjectById[score.weakestSubjectId!];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Result · نتیجہ')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [PrepColors.greenDark, PrepColors.green],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(28),
-            ),
-            child: Column(
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+          children: [
+            Row(
               children: [
-                const Text('🎉', style: TextStyle(fontSize: 38)),
-                const SizedBox(height: 8),
-                Text(
-                  '${score.correct} / ${score.total}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 46,
-                    fontWeight: FontWeight.w900,
+                Expanded(
+                  child: Text(
+                    c.s.resultTitle,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
                 ),
-                Text(
-                  config.title,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Accuracy ${(score.accuracy * 100).round()}% · '
-                  'Answered ${score.answered}/${score.total} · '
-                  'Time ${formatDuration(timeUsed)}',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white70),
+                IconButton(
+                  onPressed: () =>
+                      Navigator.of(context).popUntil((r) => r.isFirst),
+                  icon: const Icon(Icons.close),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 20),
-          const SectionHeader(
-            urdu: 'مضمون کے حساب سے',
-            english: 'Subject-wise breakdown',
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                children: [
-                  for (final item in score.subjectScores) ...[
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            controller.data.subjectName(item.subjectId),
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
-                        ),
-                        Text(
-                          '${item.correct} / ${item.total}',
-                          style: const TextStyle(fontWeight: FontWeight.w900),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 7),
-                    LinearProgressIndicator(
-                      value: item.percent,
-                      minHeight: 9,
-                      borderRadius: BorderRadius.circular(999),
-                      color: item.percent >= 0.7
-                          ? PrepColors.green
-                          : item.percent >= 0.45
-                          ? PrepColors.amber
-                          : PrepColors.red,
-                      backgroundColor: PrepColors.creamDark,
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          if (weakest != null) ...[
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: PrepColors.amberSoft,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: PrepColors.amber),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.trending_down, color: PrepColors.amber),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Weakest subject: $weakest. Prepare this subject next.',
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 18),
-          FilledButton.icon(
-            onPressed: onRetry,
-            icon: const Icon(Icons.replay),
-            label: const Text('Retry Test · دوبارہ ٹیسٹ'),
-          ),
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            onPressed: () =>
-                Navigator.of(context).popUntil((route) => route.isFirst),
-            icon: const Icon(Icons.home_outlined),
-            label: const Text('Back to Prep Home'),
-          ),
-          const SizedBox(height: 24),
-          SectionHeader(
-            urdu: 'غلطیوں کا جائزہ',
-            english: 'Review mistakes (${mistakes.length})',
-          ),
-          const SizedBox(height: 12),
-          if (mistakes.isEmpty)
-            const Card(
+            Card(
               child: Padding(
-                padding: EdgeInsets.all(20),
-                child: Text(
-                  'Perfect score — no mistakes to review.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontWeight: FontWeight.w900),
+                padding: const EdgeInsets.symmetric(vertical: 18),
+                child: Column(
+                  children: [
+                    SizedBox(
+                      width: 150,
+                      height: 150,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          SizedBox(
+                            width: 150,
+                            height: 150,
+                            child: CircularProgressIndicator(
+                              value: score.accuracy == 0
+                                  ? 0.001
+                                  : score.accuracy,
+                              strokeWidth: 13,
+                              backgroundColor: PrepColors.creamDark,
+                              color: PrepColors.greenBright,
+                            ),
+                          ),
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '${score.correct} / ${score.total}',
+                                style: const TextStyle(
+                                  fontSize: 30,
+                                  fontWeight: FontWeight.w900,
+                                  color: PrepColors.green,
+                                ),
+                              ),
+                              Text(
+                                c.s.correctPercent(pct),
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  color: PrepColors.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      c.s.encouragementGood,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    Text(
+                      c.s.encouragementNote,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: PrepColors.muted,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            )
-          else
-            for (final i in mistakes) ...[
-              _MistakeCard(
-                question: config.questions[i],
-                index: i,
-                selectedIndex: answers[i],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                _stat(
+                  '${score.correct}',
+                  c.s.correct,
+                  PrepColors.greenSoft,
+                  PrepColors.green,
+                ),
+                _stat('$wrong', c.s.wrong, PrepColors.redSoft, PrepColors.red),
+                _stat(
+                  '$skipped',
+                  c.s.skipped,
+                  PrepColors.creamDark,
+                  PrepColors.ink,
+                ),
+                _stat(
+                  formatDuration(timeUsed),
+                  c.s.timeUsed,
+                  const Color(0xFFE3EAF7),
+                  PrepColors.navy,
+                ),
+              ],
+            ),
+            SectionTitle(text: c.s.bySubject),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  children: [
+                    for (final ss in score.subjectScores.reversed)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    c.data.subjectById[ss.subjectId] == null
+                                        ? ss.subjectId
+                                        : c.s.subjectName(
+                                            c.data.subjectById[ss.subjectId]!,
+                                          ),
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  '${ss.correct} / ${ss.total}',
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    color: PrepColors.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            LinearProgressIndicator(
+                              value: ss.percent == 0 ? 0.001 : ss.percent,
+                              minHeight: 7,
+                              borderRadius: BorderRadius.circular(999),
+                              backgroundColor: PrepColors.creamDark,
+                              color: PrepColors.navy,
+                            ),
+                          ],
+                        ),
+                      ),
+                    if (weakest != null)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          c.s.weakestSubject(c.s.subjectName(weakest)),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: PrepColors.red,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 12),
-            ],
-        ],
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => WrongAnswersScreen(
+                    controller: c,
+                    questions: config.questions,
+                    answers: answers,
+                    sourceLabel: config.title,
+                  ),
+                ),
+              ),
+              child: Text(c.s.seeWrong),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.of(context).pushReplacement(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            TestScreen(controller: c, config: config),
+                      ),
+                    ),
+                    child: Text(c.s.retry),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextButton(
+                    onPressed: () =>
+                        Navigator.of(context).popUntil((r) => r.isFirst),
+                    child: Text(c.s.backToPreps),
+                  ),
+                ),
+              ],
+            ),
+            TextButton.icon(
+              onPressed: () => copyText(
+                context,
+                c,
+                '${config.title}: ${score.correct}/${score.total} '
+                '(${c.s.correctPercent(pct)}) — Afzal Prep',
+              ),
+              icon: const Icon(Icons.share_outlined, size: 18),
+              label: Text(c.s.shareResult),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _stat(String value, String label, Color bg, Color fg) {
+    return Expanded(
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 3),
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          children: [
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w900,
+                color: fg,
+              ),
+            ),
+            Text(label, style: const TextStyle(fontSize: 11.5)),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _MistakeCard extends StatelessWidget {
-  const _MistakeCard({
-    required this.question,
-    required this.index,
-    required this.selectedIndex,
+/// غلط جوابات list (design p23). With [questions]/[answers] it shows one
+/// test's mistakes; without them it shows the collected wrong answers.
+class WrongAnswersScreen extends StatelessWidget {
+  const WrongAnswersScreen({
+    super.key,
+    required this.controller,
+    this.questions,
+    this.answers,
+    this.sourceLabel,
   });
 
-  final PrepQuestion question;
-  final int index;
-  final int? selectedIndex;
+  final PrepController controller;
+  final List<PrepQuestion>? questions;
+  final Map<int, int>? answers;
+  final String? sourceLabel;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+    final c = controller;
+    final items = <(PrepQuestion, int?, String)>[];
+    if (questions != null && answers != null) {
+      for (var i = 0; i < questions!.length; i++) {
+        if (answers![i] != questions![i].correctIndex) {
+          items.add((questions![i], answers![i], sourceLabel ?? ''));
+        }
+      }
+    } else {
+      for (final w in c.wrongAnswers) {
+        final q = c.data.questionById[w.questionId];
+        if (q != null) items.add((q, w.chosenIndex, w.sourceLabel));
+      }
+    }
+
+    return Scaffold(
+      body: SafeArea(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SmartText(
-              '${index + 1}. ${question.text}',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              selectedIndex == null
-                  ? 'Your answer: Not attempted'
-                  : 'Your answer: ${question.options[selectedIndex!]}',
-              style: const TextStyle(
-                color: PrepColors.red,
-                fontWeight: FontWeight.w700,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: PrepHeader(
+                controller: c,
+                title: c.s.wrongAnswers,
+                subtitle: c.s.questionsTotal(items.length),
+                showToggle: false,
+                onBack: () => Navigator.of(context).maybePop(),
               ),
             ),
-            const SizedBox(height: 5),
-            SmartText(
-              'Correct: ${question.correctAnswer}',
-              style: const TextStyle(
-                color: PrepColors.green,
-                fontWeight: FontWeight.w900,
-              ),
+            Expanded(
+              child: items.isEmpty
+                  ? EmptyState(
+                      icon: Icons.celebration_outlined,
+                      title: c.s.noWrongAnswers,
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                      itemCount: items.length,
+                      itemBuilder: (context, i) {
+                        final (q, chosen, source) = items[i];
+                        final subject = c.data.subjectById[q.subjectId];
+                        return Card(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Row(
+                                  children: [
+                                    if (subject != null)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: PrepColors.creamDark,
+                                          borderRadius: BorderRadius.circular(
+                                            999,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          c.s.subjectName(subject),
+                                          style: const TextStyle(fontSize: 11),
+                                        ),
+                                      ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        source,
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          color: PrepColors.muted,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  q.text,
+                                  style: const TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.55,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: PrepColors.redSoft,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    '✕ ${c.s.yourAnswer}: '
+                                    '${chosen == null || chosen < 0 ? c.s.notAnswered : q.options[chosen]}',
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: PrepColors.red,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: PrepColors.greenSoft,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    '✓ ${c.s.correctAnswer}: ${q.correctAnswer}',
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: PrepColors.green,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
             ),
-            if (question.explanation.isNotEmpty) ...[
-              const SizedBox(height: 7),
-              SmartText(
-                question.explanation,
-                style: const TextStyle(color: PrepColors.muted),
+            if (items.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => startTest(
+                      context,
+                      c,
+                      TestConfig(
+                        title: c.s.wrongAnswers,
+                        subtitle: c.s.wrongSub,
+                        questions: items.map((e) => e.$1).toList(),
+                        style: TestStyle.instant,
+                        sourceType: ContentSourceType.wrongAnswers,
+                        duration: durationForQuestionCount(items.length),
+                      ),
+                    ),
+                    child: Text(c.s.repracticeThese),
+                  ),
+                ),
               ),
-            ],
           ],
         ),
       ),

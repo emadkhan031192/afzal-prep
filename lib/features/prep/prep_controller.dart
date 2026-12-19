@@ -1,46 +1,36 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models.dart';
+import 'strings.dart';
 
 abstract class PrepStore {
-  Future<PrepMode?> loadMode();
-  Future<void> saveMode(PrepMode mode);
-  Future<bool?> loadHintsEnabled();
-  Future<void> saveHintsEnabled(bool value);
+  Future<String?> loadString(String key);
+  Future<void> saveString(String key, String value);
+  Future<bool?> loadBool(String key);
+  Future<void> saveBool(String key, bool value);
   Future<Set<String>> loadStringSet(String key);
   Future<void> saveStringSet(String key, Set<String> value);
 }
 
 class SharedPreferencesPrepStore implements PrepStore {
-  static const _modeKey = 'prep_mode';
-  static const _hintsKey = 'prep_hints_enabled';
-
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
 
   @override
-  Future<PrepMode?> loadMode() async {
-    final prefs = await _prefs;
-    return PrepModeLabel.fromStorage(prefs.getString(_modeKey));
-  }
+  Future<String?> loadString(String key) async => (await _prefs).getString(key);
 
   @override
-  Future<void> saveMode(PrepMode mode) async {
-    final prefs = await _prefs;
-    await prefs.setString(_modeKey, mode.storageValue);
-  }
+  Future<void> saveString(String key, String value) async =>
+      (await _prefs).setString(key, value);
 
   @override
-  Future<bool?> loadHintsEnabled() async {
-    final prefs = await _prefs;
-    return prefs.getBool(_hintsKey);
-  }
+  Future<bool?> loadBool(String key) async => (await _prefs).getBool(key);
 
   @override
-  Future<void> saveHintsEnabled(bool value) async {
-    final prefs = await _prefs;
-    await prefs.setBool(_hintsKey, value);
-  }
+  Future<void> saveBool(String key, bool value) async =>
+      (await _prefs).setBool(key, value);
 
   @override
   Future<Set<String>> loadStringSet(String key) async {
@@ -56,24 +46,24 @@ class SharedPreferencesPrepStore implements PrepStore {
 }
 
 class InMemoryPrepStore implements PrepStore {
-  PrepMode? mode;
-  bool? hintsEnabled;
+  final Map<String, String> strings = {};
+  final Map<String, bool> bools = {};
   final Map<String, Set<String>> sets = {};
 
   @override
-  Future<PrepMode?> loadMode() async => mode;
+  Future<String?> loadString(String key) async => strings[key];
 
   @override
-  Future<void> saveMode(PrepMode mode) async {
-    this.mode = mode;
+  Future<void> saveString(String key, String value) async {
+    strings[key] = value;
   }
 
   @override
-  Future<bool?> loadHintsEnabled() async => hintsEnabled;
+  Future<bool?> loadBool(String key) async => bools[key];
 
   @override
-  Future<void> saveHintsEnabled(bool value) async {
-    hintsEnabled = value;
+  Future<void> saveBool(String key, bool value) async {
+    bools[key] = value;
   }
 
   @override
@@ -85,56 +75,138 @@ class InMemoryPrepStore implements PrepStore {
   }
 }
 
+enum TextSizeChoice { small, medium, large }
+
+extension TextSizeChoiceX on TextSizeChoice {
+  double get scale => switch (this) {
+    TextSizeChoice.small => 0.9,
+    TextSizeChoice.medium => 1.0,
+    TextSizeChoice.large => 1.15,
+  };
+  static TextSizeChoice fromStorage(String? value) => switch (value) {
+    'small' => TextSizeChoice.small,
+    'large' => TextSizeChoice.large,
+    _ => TextSizeChoice.medium,
+  };
+}
+
 class PrepController extends ChangeNotifier {
   PrepController({
     required this.data,
     required this.store,
-    this.mode,
+    this.language = AppLanguage.urdu,
+    this.textSize = TextSizeChoice.medium,
     this.hintsEnabled = true,
     Set<String>? studiedQuestionIds,
     Set<String>? savedQuestionIds,
+    Set<String>? savedPaperIds,
+    List<WrongAnswer>? wrongAnswers,
+    List<ResultRecord>? results,
+    this.lastActivity,
   }) : studiedQuestionIds = studiedQuestionIds ?? <String>{},
-       savedQuestionIds = savedQuestionIds ?? <String>{};
+       savedQuestionIds = savedQuestionIds ?? <String>{},
+       savedPaperIds = savedPaperIds ?? <String>{},
+       wrongAnswers = wrongAnswers ?? <WrongAnswer>[],
+       results = results ?? <ResultRecord>[];
 
+  // Keys kept from v1 where they still apply (studied/saved/hints) so an
+  // upgrade does not lose progress. The old prep_mode key is simply ignored.
   static const studiedKey = 'prep_studied_question_ids';
   static const savedKey = 'prep_saved_question_ids';
+  static const savedPapersKey = 'prep_saved_paper_ids';
+  static const hintsKey = 'prep_hints_enabled';
+  static const languageKey = 'prep_language';
+  static const textSizeKey = 'prep_text_size';
+  static const wrongKey = 'prep_wrong_answers';
+  static const resultsKey = 'prep_results';
+  static const lastActivityKey = 'prep_last_activity';
 
   final PrepData data;
   final PrepStore store;
-  PrepMode? mode;
+  AppLanguage language;
+  TextSizeChoice textSize;
   bool hintsEnabled;
   final Set<String> studiedQuestionIds;
   final Set<String> savedQuestionIds;
+  final Set<String> savedPaperIds;
+  final List<WrongAnswer> wrongAnswers;
+  final List<ResultRecord> results;
+  LastActivity? lastActivity;
 
-  bool get isAssessment => mode == PrepMode.assessment;
-  bool get isPreparation => mode == PrepMode.preparation;
+  S get s => S(language);
 
   static Future<PrepController> load({
     required PrepData data,
     required PrepStore store,
   }) async {
+    List<T> decodeList<T>(
+      String? raw,
+      T Function(Map<String, dynamic>) fromJson,
+    ) {
+      if (raw == null || raw.isEmpty) return [];
+      try {
+        return (jsonDecode(raw) as List<dynamic>)
+            .map((e) => fromJson(e as Map<String, dynamic>))
+            .toList();
+      } catch (_) {
+        return [];
+      }
+    }
+
+    LastActivity? last;
+    final lastRaw = await store.loadString(lastActivityKey);
+    if (lastRaw != null && lastRaw.isNotEmpty) {
+      try {
+        last = LastActivity.fromJson(
+          jsonDecode(lastRaw) as Map<String, dynamic>,
+        );
+      } catch (_) {
+        last = null;
+      }
+    }
+
     return PrepController(
       data: data,
       store: store,
-      mode: await store.loadMode(),
-      hintsEnabled: await store.loadHintsEnabled() ?? true,
+      language: AppLanguageX.fromStorage(await store.loadString(languageKey)),
+      textSize: TextSizeChoiceX.fromStorage(
+        await store.loadString(textSizeKey),
+      ),
+      hintsEnabled: await store.loadBool(hintsKey) ?? true,
       studiedQuestionIds: await store.loadStringSet(studiedKey),
       savedQuestionIds: await store.loadStringSet(savedKey),
+      savedPaperIds: await store.loadStringSet(savedPapersKey),
+      wrongAnswers: decodeList(
+        await store.loadString(wrongKey),
+        WrongAnswer.fromJson,
+      ),
+      results: decodeList(
+        await store.loadString(resultsKey),
+        ResultRecord.fromJson,
+      ),
+      lastActivity: last,
     );
   }
 
-  Future<void> setMode(PrepMode value) async {
-    if (mode == value) return;
-    mode = value;
+  Future<void> setLanguage(AppLanguage value) async {
+    if (language == value) return;
+    language = value;
     notifyListeners();
-    await store.saveMode(value);
+    await store.saveString(languageKey, value.storageValue);
+  }
+
+  Future<void> setTextSize(TextSizeChoice value) async {
+    if (textSize == value) return;
+    textSize = value;
+    notifyListeners();
+    await store.saveString(textSizeKey, value.name);
   }
 
   Future<void> setHintsEnabled(bool value) async {
     if (hintsEnabled == value) return;
     hintsEnabled = value;
     notifyListeners();
-    await store.saveHintsEnabled(value);
+    await store.saveBool(hintsKey, value);
   }
 
   Future<void> markStudied(Iterable<String> questionIds) async {
@@ -154,6 +226,62 @@ class PrepController extends ChangeNotifier {
   }
 
   bool isSaved(String questionId) => savedQuestionIds.contains(questionId);
+
+  Future<void> toggleSavedPaper(String paperId) async {
+    if (!savedPaperIds.remove(paperId)) {
+      savedPaperIds.add(paperId);
+    }
+    notifyListeners();
+    await store.saveStringSet(savedPapersKey, savedPaperIds);
+  }
+
+  bool isPaperSaved(String paperId) => savedPaperIds.contains(paperId);
+
+  /// Records answers from a finished test/practice: wrong answers collect
+  /// (latest attempt wins), correct answers clear a previous wrong entry.
+  Future<void> recordAnswers({
+    required List<PrepQuestion> questions,
+    required Map<int, int> answers,
+    required String sourceLabel,
+  }) async {
+    for (var i = 0; i < questions.length; i++) {
+      final chosen = answers[i];
+      if (chosen == null) continue;
+      final q = questions[i];
+      wrongAnswers.removeWhere((w) => w.questionId == q.id);
+      if (chosen != q.correctIndex) {
+        wrongAnswers.insert(
+          0,
+          WrongAnswer(
+            questionId: q.id,
+            chosenIndex: chosen,
+            sourceLabel: sourceLabel,
+          ),
+        );
+      }
+    }
+    notifyListeners();
+    await store.saveString(
+      wrongKey,
+      jsonEncode(wrongAnswers.map((w) => w.toJson()).toList()),
+    );
+  }
+
+  Future<void> recordResult(ResultRecord record) async {
+    results.insert(0, record);
+    if (results.length > 20) results.removeRange(20, results.length);
+    notifyListeners();
+    await store.saveString(
+      resultsKey,
+      jsonEncode(results.map((r) => r.toJson()).toList()),
+    );
+  }
+
+  Future<void> setLastActivity(LastActivity activity) async {
+    lastActivity = activity;
+    notifyListeners();
+    await store.saveString(lastActivityKey, jsonEncode(activity.toJson()));
+  }
 
   int studiedCountForTopic(PrepTopic topic) {
     return topic.questionIds.where(studiedQuestionIds.contains).length;

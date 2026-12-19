@@ -69,6 +69,27 @@ PrepData fixtureData() {
       ),
     ],
     questions: questions,
+    syllabus: const [
+      SyllabusEntry(
+        id: 'sample-syllabus',
+        title: 'KPPSC SST',
+        service: 'KPPSC',
+        post: 'SST',
+        upcoming: true,
+        testDateLabel: '24 جنوری 2027 (نمونہ)',
+        lastDateLabel: '10 جنوری 2027 (نمونہ)',
+        sourceLabel: 'Sample syllabus',
+        website: 'https://kppsc.gov.pk',
+        subjects: [
+          SyllabusSubject(
+            subjectId: 'gk',
+            nameEn: 'General Knowledge',
+            nameUr: 'عام معلومات',
+            questions: 10,
+          ),
+        ],
+      ),
+    ],
     papers: const [
       PrepPaper(
         id: 'sample-paper',
@@ -85,12 +106,12 @@ PrepData fixtureData() {
 }
 
 PrepController fixtureController({
-  PrepMode? mode = PrepMode.preparation,
+  AppLanguage language = AppLanguage.urdu,
   InMemoryPrepStore? store,
 }) {
   return PrepController(
     data: fixtureData(),
     store: store ?? InMemoryPrepStore(),
-    mode: mode,
+    language: language,
   );
 }

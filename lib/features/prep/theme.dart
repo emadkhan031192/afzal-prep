@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
 
 abstract final class PrepColors {
-  static const cream = Color(0xFFF8F3E7);
-  static const creamDark = Color(0xFFEEE3CB);
+  static const cream = Color(0xFFF6F1E3);
+  static const creamDark = Color(0xFFEDE3CC);
   static const green = Color(0xFF14532D);
-  static const greenDark = Color(0xFF0B3D24);
-  static const greenSoft = Color(0xFFDCFCE7);
-  static const amber = Color(0xFFF59E0B);
-  static const amberSoft = Color(0xFFFEF3C7);
+  static const greenBright = Color(0xFF1B6B3A);
+  static const greenSoft = Color(0xFFDCEFE0);
+  static const navy = Color(0xFF21356B);
+  static const navyBright = Color(0xFF2B3A9E);
+  static const teal = Color(0xFF0F4C5C);
+  static const gold = Color(0xFFE3A008);
+  static const goldSoft = Color(0xFFFFF3C4);
   static const ink = Color(0xFF1C2420);
-  static const muted = Color(0xFF68736B);
-  static const border = Color(0xFFE2D8BE);
-  static const red = Color(0xFFDC2626);
-  static const redSoft = Color(0xFFFEE2E2);
+  static const muted = Color(0xFF6B7268);
+  static const border = Color(0xFFE4DCC4);
+  static const red = Color(0xFFC0392B);
+  static const redSoft = Color(0xFFFDECEA);
+  static const purple = Color(0xFF6D28A8);
 }
 
 Color colorFromHex(String hex) {
@@ -28,7 +32,7 @@ ThemeData prepTheme() {
       ).copyWith(
         primary: PrepColors.green,
         onPrimary: Colors.white,
-        secondary: PrepColors.amber,
+        secondary: PrepColors.gold,
         surface: Colors.white,
         onSurface: PrepColors.ink,
       );
@@ -37,6 +41,15 @@ ThemeData prepTheme() {
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: PrepColors.cream,
+    textTheme: const TextTheme(
+      titleLarge: TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
+      titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+      titleSmall: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+      bodyLarge: TextStyle(fontSize: 15, height: 1.45),
+      bodyMedium: TextStyle(fontSize: 13.5, height: 1.4),
+      bodySmall: TextStyle(fontSize: 12, height: 1.35),
+      labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+    ),
     appBarTheme: const AppBarTheme(
       backgroundColor: PrepColors.cream,
       foregroundColor: PrepColors.ink,
@@ -47,7 +60,7 @@ ThemeData prepTheme() {
       color: Colors.white,
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         side: const BorderSide(color: PrepColors.border),
       ),
       margin: EdgeInsets.zero,
@@ -55,16 +68,18 @@ ThemeData prepTheme() {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: Colors.white,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: PrepColors.border),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: PrepColors.border),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: PrepColors.green, width: 1.6),
       ),
     ),
@@ -72,18 +87,18 @@ ThemeData prepTheme() {
       style: FilledButton.styleFrom(
         backgroundColor: PrepColors.green,
         foregroundColor: Colors.white,
-        minimumSize: const Size(0, 52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        minimumSize: const Size(0, 46),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: PrepColors.green,
-        minimumSize: const Size(0, 52),
+        minimumSize: const Size(0, 46),
         side: const BorderSide(color: PrepColors.green),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
       ),
     ),
     chipTheme: ChipThemeData(
@@ -91,13 +106,14 @@ ThemeData prepTheme() {
       selectedColor: PrepColors.greenSoft,
       side: const BorderSide(color: PrepColors.border),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-      labelStyle: const TextStyle(fontWeight: FontWeight.w700),
+      labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: Colors.white,
       indicatorColor: PrepColors.greenSoft,
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => TextStyle(
+          fontSize: 11.5,
           fontWeight: states.contains(WidgetState.selected)
               ? FontWeight.w800
               : FontWeight.w600,

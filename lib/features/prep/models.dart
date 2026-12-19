@@ -1,47 +1,26 @@
 import 'dart:convert';
 
-enum PrepMode { preparation, assessment }
+enum AppLanguage { urdu, english }
 
-extension PrepModeLabel on PrepMode {
-  String get labelEn =>
-      this == PrepMode.preparation ? 'Preparation' : 'Assessment';
-  String get labelUr => this == PrepMode.preparation ? 'تیاری' : 'ٹیسٹ';
+extension AppLanguageX on AppLanguage {
+  bool get isUrdu => this == AppLanguage.urdu;
   String get storageValue => name;
-
-  static PrepMode? fromStorage(String? value) {
-    for (final mode in PrepMode.values) {
-      if (mode.name == value) return mode;
-    }
-    return null;
-  }
+  static AppLanguage fromStorage(String? value) =>
+      value == 'english' ? AppLanguage.english : AppLanguage.urdu;
 }
 
-enum TestStyle { omr, oneQuestion, swipeCards, fullPaper }
+/// Test methods from the user's designs, plus Swipe Cards kept from v1.
+enum TestStyle { omr, instant, fullPaper, swipeCards }
 
-extension TestStyleLabel on TestStyle {
-  String get labelEn => switch (this) {
-    TestStyle.omr => 'ETEA CBT OMR Sheet',
-    TestStyle.oneQuestion => 'One Question at a Time',
-    TestStyle.swipeCards => 'Swipe Cards',
-    TestStyle.fullPaper => 'Full Paper (Scroll)',
-  };
-
-  String get labelUr => switch (this) {
-    TestStyle.omr => 'جوابی شیٹ',
-    TestStyle.oneQuestion => 'ایک سوال ایک وقت میں',
-    TestStyle.swipeCards => 'سوائپ کارڈز',
-    TestStyle.fullPaper => 'مکمل پرچہ',
-  };
-
-  String get description => switch (this) {
-    TestStyle.omr => 'Exact OMR answer-sheet experience with bubble grid.',
-    TestStyle.oneQuestion => 'Timer, palette, and mark-for-review.',
-    TestStyle.swipeCards => 'Fast card-by-card answering.',
-    TestStyle.fullPaper => 'Whole paper on one scrollable page.',
-  };
+enum ContentSourceType {
+  topic,
+  postPaper,
+  pastPaper,
+  custom,
+  saved,
+  dailyMock,
+  wrongAnswers,
 }
-
-enum ContentSourceType { topic, postPaper, pastPaper, custom, saved }
 
 class PrepQuestion {
   const PrepQuestion({
@@ -143,7 +122,6 @@ class PrepSubject {
 
 class TopicRef {
   const TopicRef({required this.subject, required this.topic});
-
   final PrepSubject subject;
   final PrepTopic topic;
 }
@@ -183,6 +161,74 @@ class PrepPaper {
   final List<String> questionIds;
 }
 
+class SyllabusSubject {
+  const SyllabusSubject({
+    required this.subjectId,
+    required this.nameEn,
+    required this.nameUr,
+    required this.questions,
+  });
+
+  factory SyllabusSubject.fromJson(Map<String, dynamic> json) {
+    return SyllabusSubject(
+      subjectId: json['subjectId'] as String? ?? '',
+      nameEn: json['nameEn'] as String? ?? '',
+      nameUr: json['nameUr'] as String? ?? '',
+      questions: json['questions'] as int? ?? 0,
+    );
+  }
+
+  final String subjectId;
+  final String nameEn;
+  final String nameUr;
+  final int questions;
+}
+
+class SyllabusEntry {
+  const SyllabusEntry({
+    required this.id,
+    required this.title,
+    required this.service,
+    required this.post,
+    required this.upcoming,
+    required this.testDateLabel,
+    required this.lastDateLabel,
+    required this.sourceLabel,
+    required this.website,
+    required this.subjects,
+  });
+
+  factory SyllabusEntry.fromJson(Map<String, dynamic> json) {
+    return SyllabusEntry(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      service: json['service'] as String? ?? '',
+      post: json['post'] as String? ?? '',
+      upcoming: json['upcoming'] as bool? ?? false,
+      testDateLabel: json['testDateLabel'] as String? ?? '',
+      lastDateLabel: json['lastDateLabel'] as String? ?? '',
+      sourceLabel: json['sourceLabel'] as String? ?? '',
+      website: json['website'] as String? ?? '',
+      subjects: ((json['subjects'] as List<dynamic>?) ?? const [])
+          .map((e) => SyllabusSubject.fromJson(e as Map<String, dynamic>))
+          .toList(growable: false),
+    );
+  }
+
+  final String id;
+  final String title;
+  final String service;
+  final String post;
+  final bool upcoming;
+  final String testDateLabel;
+  final String lastDateLabel;
+  final String sourceLabel;
+  final String website;
+  final List<SyllabusSubject> subjects;
+
+  int get totalQuestions => subjects.fold(0, (s, e) => s + e.questions);
+}
+
 class PrepData {
   PrepData({
     required this.sampleData,
@@ -191,6 +237,7 @@ class PrepData {
     required this.subjects,
     required this.questions,
     required this.papers,
+    this.syllabus = const [],
   }) : questionById = {for (final q in questions) q.id: q},
        subjectById = {for (final s in subjects) s.id: s};
 
@@ -209,6 +256,9 @@ class PrepData {
       papers: (json['papers'] as List<dynamic>)
           .map((item) => PrepPaper.fromJson(item as Map<String, dynamic>))
           .toList(growable: false),
+      syllabus: ((json['syllabus'] as List<dynamic>?) ?? const [])
+          .map((item) => SyllabusEntry.fromJson(item as Map<String, dynamic>))
+          .toList(growable: false),
     );
   }
 
@@ -218,6 +268,7 @@ class PrepData {
   final List<PrepSubject> subjects;
   final List<PrepQuestion> questions;
   final List<PrepPaper> papers;
+  final List<SyllabusEntry> syllabus;
   final Map<String, PrepQuestion> questionById;
   final Map<String, PrepSubject> subjectById;
 
@@ -241,8 +292,20 @@ class PrepData {
     return null;
   }
 
-  String subjectName(String subjectId) =>
-      subjectById[subjectId]?.nameEn ?? subjectId;
+  PrepPaper? paperById(String id) {
+    for (final p in papers) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
+  List<String> get services {
+    final seen = <String>{};
+    return [
+      for (final p in papers)
+        if (seen.add(p.service)) p.service,
+    ];
+  }
 }
 
 class TestConfig {
@@ -261,6 +324,94 @@ class TestConfig {
   final TestStyle style;
   final ContentSourceType sourceType;
   final Duration duration;
+
+  bool get isAssessment =>
+      style == TestStyle.omr || style == TestStyle.fullPaper;
+}
+
+class WrongAnswer {
+  const WrongAnswer({
+    required this.questionId,
+    required this.chosenIndex,
+    required this.sourceLabel,
+  });
+
+  factory WrongAnswer.fromJson(Map<String, dynamic> json) => WrongAnswer(
+    questionId: json['q'] as String,
+    chosenIndex: json['c'] as int? ?? -1,
+    sourceLabel: json['s'] as String? ?? '',
+  );
+
+  final String questionId;
+  final int chosenIndex;
+  final String sourceLabel;
+
+  Map<String, dynamic> toJson() => {
+    'q': questionId,
+    'c': chosenIndex,
+    's': sourceLabel,
+  };
+}
+
+class ResultRecord {
+  const ResultRecord({
+    required this.title,
+    required this.correct,
+    required this.total,
+    required this.atMillis,
+  });
+
+  factory ResultRecord.fromJson(Map<String, dynamic> json) => ResultRecord(
+    title: json['t'] as String? ?? '',
+    correct: json['c'] as int? ?? 0,
+    total: json['n'] as int? ?? 0,
+    atMillis: json['at'] as int? ?? 0,
+  );
+
+  final String title;
+  final int correct;
+  final int total;
+  final int atMillis;
+
+  Map<String, dynamic> toJson() => {
+    't': title,
+    'c': correct,
+    'n': total,
+    'at': atMillis,
+  };
+}
+
+/// Last opened paper/topic, shown in the Home Continue card.
+class LastActivity {
+  const LastActivity({
+    required this.kind, // 'paper' or 'topic'
+    required this.id,
+    required this.title,
+    required this.done,
+    required this.total,
+  });
+
+  factory LastActivity.fromJson(Map<String, dynamic> json) => LastActivity(
+    kind: json['k'] as String? ?? 'paper',
+    id: json['id'] as String? ?? '',
+    title: json['t'] as String? ?? '',
+    done: json['d'] as int? ?? 0,
+    total: json['n'] as int? ?? 0,
+  );
+
+  final String kind;
+  final String id;
+  final String title;
+  final int done;
+  final int total;
+
+  Map<String, dynamic> toJson() => {
+    'k': kind,
+    'id': id,
+    't': title,
+    'd': done,
+    'n': total,
+  };
 }
 
 bool containsUrdu(String text) {

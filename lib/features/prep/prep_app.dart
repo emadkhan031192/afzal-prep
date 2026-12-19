@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'data_repository.dart';
+import 'models.dart';
 import 'home_screen.dart';
 import 'prep_controller.dart';
 import 'theme.dart';
@@ -9,7 +10,7 @@ import 'widgets.dart';
 class AfzalPrepApp extends StatelessWidget {
   const AfzalPrepApp({super.key, this.controller});
 
-  /// Injectable for widget tests and for later integration work.
+  /// Injectable for widget tests.
   final PrepController? controller;
 
   @override
@@ -69,7 +70,7 @@ class _PrepBootstrapState extends State<_PrepBootstrap> {
                   CircularProgressIndicator(color: PrepColors.green),
                   SizedBox(height: 16),
                   Text(
-                    'Afzal Prep',
+                    'افضل تیاری',
                     style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
                   ),
                   Text(
@@ -97,10 +98,18 @@ class _PrepRoot extends StatelessWidget {
     return AnimatedBuilder(
       animation: controller,
       builder: (context, _) {
-        if (controller.mode == null) {
-          return ModeChoiceScreen(controller: controller);
-        }
-        return PrepShell(controller: controller);
+        final media = MediaQuery.of(context);
+        return Directionality(
+          textDirection: controller.language.isUrdu
+              ? TextDirection.rtl
+              : TextDirection.ltr,
+          child: MediaQuery(
+            data: media.copyWith(
+              textScaler: TextScaler.linear(controller.textSize.scale),
+            ),
+            child: PrepShell(controller: controller),
+          ),
+        );
       },
     );
   }

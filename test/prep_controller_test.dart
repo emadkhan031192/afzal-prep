@@ -5,27 +5,86 @@ import 'package:flutter_test/flutter_test.dart';
 import 'fixtures.dart';
 
 void main() {
-  test('mode, hints, progress, and saved questions persist', () async {
+  test(
+    'language, text size, hints, progress and saved items persist',
+    () async {
+      final store = InMemoryPrepStore();
+      final controller = fixtureController(store: store);
+
+      await controller.setLanguage(AppLanguage.english);
+      await controller.setTextSize(TextSizeChoice.large);
+      await controller.setHintsEnabled(false);
+      await controller.markStudied(['mountains-01']);
+      await controller.toggleSaved('mountains-02');
+      await controller.toggleSavedPaper('sample-paper');
+
+      final restored = await PrepController.load(
+        data: fixtureData(),
+        store: store,
+      );
+
+      expect(restored.language, AppLanguage.english);
+      expect(restored.textSize, TextSizeChoice.large);
+      expect(restored.hintsEnabled, isFalse);
+      expect(restored.studiedQuestionIds, contains('mountains-01'));
+      expect(restored.savedQuestionIds, contains('mountains-02'));
+      expect(restored.savedPaperIds, contains('sample-paper'));
+      expect(
+        restored.studiedCountForTopic(
+          restored.data.subjects.first.topics.first,
+        ),
+        1,
+      );
+    },
+  );
+
+  test('wrong answers collect, then clear when answered correctly', () async {
     final store = InMemoryPrepStore();
-    final controller = fixtureController(mode: null, store: store);
+    final controller = fixtureController(store: store);
+    final questions = controller.data.questions;
 
-    await controller.setMode(PrepMode.assessment);
-    await controller.setHintsEnabled(false);
-    await controller.markStudied(['mountains-01']);
-    await controller.toggleSaved('mountains-02');
+    // mountains-01 correctIndex 0, mountains-02 correctIndex 1.
+    await controller.recordAnswers(
+      questions: questions,
+      answers: {0: 2, 1: 1},
+      sourceLabel: 'KPPSC SST 2023',
+    );
+    expect(controller.wrongAnswers, hasLength(1));
+    expect(controller.wrongAnswers.first.questionId, 'mountains-01');
+    expect(controller.wrongAnswers.first.chosenIndex, 2);
 
+    // Re-practice and get it right: entry clears.
+    await controller.recordAnswers(
+      questions: questions,
+      answers: {0: 0},
+      sourceLabel: 'Wrong answers',
+    );
+    expect(controller.wrongAnswers, isEmpty);
+
+    // Persisted across reload.
+    await controller.recordAnswers(
+      questions: questions,
+      answers: {1: 0},
+      sourceLabel: 'KPPSC SST 2023',
+    );
     final restored = await PrepController.load(
       data: fixtureData(),
       store: store,
     );
+    expect(restored.wrongAnswers.single.questionId, 'mountains-02');
+  });
 
-    expect(restored.mode, PrepMode.assessment);
+  test('old v1 prefs (incl. prep_mode) load without crashing', () async {
+    final store = InMemoryPrepStore()
+      ..strings['prep_mode'] = 'assessment'
+      ..sets['prep_studied_question_ids'] = {'mountains-01'}
+      ..bools['prep_hints_enabled'] = false;
+    final restored = await PrepController.load(
+      data: fixtureData(),
+      store: store,
+    );
+    expect(restored.language, AppLanguage.urdu);
     expect(restored.hintsEnabled, isFalse);
     expect(restored.studiedQuestionIds, contains('mountains-01'));
-    expect(restored.savedQuestionIds, contains('mountains-02'));
-    expect(
-      restored.studiedCountForTopic(restored.data.subjects.first.topics.first),
-      1,
-    );
   });
 }

@@ -119,3 +119,9 @@ String formatDuration(Duration duration) {
   return '${minutes.toString().padLeft(2, '0')}:'
       '${seconds.toString().padLeft(2, '0')}';
 }
+
+/// Deterministic daily mock: same 25 questions all day, new set tomorrow.
+List<PrepQuestion> dailyMockQuestions(PrepData data, DateTime day) {
+  final seed = day.year * 10000 + day.month * 100 + day.day;
+  return createTestQuestions(data.questions, 25, seed: seed);
+}

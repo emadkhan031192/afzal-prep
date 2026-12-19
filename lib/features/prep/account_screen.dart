@@ -1,0 +1,313 @@
+import 'package:flutter/material.dart';
+
+import 'content_screens.dart';
+import 'prep_controller.dart';
+import 'theme.dart';
+import 'widgets.dart';
+
+/// محفوظ tab: saved questions + saved papers (design p24).
+class SavedTab extends StatelessWidget {
+  const SavedTab({super.key, required this.controller});
+  final PrepController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    return AnimatedBuilder(
+      animation: c,
+      builder: (context, _) {
+        final questions = c.data.questions
+            .where((q) => c.savedQuestionIds.contains(q.id))
+            .toList();
+        final papers = c.data.papers
+            .where((p) => c.savedPaperIds.contains(p.id))
+            .toList();
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          children: [
+            Text(
+              c.s.savedTitle,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+            ),
+            Text(
+              c.s.savedSub,
+              style: const TextStyle(fontSize: 12, color: PrepColors.muted),
+            ),
+            SectionTitle(text: c.s.savedQuestions),
+            if (questions.isEmpty)
+              Text(
+                c.s.noSavedQuestions,
+                style: const TextStyle(fontSize: 12.5, color: PrepColors.muted),
+              ),
+            for (final q in questions)
+              Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      InkWell(
+                        onTap: () => c.toggleSaved(q.id),
+                        child: const Icon(
+                          Icons.star,
+                          color: PrepColors.gold,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              q.text,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                height: 1.55,
+                              ),
+                            ),
+                            Text(
+                              '${c.s.answer}: ${q.correctAnswer}',
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: PrepColors.green,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            if (c.data.subjectById[q.subjectId] != null)
+                              Text(
+                                c.s.subjectName(
+                                  c.data.subjectById[q.subjectId]!,
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: PrepColors.muted,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            SectionTitle(text: c.s.savedPapers),
+            if (papers.isEmpty)
+              Text(
+                c.s.noSavedPapers,
+                style: const TextStyle(fontSize: 12.5, color: PrepColors.muted),
+              ),
+            for (final paper in papers) PaperRow(controller: c, paper: paper),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// اکاؤنٹ tab: settings (design p25).
+class AccountTab extends StatelessWidget {
+  const AccountTab({super.key, required this.controller});
+  final PrepController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    return AnimatedBuilder(
+      animation: c,
+      builder: (context, _) {
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          children: [
+            Text(
+              c.s.accountTitle,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 14),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        c.s.language,
+                        style: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                    LangToggle(controller: c),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      c.s.textSize,
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        _sizeButton(c, c.s.small, TextSizeChoice.small),
+                        const SizedBox(width: 8),
+                        _sizeButton(c, c.s.medium, TextSizeChoice.medium),
+                        const SizedBox(width: 8),
+                        _sizeButton(c, c.s.large, TextSizeChoice.large),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: PrepColors.cream,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        c.s.t(
+                          'پاکستان کا سب سے بلند پہاڑ کون سا ہے؟',
+                          'Which is the highest mountain of Pakistan?',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 15),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
+              child: SwitchListTile(
+                title: Text(
+                  c.s.hintsSetting,
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                subtitle: Text(
+                  c.s.hintsSub,
+                  style: const TextStyle(fontSize: 12),
+                ),
+                value: c.hintsEnabled,
+                activeThumbColor: PrepColors.greenBright,
+                onChanged: c.setHintsEnabled,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      c.s.offline,
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      c.s.offlineNote,
+                      style: const TextStyle(fontSize: 12.5, height: 1.6),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: PrepColors.goldSoft,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: PrepColors.gold.withValues(alpha: 0.55),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    c.s.important,
+                    style: const TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    c.s.importantNote,
+                    style: const TextStyle(fontSize: 12.5, height: 1.65),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
+              child: ListTile(
+                title: Text(
+                  c.s.feedback,
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                subtitle: Text(
+                  c.s.feedbackNote,
+                  style: const TextStyle(fontSize: 12),
+                ),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: () => copyText(context, c, '03161185662'),
+              ),
+            ),
+            SampleBanner(controller: c),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _sizeButton(PrepController c, String label, TextSizeChoice choice) {
+    final selected = c.textSize == choice;
+    return Expanded(
+      child: InkWell(
+        onTap: () => c.setTextSize(choice),
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: selected ? PrepColors.greenBright : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: PrepColors.border),
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontWeight: FontWeight.w900,
+              fontSize: 13.5,
+              color: selected ? Colors.white : PrepColors.ink,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,303 @@
+import 'models.dart';
+
+/// All UI strings in Urdu (default) and English. The language toggle flips
+/// the whole UI including direction, per the user's designs (p26 = English).
+class S {
+  const S(this.lang);
+  final AppLanguage lang;
+  bool get ur => lang.isUrdu;
+  String t(String urdu, String english) => ur ? urdu : english;
+
+  String get appTitle => t('افضل تیاری', 'Afzal Prep');
+  String get disclaimer => t(
+    'صرف مشق کے لیے مواد — کسی ٹیسٹنگ ادارے کی سرکاری ایپ نہیں',
+    'Practice material only — not an official app of any testing body',
+  );
+  String get home => t('ہوم', 'Home');
+  String get preps => t('تیاری', 'Preps');
+  String get practice => t('پریکٹس', 'Practice');
+  String get saved => t('محفوظ', 'Saved');
+  String get account => t('اکاؤنٹ', 'Account');
+
+  String get continueLabel => t('جاری رکھیں', 'Continue');
+  String get checkSyllabus => t('سلیبس دیکھیں', 'Check Syllabus');
+  String syllabusSub(int upcoming) => t(
+    '$upcoming آنے والے ٹیسٹ · پچھلے ٹیسٹ بھی',
+    '$upcoming upcoming tests · previous too',
+  );
+  String get dailyMock => t('آج کا ماک ٹیسٹ', "Today's mock test");
+  String mockSub(int q, int min) =>
+      t('$q سوالات · $min منٹ', '$q questions · $min min');
+  String get calculators => t('کیلکولیٹرز', 'Calculators');
+  String get calculatorsSub =>
+      t('ایگریگیٹ · فیصد · عمر', 'Aggregate · Percentage · Age');
+  String get recentPapers => t('حالیہ پرچے', 'Recent papers');
+  String questionsCount(int n) => t('$n سوال', '$n questions');
+  String get searchHint => t(
+    'پرچہ، پوسٹ، مضمون یا سال تلاش کریں',
+    'Search paper, post, subject or year',
+  );
+  String get searchPapers => t('پرچہ تلاش کریں', 'Search papers');
+  String get noResults => t('کوئی نتیجہ نہیں ملا', 'No results found');
+
+  String get subjectTab => t('موضوع', 'Subject');
+  String get pastPapersTab => t('پرانے پرچے', 'Past Papers');
+  String get byPostTab => t('پوسٹ', 'By Post');
+  String get seeAll => t('سب دیکھیں', 'See all');
+  String get start => t('شروع', 'Start');
+  String get service => t('خدمت', 'Service');
+  String get year => t('سال', 'Year');
+  String get post => t('پوسٹ', 'Post');
+  String get subject => t('مضمون', 'Subject');
+  String get testTypes => t('ٹیسٹ کی اقسام', 'Test types');
+  String papersCount(int n) => t('$n پرچے', '$n papers');
+  String get showMore20 => t('مزید 20 پرچے دکھائیں', 'Show 20 more papers');
+  String get findPaper => t('پرچہ تلاش کریں', 'Find a paper');
+  String get choosePost => t('پوسٹ چنیں', 'Choose post');
+  String get chooseYear => t('سال چنیں', 'Choose year');
+  String get change => t('تبدیل کریں', 'Change');
+  String get openPaper => t('پرچہ کھولیں', 'Open paper');
+
+  String topicsCount(int n) => t('$n موضوعات', '$n topics');
+  String doneOf(int done, int total) =>
+      t('$done / $total سوال مکمل', '$done / $total questions done');
+  String get newBadge => t('نیا', 'New');
+  String nextTopic(String name, int facts) =>
+      t('اگلا: $name · $facts نئے حقائق', 'Next: $name · $facts new facts');
+  String get topicQuiz => t('اس موضوع کا کوئز', 'Quiz on this topic');
+  String learnedOf(int done, int total) =>
+      t('سیکھے $done / $total', 'Learned $done / $total');
+  String get remember => t('یاد رکھیں', 'Remember');
+  String get facts => t('حقائق', 'Facts');
+  String get questions => t('سوالات', 'Questions');
+
+  String get source => t('ماخذ', 'Source');
+  String get mockTestBtn => t('مشق ٹیسٹ', 'Mock test');
+  String get shareText => t('ٹیکسٹ شیئر کریں', 'Share as text');
+  String get copied => t('کاپی ہو گیا', 'Copied');
+  String get coverSheetLink =>
+      t('سب جوابات چھپا کر دیکھیں', 'Hide all answers (cover sheet)');
+  String get readAllLink => t('جوابات سمیت پڑھیں', 'Read with answers');
+  String get hideAll => t('سب چھپائیں', 'Hide all');
+  String get showAll => t('سب دکھائیں', 'Show all');
+  String get tapToReveal => t('ٹیپ کر کے جواب کھولیں', 'Tap to reveal answer');
+  String seenOf(int seen, int total) =>
+      t('دیکھ لیے $seen / $total', 'Seen $seen / $total');
+  String get answer => t('جواب', 'Answer');
+
+  String get syllabus => t('سلیبس', 'Syllabus');
+  String get syllabusTextForm => t('تحریری شکل میں', 'In text form');
+  String get upcoming => t('آنے والے', 'Upcoming');
+  String get previous => t('پچھلے', 'Previous');
+  String get upcomingBadge => t('آنے والا', 'Upcoming');
+  String get syllabusSummary => t('نصاب کا خلاصہ', 'Syllabus summary');
+  String get verifyDates => t(
+    'تاریخیں اشتہار سے خود تصدیق کریں۔ ماخذ: ادارے کا شائع شدہ اشتہار',
+    'Verify dates from the advertisement yourself. Source: published advertisement',
+  );
+  String get openWebsite =>
+      t('ادارے کی ویب سائٹ کھولیں', 'Open official website');
+  String get sampleLabel => t('نمونہ', 'Sample');
+  String testDate(String d) => t('ٹیسٹ: $d', 'Test: $d');
+  String lastDate(String d) => t('درخواست کی آخری تاریخ: $d', 'Last date: $d');
+
+  String get calculatorsTitle => t('کیلکولیٹرز', 'Calculators');
+  String get calculatorsSubTitle =>
+      t('نوکری کے لیے حساب', 'For job calculations');
+  String get aggregate => t('تعلیمی ایگریگیٹ', 'Academic Aggregate');
+  String get aggregateSub => t(
+    'میٹرک، ایف ایس سی، بی اے کے نمبروں سے میرٹ ایگریگیٹ',
+    'Merit aggregate from Matric, FSc, BA marks',
+  );
+  String get percentage => t('فیصد', 'Percentage');
+  String get percentageSub => t(
+    'نمبروں سے فیصد، یا ہدف کے لیے درکار نمبر',
+    'Percentage from marks, or marks needed for a target',
+  );
+  String get ageForPost => t('پوسٹ کے لیے عمر', 'Age for a Post');
+  String get ageSub => t(
+    'آخری تاریخ پر آپ کی عمر اور حد',
+    'Your age on the closing date and the limit',
+  );
+  String get estimateNote => t(
+    'اندازہ ہے، حتمی فیصلہ اشتہار کے مطابق ہوگا',
+    'Estimate only — final decision is per the advertisement',
+  );
+  String get obtained => t('حاصل', 'Obtained');
+  String get total => t('کل', 'Total');
+  String get weight => t('وزن %', 'Weight %');
+  String get yourAggregate => t('آپ کا ایگریگیٹ', 'Your aggregate');
+  String totalWeight(double w) => t(
+    'وزن کا کل ${w.toStringAsFixed(0)}%',
+    'Total weight ${w.toStringAsFixed(0)}%',
+  );
+  String get adjustWeight =>
+      t('وزن اشتہار کے مطابق بدلیں', 'Adjust weights per advertisement');
+  String get matric => t('میٹرک', 'Matric');
+  String get inter => t('ایف اے / ایف ایس سی', 'FA / FSc');
+  String get bachelor => t('بی اے / بی ایس سی', 'BA / BSc');
+  String get calcPercentage => t('فیصد نکالیں', 'Calculate %');
+  String get targetMarks => t('ہدف کے نمبر', 'Target marks');
+  String get obtainedMarks => t('حاصل کردہ نمبر', 'Obtained marks');
+  String get totalMarks => t('کل نمبر', 'Total marks');
+  String get yourPercentage => t('آپ کا فیصد', 'Your percentage');
+  String get targetPercent => t('ہدف فیصد', 'Target percentage');
+  String get marksNeeded => t('درکار نمبر', 'Marks needed');
+  String get dob => t('تاریخِ پیدائش', 'Date of birth');
+  String get closingDate => t('درخواست کی آخری تاریخ', 'Closing date');
+  String get day => t('دن', 'Day');
+  String get month => t('ماہ', 'Month');
+  String get yearLabel => t('سال', 'Year');
+  String get ageLimit =>
+      t('عمر کی حد (اشتہار سے)', 'Age limit (from advertisement)');
+  String get maxAge => t('زیادہ سے زیادہ سال', 'Maximum years');
+  String get relaxation => t('رعایت (سال)', 'Relaxation (years)');
+  String get ageOnClosing =>
+      t('آخری تاریخ پر آپ کی عمر', 'Your age on the closing date');
+  String ageText(int y, int m, int d) =>
+      t('$y سال، $m ماہ، $d دن', '$y years, $m months, $d days');
+  String get overLimit => t('حد سے زیادہ', 'Over the limit');
+  String get withinLimit => t('حد کے اندر — اہل', 'Within limit — eligible');
+  String limitText(int years) => t('حد: $years سال', 'Limit: $years years');
+  String get shareResult => t('نتیجہ شیئر / کاپی کریں', 'Share / copy result');
+  String get checkAgeForPost =>
+      t('اس پوسٹ کے لیے عمر چیک کریں', 'Check your age for this post');
+  String get calcMerit =>
+      t('اپنا تعلیمی ایگریگیٹ نکالیں', 'Calculate your academic aggregate');
+  String get createTest => t('ٹیسٹ بنائیں', 'Create test');
+
+  String get practiceTitle => t('پریکٹس', 'Practice');
+  String get practiceSub =>
+      t('ٹیسٹ دیں، غلطیاں دہرائیں', 'Take tests, revise mistakes');
+  String get wrongAnswers => t('غلط جوابات', 'Wrong answers');
+  String get wrongSub => t('دوبارہ مشق کریں', 'Practice them again');
+  String get testMethod => t('ٹیسٹ کا طریقہ', 'Test method');
+  String get recentResults => t('حالیہ نتائج', 'Recent results');
+  String get noResultsYet => t(
+    'ابھی کوئی نتیجہ نہیں — پہلا ٹیسٹ دیں',
+    'No results yet — take your first test',
+  );
+  String get chooseMethod => t('ٹیسٹ کا طریقہ چنیں', 'Choose test method');
+  String get omrName => t('ETEA طرز OMR شیٹ ٹیسٹ', 'ETEA-style OMR Sheet Test');
+  String get omrDesc => t(
+    'کمپیوٹر ٹیسٹ جیسا: سوال، جوابی شیٹ اور وقت۔ نتیجہ آخر میں۔',
+    'Like the computer test: question, answer sheet and timer. Result at the end.',
+  );
+  String omrMeta(int min) =>
+      t('$min منٹ · نتیجہ آخر میں', '$min min · result at end');
+  String get instantName => t('فوری مشق', 'Instant Practice');
+  String get instantDesc => t(
+    'ہر سوال کے فوراً بعد صحیح یا غلط۔ سیکھنے کے لیے بہترین۔',
+    'Right or wrong after every question. Best for learning.',
+  );
+  String get noTimer => t('کوئی وقت نہیں', 'No timer');
+  String get paperName => t('کاغذی شیٹ', 'Paper Sheet');
+  String get paperDesc => t(
+    'سارے سوال ایک صفحے پر، کاغذی پرچے کی طرح دائرے بھریں۔',
+    'All questions on one page, fill circles like a paper test.',
+  );
+  String paperMeta(int min) =>
+      t('$min منٹ · سب ایک ساتھ', '$min min · all together');
+  String get swipeName => t('سوائپ کارڈز', 'Swipe Cards');
+  String get swipeDesc => t(
+    'تیز دہرائی: کارڈ سوائپ کر کے جواب دیں۔',
+    'Fast revision: swipe cards to answer.',
+  );
+  String get customTest => t('اپنا ٹیسٹ بنائیں', 'Create Custom Test');
+  String get customTestSub => t(
+    'مضمون / موضوع اور سوالات کی تعداد چنیں',
+    'Choose subject / topic and number of questions',
+  );
+  String get chooseSubjects => t('مضامین چنیں', 'Choose subjects');
+  String get chooseTopics => t('موضوعات چنیں', 'Choose topics');
+  String get questionCount => t('سوالات کی تعداد', 'Number of questions');
+  String availableQuestions(int n) =>
+      t('دستیاب سوالات: $n', 'Available questions: $n');
+
+  String get answerSheet => t('جوابی شیٹ', 'Answer Sheet');
+  String get next => t('اگلا', 'Next');
+  String get previousBtn => t('پچھلا', 'Previous');
+  String get submit => t('جمع کرائیں', 'Submit');
+  String get chooseAnswerFirst => t('پہلے جواب چنیں', 'Choose an answer first');
+  String get markReview => t('جائزے کے لیے نشان', 'Mark for review');
+  String answersOf(int done, int total) =>
+      t('جوابات: $done/$total', 'Answers: $done/$total');
+  String get submitConfirmTitle => t('ٹیسٹ جمع کرائیں؟', 'Submit test?');
+  String submitConfirmBody(int answered, int total) => t(
+    '$answered / $total سوالات کے جواب دیے گئے ہیں۔',
+    '$answered of $total questions answered.',
+  );
+  String get cancel => t('منسوخ', 'Cancel');
+  String get hint => t('اشارہ', 'Hint');
+  String get tryAgain => t('دوبارہ کوشش کریں', 'Try again');
+  String get showAnswer => t('جواب دکھائیں', 'Show answer');
+  String get correct => t('درست', 'Correct');
+  String get wrong => t('غلط', 'Wrong');
+  String get skipped => t('چھوڑے', 'Skipped');
+  String get timeUsed => t('وقت', 'Time');
+  String get swipeHint => t(
+    'جواب چنیں، پھر کارڈ سوائپ کریں یا اگلا دبائیں',
+    'Pick an answer, then swipe the card or tap Next',
+  );
+
+  String get resultTitle => t('ٹیسٹ کا نتیجہ', 'Test Result');
+  String correctPercent(int p) => t('$p% درست', '$p% correct');
+  String get encouragementGood => t('اچھی کوشش!', 'Good effort!');
+  String get encouragementNote => t(
+    'غلط جوابات دیکھ کر اگلی بار اسکور بہتر کریں۔',
+    'Review wrong answers to improve next time.',
+  );
+  String get bySubject => t('مضمون کے مطابق', 'By subject');
+  String weakestSubject(String name) =>
+      t('سب سے کمزور مضمون: $name', 'Weakest subject: $name');
+  String get seeWrong => t('غلط جوابات دیکھیں', 'See wrong answers');
+  String get retry => t('دوبارہ کوشش کریں', 'Try again');
+  String get backToPreps => t('تیاری پر واپس', 'Back to Preps');
+  String get yourAnswer => t('آپ کا جواب', 'Your answer');
+  String get correctAnswer => t('صحیح جواب', 'Correct answer');
+  String get notAnswered => t('جواب نہیں دیا', 'Not answered');
+  String questionsTotal(int n) => t('$n سوال', '$n questions');
+  String get repracticeThese =>
+      t('ان کی دوبارہ مشق کریں', 'Practice these again');
+  String get noWrongAnswers =>
+      t('کوئی غلط جواب نہیں — شاباش!', 'No wrong answers — well done!');
+
+  String get savedTitle => t('محفوظ', 'Saved');
+  String get savedSub =>
+      t('آپ کے ستارہ لگے سوال اور پرچے', 'Your starred questions and papers');
+  String get savedQuestions => t('محفوظ سوالات', 'Saved questions');
+  String get savedPapers => t('محفوظ پرچے', 'Saved papers');
+  String get noSavedQuestions =>
+      t('ابھی کوئی سوال محفوظ نہیں', 'No saved questions yet');
+  String get noSavedPapers =>
+      t('ابھی کوئی پرچہ محفوظ نہیں', 'No saved papers yet');
+
+  String get accountTitle => t('اکاؤنٹ', 'Account');
+  String get language => t('زبان', 'Language');
+  String get textSize => t('متن کا سائز', 'Text size');
+  String get small => t('چھوٹا', 'Small');
+  String get medium => t('درمیانہ', 'Medium');
+  String get large => t('بڑا', 'Large');
+  String get hintsSetting => t('اشارے (فوری مشق)', 'Hints (Instant Practice)');
+  String get hintsSub => t(
+    'غلط جواب پر پہلے اشارہ دکھائیں',
+    'Show a hint first on a wrong answer',
+  );
+  String get offline => t('آف لائن', 'Offline');
+  String get offlineNote => t(
+    'تمام پرچے اور سوال فون میں محفوظ ہیں۔ انٹرنیٹ کے بغیر بھی چلتا ہے، سائن اِن کی ضرورت نہیں۔',
+    'All papers and questions are stored on the phone. Works without internet, no sign-in needed.',
+  );
+  String get important => t('اہم بات', 'Important');
+  String get importantNote => t(
+    'صرف مشق کے لیے مواد — کسی ٹیسٹنگ ادارے کی سرکاری ایپ نہیں۔ ہر پرچے پر ماخذ درج ہے۔ درخواست ہمیشہ ادارے کی اپنی ویب سائٹ پر دی جاتی ہے۔',
+    'Practice material only — not an official app of any testing body. Every paper names its source. Applications are always made on the body\'s own website.',
+  );
+  String get feedback =>
+      t('رائے یا غلطی کی اطلاع', 'Feedback or report a mistake');
+  String get feedbackNote =>
+      t('افضل ای سروسز — 03161185662', 'Afzal E Services — 03161185662');
+
+  String subjectName(PrepSubject s) => ur ? s.nameUr : s.nameEn;
+  String topicName(PrepTopic topic) => ur ? topic.titleUr : topic.titleEn;
+}

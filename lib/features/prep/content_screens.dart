@@ -1,511 +1,999 @@
 import 'package:flutter/material.dart';
 
-import 'create_test_screen.dart';
+import 'calculators_screen.dart';
 import 'models.dart';
 import 'practice_screen.dart';
 import 'prep_controller.dart';
+import 'syllabus_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-void openTopic(BuildContext context, PrepController controller, TopicRef ref) {
+void openTopic(BuildContext context, PrepController c, TopicRef ref) {
+  c.setLastActivity(
+    LastActivity(
+      kind: 'topic',
+      id: ref.topic.id,
+      title: c.s.topicName(ref.topic),
+      done: c.studiedCountForTopic(ref.topic),
+      total: ref.topic.questionIds.length,
+    ),
+  );
   Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => ContentScreen.topic(controller: controller, ref: ref),
+    MaterialPageRoute(
+      builder: (_) => TopicPage(controller: c, ref: ref),
     ),
   );
 }
 
-void openPaper(
-  BuildContext context,
-  PrepController controller,
-  PrepPaper paper,
-  ContentSourceType sourceType,
-) {
+void openSubject(BuildContext context, PrepController c, PrepSubject subject) {
   Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => ContentScreen.paper(
-        controller: controller,
-        paper: paper,
-        sourceType: sourceType,
-      ),
+    MaterialPageRoute(
+      builder: (_) => TopicOutlineScreen(controller: c, subject: subject),
     ),
   );
 }
 
+void openPaper(BuildContext context, PrepController c, PrepPaper paper) {
+  c.setLastActivity(
+    LastActivity(
+      kind: 'paper',
+      id: paper.id,
+      title: paper.title,
+      done: c.studiedCountForPaper(paper),
+      total: paper.questionIds.length,
+    ),
+  );
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => PaperDetailScreen(controller: c, paper: paper),
+    ),
+  );
+}
+
+/// Topic outline with % rings (design p5).
 class TopicOutlineScreen extends StatelessWidget {
   const TopicOutlineScreen({
     super.key,
     required this.controller,
     required this.subject,
   });
-
   final PrepController controller;
   final PrepSubject subject;
 
   @override
   Widget build(BuildContext context) {
-    final color = colorFromHex(subject.colorHex);
-    return AnimatedBuilder(
-      animation: controller,
-      builder: (context, _) {
-        return Scaffold(
-          appBar: AppBar(title: Text('${subject.nameUr} · ${subject.nameEn}')),
-          body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-            children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [color, color.withValues(alpha: 0.76)],
-                  ),
-                  borderRadius: BorderRadius.circular(26),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            subject.code,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 30,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                          Text(
-                            '${subject.nameUr} · ${subject.topics.length} topics · '
-                            '${subject.questionCount} sample MCQs',
-                            style: const TextStyle(color: Colors.white70),
-                          ),
-                        ],
+    final c = controller;
+    return Scaffold(
+      body: SafeArea(
+        child: AnimatedBuilder(
+          animation: c,
+          builder: (context, _) {
+            TopicRef? nextRef;
+            for (final topic in subject.topics) {
+              if (c.progressForTopic(topic) < 1) {
+                nextRef = TopicRef(subject: subject, topic: topic);
+                break;
+              }
+            }
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: Column(
+                    children: [
+                      PrepHeader(
+                        controller: c,
+                        title: c.s.subjectName(subject),
+                        subtitle:
+                            '${c.s.subjectName(subject)} · ${c.s.topicsCount(subject.topics.length)}',
+                        onBack: () => Navigator.of(context).maybePop(),
                       ),
-                    ),
-                    const Icon(
-                      Icons.menu_book_outlined,
-                      color: Colors.white,
-                      size: 42,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-              const SectionHeader(
-                urdu: 'موضوعات',
-                english: 'Topic outline — tap a topic to read all its MCQs',
-              ),
-              const SizedBox(height: 12),
-              for (final topic in subject.topics) ...[
-                Card(
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
-                    ),
-                    leading: SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          CircularProgressIndicator(
-                            value: controller.progressForTopic(topic),
-                            strokeWidth: 5,
-                            color: color,
-                            backgroundColor: PrepColors.creamDark,
-                          ),
-                          Text(
-                            '${(controller.progressForTopic(topic) * 100).round()}%',
-                            style: const TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    title: Text(
-                      '${topic.titleUr} · ${topic.titleEn}',
-                      style: const TextStyle(fontWeight: FontWeight.w900),
-                    ),
-                    subtitle: Text(
-                      '${controller.studiedCountForTopic(topic)}/'
-                      '${topic.questionIds.length} studied',
-                    ),
-                    trailing: ProgressPill(
-                      done: controller.studiedCountForTopic(topic),
-                      total: topic.questionIds.length,
-                    ),
-                    onTap: () => openTopic(
-                      context,
-                      controller,
-                      TopicRef(subject: subject, topic: topic),
-                    ),
+                      const SizedBox(height: 10),
+                      DisclaimerStrip(controller: c),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 10),
-              ],
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-enum _ContentView { readAll, coverSheet }
-
-class ContentScreen extends StatefulWidget {
-  const ContentScreen({
-    super.key,
-    required this.controller,
-    required this.title,
-    required this.subtitle,
-    required this.questions,
-    required this.facts,
-    required this.sourceLabel,
-    required this.sourceType,
-  });
-
-  factory ContentScreen.topic({
-    required PrepController controller,
-    required TopicRef ref,
-  }) {
-    return ContentScreen(
-      controller: controller,
-      title: '${ref.topic.titleUr} · ${ref.topic.titleEn}',
-      subtitle: '${ref.subject.nameEn} · ${ref.topic.questionIds.length} MCQs',
-      questions: controller.data.questionsByIds(ref.topic.questionIds),
-      facts: ref.topic.facts,
-      sourceLabel: 'Sample topic data for testing',
-      sourceType: ContentSourceType.topic,
-    );
-  }
-
-  factory ContentScreen.paper({
-    required PrepController controller,
-    required PrepPaper paper,
-    required ContentSourceType sourceType,
-  }) {
-    return ContentScreen(
-      controller: controller,
-      title: paper.title,
-      subtitle: '${paper.service} · ${paper.post} · ${paper.year}',
-      questions: controller.data.questionsByIds(paper.questionIds),
-      facts: [
-        'Service: ${paper.service}',
-        'Post: ${paper.post}',
-        'Year: ${paper.year}',
-        'Questions: ${paper.questionIds.length}',
-      ],
-      sourceLabel: paper.sourceLabel,
-      sourceType: sourceType,
-    );
-  }
-
-  final PrepController controller;
-  final String title;
-  final String subtitle;
-  final List<PrepQuestion> questions;
-  final List<String> facts;
-  final String sourceLabel;
-  final ContentSourceType sourceType;
-
-  @override
-  State<ContentScreen> createState() => _ContentScreenState();
-}
-
-class _ContentScreenState extends State<ContentScreen> {
-  _ContentView view = _ContentView.readAll;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: widget.controller,
-      builder: (context, _) {
-        final assessment = widget.controller.isAssessment;
-        return Scaffold(
-          appBar: AppBar(title: Text(widget.title)),
-          body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-            children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [PrepColors.greenDark, PrepColors.green],
-                  ),
-                  borderRadius: BorderRadius.circular(26),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.title,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      widget.subtitle,
-                      style: const TextStyle(color: Colors.white70),
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        Chip(
-                          avatar: const Icon(Icons.quiz_outlined, size: 17),
-                          label: Text('${widget.questions.length} MCQs'),
-                        ),
-                        Chip(
-                          avatar: const Icon(Icons.source_outlined, size: 17),
-                          label: Text(widget.sourceLabel),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              if (widget.facts.isNotEmpty) ...[
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const SectionHeader(
-                          urdu: 'حقائق',
-                          english: 'Facts first',
-                        ),
-                        const SizedBox(height: 10),
-                        for (final fact in widget.facts)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4),
+                Expanded(
+                  child: ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    itemCount: subject.topics.length,
+                    itemBuilder: (context, i) {
+                      final topic = subject.topics[i];
+                      final done = c.studiedCountForTopic(topic);
+                      final progress = c.progressForTopic(topic);
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () => openTopic(
+                            context,
+                            c,
+                            TopicRef(subject: subject, topic: topic),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
                             child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Padding(
-                                  padding: EdgeInsets.only(top: 3),
-                                  child: Icon(
-                                    Icons.check_circle,
-                                    size: 18,
-                                    color: PrepColors.green,
+                                ProgressRing(progress: progress),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              c.s.topicName(topic),
+                                              style: const TextStyle(
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w900,
+                                              ),
+                                            ),
+                                          ),
+                                          if (done == 0) ...[
+                                            const SizedBox(width: 6),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 1,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: PrepColors.gold,
+                                                borderRadius:
+                                                    BorderRadius.circular(999),
+                                              ),
+                                              child: Text(
+                                                c.s.newBadge,
+                                                style: const TextStyle(
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w900,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                      Text(
+                                        c.s.doneOf(
+                                          done,
+                                          topic.questionIds.length,
+                                        ),
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: PrepColors.muted,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                const SizedBox(width: 9),
-                                Expanded(child: SmartText(fact)),
+                                const Icon(
+                                  Icons.chevron_left,
+                                  color: PrepColors.muted,
+                                ),
                               ],
                             ),
                           ),
-                      ],
-                    ),
+                        ),
+                      );
+                    },
                   ),
                 ),
-                const SizedBox(height: 16),
-              ],
-              SegmentedButton<_ContentView>(
-                segments: const [
-                  ButtonSegment(
-                    value: _ContentView.readAll,
-                    icon: Icon(Icons.menu_book_outlined),
-                    label: Text('Read All'),
-                  ),
-                  ButtonSegment(
-                    value: _ContentView.coverSheet,
-                    icon: Icon(Icons.visibility_off_outlined),
-                    label: Text('Cover Sheet'),
-                  ),
-                ],
-                selected: {view},
-                onSelectionChanged: (selection) {
-                  setState(() => view = selection.first);
-                },
-              ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  if (!assessment) ...[
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: widget.questions.isEmpty
-                            ? null
-                            : () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => PracticeScreen(
-                                      controller: widget.controller,
-                                      title: widget.title,
-                                      questions: widget.questions,
-                                      sourceType: widget.sourceType,
-                                    ),
-                                  ),
-                                );
-                              },
-                        icon: const Icon(Icons.school_outlined),
-                        label: const Text('Practice'),
+                if (nextRef != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: PrepColors.navy,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                        onPressed: () => openTopic(context, c, nextRef!),
+                        child: Text(
+                          c.s.nextTopic(
+                            c.s.topicName(nextRef.topic),
+                            nextRef.topic.facts.length,
+                          ),
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                  ],
-                  Expanded(
-                    child: assessment
-                        ? FilledButton.icon(
-                            onPressed: _createTest,
-                            icon: const Icon(Icons.timer_outlined),
-                            label: const Text('Create Test'),
-                          )
-                        : OutlinedButton.icon(
-                            onPressed: _createTest,
-                            icon: const Icon(Icons.timer_outlined),
-                            label: const Text('Create Test'),
-                          ),
                   ),
-                ],
-              ),
-              if (assessment) ...[
-                const SizedBox(height: 10),
-                const Text(
-                  'Assessment mode: create a timed test from this content. '
-                  'Switch to Preparation for practice and hints.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: PrepColors.muted, fontSize: 12),
-                ),
               ],
-              const SizedBox(height: 20),
-              SectionHeader(
-                urdu: view == _ContentView.readAll
-                    ? 'تمام سوالات'
-                    : 'جواب چھپے ہوئے ہیں',
-                english: view == _ContentView.readAll
-                    ? 'All questions — read them all'
-                    : 'Tap each strip to reveal the answer',
-                trailing: view == _ContentView.readAll
-                    ? TextButton(
-                        onPressed: () => widget.controller.markStudied(
-                          widget.questions.map((q) => q.id),
-                        ),
-                        child: const Text('Mark read'),
-                      )
-                    : null,
-              ),
-              const SizedBox(height: 12),
-              if (widget.questions.isEmpty)
-                const EmptyState(
-                  icon: Icons.quiz_outlined,
-                  title: 'No sample questions yet',
-                  message: 'Real data will replace the sample set later.',
-                )
-              else
-                for (var i = 0; i < widget.questions.length; i++) ...[
-                  if (view == _ContentView.readAll)
-                    ReadAllQuestionCard(question: widget.questions[i], index: i)
-                  else
-                    CoverSheetQuestionCard(
-                      question: widget.questions[i],
-                      index: i,
-                      onReveal: () => widget.controller.markStudied([
-                        widget.questions[i].id,
-                      ]),
-                    ),
-                  const SizedBox(height: 12),
-                ],
-              if (widget.questions.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                FilledButton.icon(
-                  onPressed: _createTest,
-                  icon: const Icon(Icons.timer_outlined),
-                  label: const Text(
-                    'Create test from this · اس سے ٹیسٹ بنائیں',
-                  ),
-                ),
-              ],
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  void _createTest() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => CreateTestScreen(
-          controller: widget.controller,
-          title: widget.title,
-          subtitle: widget.subtitle,
-          initialPool: widget.questions,
-          sourceType: widget.sourceType,
+            );
+          },
         ),
       ),
     );
   }
 }
 
-class ServicePapersScreen extends StatelessWidget {
-  const ServicePapersScreen({
-    super.key,
-    required this.controller,
-    required this.service,
-  });
+enum _ViewMode { readAll, coverSheet }
 
+/// Topic page: facts + یاد رکھیں + all MCQs, read-all / cover-sheet (p6).
+class TopicPage extends StatefulWidget {
+  const TopicPage({super.key, required this.controller, required this.ref});
   final PrepController controller;
-  final String service;
+  final TopicRef ref;
+
+  @override
+  State<TopicPage> createState() => _TopicPageState();
+}
+
+class _TopicPageState extends State<TopicPage> {
+  _ViewMode mode = _ViewMode.readAll;
+  final Set<String> seen = {};
+  bool? forceRevealed;
 
   @override
   Widget build(BuildContext context) {
-    final papers =
-        controller.data.papers
-            .where((paper) => paper.service == service)
-            .toList()
-          ..sort((a, b) => b.year.compareTo(a.year));
+    final c = widget.controller;
+    final topic = widget.ref.topic;
+    final questions = c.data.questionsByIds(topic.questionIds);
     return Scaffold(
-      appBar: AppBar(title: Text('$service Past Papers')),
-      body: papers.isEmpty
-          ? const EmptyState(
-              icon: Icons.folder_open_outlined,
-              title: 'No sample papers yet',
-              message:
-                  'This service is in the design. Real papers will be added '
-                  'when the data zip is processed.',
-            )
-          : GridView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: papers.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisExtent: 205,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-              ),
-              itemBuilder: (context, index) {
-                final paper = papers[index];
-                return PaperCard(
-                  paper: paper,
-                  studiedCount: controller.studiedCountForPaper(paper),
-                  onTap: () => openPaper(
-                    context,
-                    controller,
-                    paper,
-                    ContentSourceType.pastPaper,
+      body: SafeArea(
+        child: AnimatedBuilder(
+          animation: c,
+          builder: (context, _) {
+            final learned = c.studiedCountForTopic(topic);
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: Column(
+                    children: [
+                      PrepHeader(
+                        controller: c,
+                        title: c.s.topicName(topic),
+                        subtitle: c.s.subjectName(widget.ref.subject),
+                        showToggle: false,
+                        onBack: () => Navigator.of(context).maybePop(),
+                      ),
+                      const SizedBox(height: 8),
+                      DisclaimerStrip(controller: c),
+                    ],
                   ),
-                );
-              },
+                ),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    children: [
+                      if (topic.facts.isNotEmpty) ...[
+                        Text(
+                          c.s.facts,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                for (final fact in topic.facts)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Text(
+                                      '💡 $fact',
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        height: 1.6,
+                                      ),
+                                    ),
+                                  ),
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: PrepColors.navy,
+                                      style: BorderStyle.solid,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '${c.s.remember}: ${topic.facts.first}',
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.6,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Chip(
+                            label: Text(
+                              c.s.learnedOf(learned, topic.questionIds.length),
+                            ),
+                          ),
+                        ),
+                      ],
+                      SectionTitle(
+                        text: c.s.questions,
+                        trailing: TextButton(
+                          onPressed: () => setState(() {
+                            mode = mode == _ViewMode.readAll
+                                ? _ViewMode.coverSheet
+                                : _ViewMode.readAll;
+                          }),
+                          child: Text(
+                            mode == _ViewMode.readAll
+                                ? c.s.coverSheetLink
+                                : c.s.readAllLink,
+                            style: const TextStyle(fontSize: 12.5),
+                          ),
+                        ),
+                      ),
+                      if (mode == _ViewMode.coverSheet)
+                        _coverControls(questions.length),
+                      for (var i = 0; i < questions.length; i++)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: mode == _ViewMode.readAll
+                              ? ReadAllQuestionCard(
+                                  controller: c,
+                                  question: questions[i],
+                                  index: i,
+                                  total: questions.length,
+                                )
+                              : CoverSheetQuestionCard(
+                                  controller: c,
+                                  question: questions[i],
+                                  index: i,
+                                  forceRevealed: forceRevealed,
+                                  onReveal: () => setState(() {
+                                    seen.add(questions[i].id);
+                                    c.markStudied([questions[i].id]);
+                                  }),
+                                ),
+                        ),
+                      if (mode == _ViewMode.coverSheet)
+                        Center(
+                          child: Text(
+                            c.s.seenOf(
+                              forceRevealed == true
+                                  ? questions.length
+                                  : seen.length,
+                              questions.length,
+                            ),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: PrepColors.muted,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: PrepColors.navy,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      onPressed: () => showMethodChooser(
+                        context,
+                        c,
+                        title: c.s.topicName(topic),
+                        questions: questions,
+                        sourceType: ContentSourceType.topic,
+                      ),
+                      child: Text(c.s.topicQuiz),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _coverControls(int total) {
+    final c = widget.controller;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: OutlinedButton(
+              onPressed: () => setState(() {
+                forceRevealed = false;
+                seen.clear();
+              }),
+              child: Text(c.s.hideAll),
             ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: OutlinedButton(
+              onPressed: () => setState(() => forceRevealed = true),
+              child: Text(c.s.showAll),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
+/// Paper detail: read-all / cover-sheet, share text, mock test (p10, p11).
+class PaperDetailScreen extends StatefulWidget {
+  const PaperDetailScreen({
+    super.key,
+    required this.controller,
+    required this.paper,
+  });
+  final PrepController controller;
+  final PrepPaper paper;
+
+  @override
+  State<PaperDetailScreen> createState() => _PaperDetailScreenState();
+}
+
+class _PaperDetailScreenState extends State<PaperDetailScreen> {
+  _ViewMode mode = _ViewMode.readAll;
+  final Set<String> seen = {};
+  bool? forceRevealed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.controller;
+    final paper = widget.paper;
+    final questions = c.data.questionsByIds(paper.questionIds);
+    return Scaffold(
+      body: SafeArea(
+        child: AnimatedBuilder(
+          animation: c,
+          builder: (context, _) {
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        paper.title,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => c.toggleSavedPaper(paper.id),
+                      icon: Icon(
+                        c.isPaperSaved(paper.id)
+                            ? Icons.bookmark
+                            : Icons.bookmark_border,
+                        color: PrepColors.gold,
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      icon: const Icon(Icons.chevron_right),
+                    ),
+                  ],
+                ),
+                DisclaimerStrip(controller: c),
+                const SizedBox(height: 6),
+                Text(
+                  '${c.s.source}: ${paper.sourceLabel} · ${paper.year}',
+                  style: const TextStyle(fontSize: 12, color: PrepColors.muted),
+                ),
+                if (c.data.sampleData)
+                  Text(
+                    c.s.ur ? c.data.sampleNoticeUr : c.data.sampleNoticeEn,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: PrepColors.muted,
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: PrepColors.teal,
+                        ),
+                        onPressed: () => showMethodChooser(
+                          context,
+                          c,
+                          title: paper.title,
+                          questions: questions,
+                          sourceType: ContentSourceType.pastPaper,
+                        ),
+                        child: Text(c.s.mockTestBtn),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => copyText(
+                          context,
+                          c,
+                          _paperAsText(c, paper, questions),
+                        ),
+                        child: Text(c.s.shareText),
+                      ),
+                    ),
+                  ],
+                ),
+                Center(
+                  child: TextButton(
+                    onPressed: () => setState(() {
+                      mode = mode == _ViewMode.readAll
+                          ? _ViewMode.coverSheet
+                          : _ViewMode.readAll;
+                    }),
+                    child: Text(
+                      mode == _ViewMode.readAll
+                          ? c.s.coverSheetLink
+                          : c.s.readAllLink,
+                    ),
+                  ),
+                ),
+                if (mode == _ViewMode.coverSheet)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () => setState(() {
+                              forceRevealed = false;
+                              seen.clear();
+                            }),
+                            child: Text(c.s.hideAll),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () =>
+                                setState(() => forceRevealed = true),
+                            child: Text(c.s.showAll),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                for (var i = 0; i < questions.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: mode == _ViewMode.readAll
+                        ? ReadAllQuestionCard(
+                            controller: c,
+                            question: questions[i],
+                            index: i,
+                            total: questions.length,
+                          )
+                        : CoverSheetQuestionCard(
+                            controller: c,
+                            question: questions[i],
+                            index: i,
+                            forceRevealed: forceRevealed,
+                            onReveal: () => setState(() {
+                              seen.add(questions[i].id);
+                              c.markStudied([questions[i].id]);
+                            }),
+                          ),
+                  ),
+                if (mode == _ViewMode.coverSheet)
+                  Center(
+                    child: Text(
+                      c.s.seenOf(
+                        forceRevealed == true ? questions.length : seen.length,
+                        questions.length,
+                      ),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: PrepColors.muted,
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  String _paperAsText(
+    PrepController c,
+    PrepPaper paper,
+    List<PrepQuestion> questions,
+  ) {
+    final b = StringBuffer()
+      ..writeln(paper.title)
+      ..writeln('${c.s.source}: ${paper.sourceLabel}')
+      ..writeln(c.s.disclaimer)
+      ..writeln();
+    for (var i = 0; i < questions.length; i++) {
+      final q = questions[i];
+      b.writeln('${i + 1}. ${q.text}');
+      for (var oi = 0; oi < q.options.length; oi++) {
+        b.writeln('   ${optionLetter(c, oi)} ${q.options[oi]}');
+      }
+      b.writeln('   ${c.s.answer}: ${q.correctAnswer}');
+      b.writeln();
+    }
+    return b.toString();
+  }
+}
+
+/// Post page: Syllabus / Papers / Create test / age + merit doors.
+class PostPage extends StatelessWidget {
+  const PostPage({
+    super.key,
+    required this.controller,
+    required this.postType,
+    required this.post,
+  });
+  final PrepController controller;
+  final String postType;
+  final String post;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    final papers = c.data.papers.where((p) => p.post == post).toList()
+      ..sort((a, b) => b.year.compareTo(a.year));
+    final questions = <PrepQuestion>[];
+    final seenIds = <String>{};
+    for (final p in papers) {
+      for (final q in c.data.questionsByIds(p.questionIds)) {
+        if (seenIds.add(q.id)) questions.add(q);
+      }
+    }
+    return Scaffold(
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          children: [
+            PrepHeader(
+              controller: c,
+              title: post,
+              subtitle: postType,
+              showToggle: false,
+              onBack: () => Navigator.of(context).maybePop(),
+            ),
+            const SizedBox(height: 10),
+            DisclaimerStrip(controller: c),
+            const SizedBox(height: 14),
+            _door(
+              context,
+              icon: Icons.description_outlined,
+              color: PrepColors.navy,
+              title: c.s.checkSyllabus,
+              subtitle: c.s.syllabusTextForm,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) =>
+                      SyllabusScreen(controller: c, postFilter: post),
+                ),
+              ),
+            ),
+            _door(
+              context,
+              icon: Icons.quiz_outlined,
+              color: PrepColors.greenBright,
+              title: c.s.createTest,
+              subtitle: c.s.questionsCount(questions.length),
+              onTap: questions.isEmpty
+                  ? null
+                  : () => showMethodChooser(
+                      context,
+                      c,
+                      title: post,
+                      questions: questions,
+                      sourceType: ContentSourceType.postPaper,
+                    ),
+            ),
+            _door(
+              context,
+              icon: Icons.calendar_month_outlined,
+              color: PrepColors.teal,
+              title: c.s.checkAgeForPost,
+              subtitle: c.s.ageSub,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => AgeCalculatorScreen(controller: c),
+                ),
+              ),
+            ),
+            _door(
+              context,
+              icon: Icons.calculate_outlined,
+              color: PrepColors.gold,
+              title: c.s.calcMerit,
+              subtitle: c.s.aggregateSub,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => AggregateCalculatorScreen(controller: c),
+                ),
+              ),
+            ),
+            SectionTitle(text: c.s.recentPapers),
+            if (papers.isEmpty)
+              Text(
+                c.s.noResults,
+                style: const TextStyle(color: PrepColors.muted, fontSize: 12.5),
+              ),
+            for (final paper in papers) PaperRow(controller: c, paper: paper),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _door(
+    BuildContext context, {
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String subtitle,
+    required VoidCallback? onTap,
+  }) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: color,
+          child: Icon(icon, color: Colors.white, size: 20),
+        ),
+        title: Text(
+          title,
+          style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900),
+        ),
+        subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
+        trailing: const Icon(Icons.chevron_left),
+        onTap: onTap,
+      ),
+    );
+  }
+}
+
+class PaperRow extends StatelessWidget {
+  const PaperRow({super.key, required this.controller, required this.paper});
+  final PrepController controller;
+  final PrepPaper paper;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => openPaper(context, c, paper),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: PrepColors.greenBright,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  paper.service,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      paper.title,
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      '${paper.year} · ${c.s.questionsCount(paper.questionIds.length)}',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: PrepColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_left, color: PrepColors.muted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Filtered paper list with chips + load more (design p8).
+class FilteredPapersScreen extends StatefulWidget {
+  const FilteredPapersScreen({
+    super.key,
+    required this.controller,
+    this.service,
+    this.year,
+    this.post,
+  });
+  final PrepController controller;
+  final String? service;
+  final int? year;
+  final String? post;
+
+  @override
+  State<FilteredPapersScreen> createState() => _FilteredPapersScreenState();
+}
+
+class _FilteredPapersScreenState extends State<FilteredPapersScreen> {
+  String? service;
+  int? year;
+  String? post;
+  String? subjectId;
+  int visible = 20;
+
+  @override
+  void initState() {
+    super.initState();
+    service = widget.service;
+    year = widget.year;
+    post = widget.post;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.controller;
+    var papers = c.data.papers.where((p) {
+      if (service != null && p.service != service) return false;
+      if (year != null && p.year != year) return false;
+      if (post != null && p.post != post) return false;
+      if (subjectId != null) {
+        final has = c.data
+            .questionsByIds(p.questionIds)
+            .any((q) => q.subjectId == subjectId);
+        if (!has) return false;
+      }
+      return true;
+    }).toList()..sort((a, b) => b.year.compareTo(a.year));
+
+    final services = c.data.services;
+    final years = c.data.papers.map((p) => p.year).toSet().toList()
+      ..sort((a, b) => b.compareTo(a));
+    final posts = c.data.papers.map((p) => p.post).toSet().toList()..sort();
+
+    return Scaffold(
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          children: [
+            PrepHeader(
+              controller: c,
+              title: c.s.pastPapersTab,
+              showToggle: false,
+              onBack: () => Navigator.of(context).maybePop(),
+            ),
+            const SizedBox(height: 10),
+            DisclaimerStrip(controller: c),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _filterChip<String>(
+                  label: c.s.service,
+                  value: service,
+                  options: services,
+                  display: (v) => v,
+                  onChanged: (v) => setState(() {
+                    service = v;
+                    visible = 20;
+                  }),
+                ),
+                _filterChip<int>(
+                  label: c.s.year,
+                  value: year,
+                  options: years,
+                  display: (v) => '$v',
+                  onChanged: (v) => setState(() {
+                    year = v;
+                    visible = 20;
+                  }),
+                ),
+                _filterChip<String>(
+                  label: c.s.post,
+                  value: post,
+                  options: posts,
+                  display: (v) => v,
+                  onChanged: (v) => setState(() {
+                    post = v;
+                    visible = 20;
+                  }),
+                ),
+                _filterChip<String>(
+                  label: c.s.subject,
+                  value: subjectId,
+                  options: c.data.subjects.map((s) => s.id).toList(),
+                  display: (v) => c.s.subjectName(c.data.subjectById[v]!),
+                  onChanged: (v) => setState(() {
+                    subjectId = v;
+                    visible = 20;
+                  }),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            if (papers.isEmpty)
+              EmptyState(icon: Icons.search_off, title: c.s.noResults),
+            for (final paper in papers.take(visible))
+              PaperRow(controller: c, paper: paper),
+            if (papers.length > visible)
+              OutlinedButton(
+                onPressed: () => setState(() => visible += 20),
+                child: Text(c.s.showMore20),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _filterChip<T>({
+    required String label,
+    required T? value,
+    required List<T> options,
+    required String Function(T) display,
+    required ValueChanged<T?> onChanged,
+  }) {
+    return PopupMenuButton<T?>(
+      onSelected: onChanged,
+      itemBuilder: (context) => [
+        PopupMenuItem<T?>(value: null, child: Text('— $label —')),
+        for (final o in options)
+          PopupMenuItem<T?>(value: o, child: Text(display(o))),
+      ],
+      child: Chip(
+        label: Text(
+          value == null ? '$label ▾' : '$label: ${display(value)} ✕',
+          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+        ),
+        backgroundColor: value == null ? Colors.white : PrepColors.greenSoft,
+      ),
+    );
+  }
+}
+
+/// 3-step paper finder (design p9).
 class PaperFinderScreen extends StatefulWidget {
   const PaperFinderScreen({super.key, required this.controller});
-
   final PrepController controller;
 
   @override
@@ -515,210 +1003,253 @@ class PaperFinderScreen extends StatefulWidget {
 class _PaperFinderScreenState extends State<PaperFinderScreen> {
   String? service;
   String? post;
-  int? year;
-
-  List<PrepPaper> get papers => widget.controller.data.papers;
-  List<String> get services =>
-      papers.map((paper) => paper.service).toSet().toList()..sort();
-  List<String> get posts =>
-      papers
-          .where((paper) => service == null || paper.service == service)
-          .map((paper) => paper.post)
-          .toSet()
-          .toList()
-        ..sort();
-  List<int> get years =>
-      papers
-          .where(
-            (paper) =>
-                (service == null || paper.service == service) &&
-                (post == null || paper.post == post),
-          )
-          .map((paper) => paper.year)
-          .toSet()
-          .toList()
-        ..sort((a, b) => b.compareTo(a));
-  List<PrepPaper> get results => papers.where((paper) {
-    return (service == null || paper.service == service) &&
-        (post == null || paper.post == post) &&
-        (year == null || paper.year == year);
-  }).toList();
+  PrepPaper? paper;
 
   @override
   Widget build(BuildContext context) {
+    final c = widget.controller;
+    final services = c.data.services;
+    final posts = service == null
+        ? const <String>[]
+        : c.data.papers
+              .where((p) => p.service == service)
+              .map((p) => p.post)
+              .toSet()
+              .toList();
+    final years = (service == null || post == null)
+        ? const <PrepPaper>[]
+        : (c.data.papers
+              .where((p) => p.service == service && p.post == post)
+              .toList()
+            ..sort((a, b) => b.year.compareTo(a.year)));
+
     return Scaffold(
-      appBar: AppBar(title: const Text('3-Step Paper Finder')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-        children: [
-          const SectionHeader(
-            urdu: 'پرچہ تلاش کریں',
-            english: 'Service → Post → Year',
-          ),
-          const SizedBox(height: 16),
-          _FinderStep<String>(
-            number: 1,
-            title: 'Testing service',
-            values: services,
-            selected: service,
-            label: (value) => value,
-            onSelected: (value) {
-              setState(() {
-                service = value;
-                post = null;
-                year = null;
-              });
-            },
-          ),
-          const SizedBox(height: 14),
-          _FinderStep<String>(
-            number: 2,
-            title: 'Post',
-            values: posts,
-            selected: post,
-            label: (value) => value,
-            onSelected: (value) {
-              setState(() {
-                post = value;
-                year = null;
-              });
-            },
-          ),
-          const SizedBox(height: 14),
-          _FinderStep<int>(
-            number: 3,
-            title: 'Year',
-            values: years,
-            selected: year,
-            label: (value) => '$value',
-            onSelected: (value) => setState(() => year = value),
-          ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: SectionHeader(
-                  urdu: 'نتائج',
-                  english: '${results.length} sample paper(s)',
-                ),
-              ),
-              TextButton(
-                onPressed: () {
-                  setState(() {
-                    service = null;
-                    post = null;
-                    year = null;
-                  });
-                },
-                child: const Text('Clear'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          if (results.isEmpty)
-            const EmptyState(
-              icon: Icons.search_off_outlined,
-              title: 'No matching sample paper',
-              message: 'Try another service, post, or year.',
-            )
-          else
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: results.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisExtent: 205,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-              ),
-              itemBuilder: (context, index) {
-                final paper = results[index];
-                return PaperCard(
-                  paper: paper,
-                  studiedCount: widget.controller.studiedCountForPaper(paper),
-                  onTap: () => openPaper(
-                    context,
-                    widget.controller,
-                    paper,
-                    ContentSourceType.postPaper,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    c.s.findPaper,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
-                );
-              },
+                ),
+                IconButton(
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
             ),
-        ],
+            DisclaimerStrip(controller: c),
+            const SizedBox(height: 16),
+            _stepCard(
+              number: 1,
+              title: c.s.service,
+              done: service != null,
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final s in services)
+                    ChoiceChip(
+                      label: Text(s),
+                      selected: service == s,
+                      onSelected: (_) => setState(() {
+                        service = s;
+                        post = null;
+                        paper = null;
+                      }),
+                    ),
+                ],
+              ),
+            ),
+            _stepCard(
+              number: 2,
+              title: c.s.choosePost,
+              done: post != null,
+              child: posts.isEmpty
+                  ? const SizedBox.shrink()
+                  : Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final p in posts)
+                          ChoiceChip(
+                            label: Text(p),
+                            selected: post == p,
+                            onSelected: (_) => setState(() {
+                              post = p;
+                              paper = null;
+                            }),
+                          ),
+                      ],
+                    ),
+            ),
+            _stepCard(
+              number: 3,
+              title: c.s.chooseYear,
+              done: paper != null,
+              child: Column(
+                children: [
+                  for (final p in years)
+                    ListTile(
+                      dense: true,
+                      leading: Icon(
+                        paper?.id == p.id
+                            ? Icons.check_circle
+                            : Icons.radio_button_unchecked,
+                        color: paper?.id == p.id
+                            ? PrepColors.navy
+                            : PrepColors.muted,
+                      ),
+                      title: Text(
+                        '${p.year}',
+                        style: const TextStyle(fontWeight: FontWeight.w900),
+                      ),
+                      subtitle: Text(c.s.questionsCount(p.questionIds.length)),
+                      onTap: () => setState(() => paper = p),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: PrepColors.navy),
+              onPressed: paper == null
+                  ? null
+                  : () => openPaper(context, c, paper!),
+              child: Text(c.s.openPaper),
+            ),
+          ],
+        ),
       ),
     );
   }
-}
 
-class _FinderStep<T> extends StatelessWidget {
-  const _FinderStep({
-    required this.number,
-    required this.title,
-    required this.values,
-    required this.selected,
-    required this.label,
-    required this.onSelected,
-  });
-
-  final int number;
-  final String title;
-  final List<T> values;
-  final T? selected;
-  final String Function(T value) label;
-  final ValueChanged<T?> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _stepCard({
+    required int number,
+    required String title,
+    required bool done,
+    required Widget child,
+  }) {
     return Card(
+      margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
                 CircleAvatar(
-                  radius: 16,
-                  backgroundColor: PrepColors.green,
-                  foregroundColor: Colors.white,
-                  child: Text(
-                    '$number',
-                    style: const TextStyle(fontWeight: FontWeight.w900),
-                  ),
+                  radius: 14,
+                  backgroundColor: done
+                      ? PrepColors.greenBright
+                      : PrepColors.navy,
+                  child: done
+                      ? const Icon(Icons.check, size: 16, color: Colors.white)
+                      : Text(
+                          '$number',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 13,
+                          ),
+                        ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 Text(
-                  title,
+                  '$number · $title',
                   style: const TextStyle(
-                    fontSize: 17,
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                ChoiceChip(
-                  label: const Text('All'),
-                  selected: selected == null,
-                  onSelected: (_) => onSelected(null),
-                ),
-                for (final value in values)
-                  ChoiceChip(
-                    label: Text(label(value)),
-                    selected: selected == value,
-                    onSelected: (_) => onSelected(value),
-                  ),
-              ],
-            ),
+            const SizedBox(height: 10),
+            child,
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Global search results (kept from v1): subjects/topics/posts/papers.
+class SearchResults extends StatelessWidget {
+  const SearchResults({
+    super.key,
+    required this.controller,
+    required this.query,
+  });
+  final PrepController controller;
+  final String query;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    final q = query.trim().toLowerCase();
+    bool match(String s) => s.toLowerCase().contains(q);
+    final subjects = c.data.subjects
+        .where((s) => match(s.nameEn) || match(s.nameUr) || match(s.code))
+        .toList();
+    final topics = c.data.allTopics
+        .where((r) => match(r.topic.titleEn) || match(r.topic.titleUr))
+        .toList();
+    final papers = c.data.papers
+        .where(
+          (p) =>
+              match(p.title) ||
+              match(p.post) ||
+              match(p.service) ||
+              match('${p.year}'),
+        )
+        .toList();
+
+    if (subjects.isEmpty && topics.isEmpty && papers.isEmpty) {
+      return EmptyState(icon: Icons.search_off, title: c.s.noResults);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final s in subjects)
+          Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: colorFromHex(s.colorHex),
+                child: Text(
+                  s.code.substring(0, s.code.length > 2 ? 2 : s.code.length),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              title: Text(c.s.subjectName(s)),
+              subtitle: Text(c.s.topicsCount(s.topics.length)),
+              onTap: () => openSubject(context, c, s),
+            ),
+          ),
+        for (final r in topics)
+          Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+              leading: const Icon(Icons.topic_outlined),
+              title: Text(c.s.topicName(r.topic)),
+              subtitle: Text(c.s.subjectName(r.subject)),
+              onTap: () => openTopic(context, c, r),
+            ),
+          ),
+        for (final p in papers) PaperRow(controller: c, paper: p),
+      ],
     );
   }
 }
