@@ -1,0 +1,3 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Afzal Prep is offline by design: no INTERNET permission in any build type. -->
+</manifest>
