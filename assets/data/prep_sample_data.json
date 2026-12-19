@@ -1,0 +1,3558 @@
+{
+  "sampleData": true,
+  "sampleNoticeEn": "Sample data for testing — real subject and past-paper data will replace it.",
+  "sampleNoticeUr": "یہ جانچ کے لیے نمونہ ڈیٹا ہے — اصل ڈیٹا بعد میں شامل کیا جائے گا۔",
+  "subjects": [
+    {
+      "id": "islamiat",
+      "code": "ISLAM",
+      "nameEn": "Islamiat",
+      "nameUr": "اسلامیات",
+      "color": "#15803D",
+      "topics": [
+        {
+          "id": "fasting",
+          "titleEn": "Fasting",
+          "titleUr": "روزہ",
+          "facts": [
+            "روزہ اسلام کے پانچ ارکان میں سے ایک ہے۔",
+            "روزے رمضان المبارک کے مہینے میں رکھے جاتے ہیں۔",
+            "لیلۃ القدر رمضان کے آخری عشرے کی طاق راتوں میں تلاش کی جاتی ہے۔",
+            "عید الفطر یکم شوال کو منائی جاتی ہے۔"
+          ],
+          "questionIds": [
+            "fasting-01",
+            "fasting-02",
+            "fasting-03",
+            "fasting-04",
+            "fasting-05",
+            "fasting-06",
+            "fasting-07",
+            "fasting-08",
+            "fasting-09",
+            "fasting-10"
+          ]
+        },
+        {
+          "id": "quran-surah",
+          "titleEn": "Quran & Surah",
+          "titleUr": "قرآن اور سورتیں",
+          "facts": [
+            "قرآن مجید میں کل 114 سورتیں ہیں۔",
+            "سب سے لمبی سورت سورۃ البقرہ اور سب سے چھوٹی سورۃ الکوثر ہے۔",
+            "قرآن مجید 30 پاروں پر مشتمل ہے۔",
+            "سورۃ الفاتحہ میں 7 آیات ہیں۔"
+          ],
+          "questionIds": [
+            "quran-surah-01",
+            "quran-surah-02",
+            "quran-surah-03",
+            "quran-surah-04",
+            "quran-surah-05",
+            "quran-surah-06",
+            "quran-surah-07",
+            "quran-surah-08",
+            "quran-surah-09",
+            "quran-surah-10"
+          ]
+        },
+        {
+          "id": "khulafa",
+          "titleEn": "Khulafa-e-Rashideen",
+          "titleUr": "خلفائے راشدین",
+          "facts": [
+            "حضرت ابوبکر صدیقؓ پہلے خلیفہ تھے۔",
+            "حضرت عمر فاروقؓ دوسرے، حضرت عثمان غنیؓ تیسرے اور حضرت علیؓ چوتھے خلیفہ تھے۔",
+            "حضرت عثمانؓ کے دور میں قرآن مجید کے معیاری نسخے تیار کیے گئے۔",
+            "ہجری کیلنڈر حضرت عمرؓ کے دور میں رائج ہوا۔"
+          ],
+          "questionIds": [
+            "khulafa-01",
+            "khulafa-02",
+            "khulafa-03",
+            "khulafa-04",
+            "khulafa-05",
+            "khulafa-06",
+            "khulafa-07",
+            "khulafa-08",
+            "khulafa-09",
+            "khulafa-10"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "urdu",
+      "code": "URDU",
+      "nameEn": "Urdu",
+      "nameUr": "اردو",
+      "color": "#7C3AED",
+      "topics": [
+        {
+          "id": "idioms",
+          "titleEn": "Idioms",
+          "titleUr": "محاورے",
+          "facts": [
+            "محاورہ وہ لفظی ترکیب ہے جس کے معنی لغوی معنی سے مختلف ہوتے ہیں۔",
+            "محاورے کو جملے میں اس کے اصل مفہوم کے مطابق استعمال کیا جاتا ہے۔",
+            "امتحان میں محاورے کے درست مفہوم کا سوال عام آتا ہے۔"
+          ],
+          "questionIds": [
+            "idioms-01",
+            "idioms-02",
+            "idioms-03",
+            "idioms-04",
+            "idioms-05",
+            "idioms-06",
+            "idioms-07",
+            "idioms-08",
+            "idioms-09",
+            "idioms-10"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "english",
+      "code": "ENG",
+      "nameEn": "English",
+      "nameUr": "انگریزی",
+      "color": "#2563EB",
+      "topics": [
+        {
+          "id": "synonyms",
+          "titleEn": "Synonyms",
+          "titleUr": "مترادف الفاظ",
+          "facts": [
+            "Synonyms are words with similar meanings.",
+            "Read the complete sentence before choosing a synonym.",
+            "Repeated vocabulary should be revised in small sets."
+          ],
+          "questionIds": [
+            "synonyms-01",
+            "synonyms-02",
+            "synonyms-03",
+            "synonyms-04",
+            "synonyms-05",
+            "synonyms-06",
+            "synonyms-07",
+            "synonyms-08",
+            "synonyms-09",
+            "synonyms-10"
+          ]
+        },
+        {
+          "id": "antonyms",
+          "titleEn": "Antonyms",
+          "titleUr": "متضاد الفاظ",
+          "facts": [
+            "Antonyms are words with opposite meanings.",
+            "Check whether the word is used as a noun, verb, or adjective.",
+            "Learn common pairs together, such as expand and contract."
+          ],
+          "questionIds": [
+            "antonyms-01",
+            "antonyms-02",
+            "antonyms-03",
+            "antonyms-04",
+            "antonyms-05",
+            "antonyms-06",
+            "antonyms-07",
+            "antonyms-08",
+            "antonyms-09",
+            "antonyms-10"
+          ]
+        },
+        {
+          "id": "tenses",
+          "titleEn": "Tenses",
+          "titleUr": "زمانے",
+          "facts": [
+            "Present simple is used for daily routines and general truths.",
+            "Present continuous uses is/am/are + verb-ing.",
+            "Past simple is used for completed actions at a known past time.",
+            "Future simple commonly uses will + base verb."
+          ],
+          "questionIds": [
+            "tenses-01",
+            "tenses-02",
+            "tenses-03",
+            "tenses-04",
+            "tenses-05",
+            "tenses-06",
+            "tenses-07",
+            "tenses-08",
+            "tenses-09",
+            "tenses-10"
+          ]
+        },
+        {
+          "id": "prepositions",
+          "titleEn": "Prepositions",
+          "titleUr": "حروفِ جار",
+          "facts": [
+            "Some verbs and adjectives take fixed prepositions.",
+            "Examples: interested in, good at, depend on, afraid of.",
+            "Use on with days and in with months and years."
+          ],
+          "questionIds": [
+            "prepositions-01",
+            "prepositions-02",
+            "prepositions-03",
+            "prepositions-04",
+            "prepositions-05",
+            "prepositions-06",
+            "prepositions-07",
+            "prepositions-08",
+            "prepositions-09",
+            "prepositions-10"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "current-affairs",
+      "code": "C.AFF",
+      "nameEn": "Current Affairs",
+      "nameUr": "حالاتِ حاضرہ",
+      "color": "#DC2626",
+      "topics": [
+        {
+          "id": "pakistan-world",
+          "titleEn": "Pakistan & World",
+          "titleUr": "پاکستان اور دنیا",
+          "facts": [
+            "اقوام متحدہ 1945 میں قائم ہوئی اور اس کا صدر دفتر نیویارک میں ہے۔",
+            "پاکستان 1947 میں اقوام متحدہ کا رکن بنا۔",
+            "سندھ طاس معاہدہ 1960 میں ہوا۔",
+            "پاکستان کا موجودہ آئین 1973 میں نافذ ہوا۔"
+          ],
+          "questionIds": [
+            "pakistan-world-01",
+            "pakistan-world-02",
+            "pakistan-world-03",
+            "pakistan-world-04",
+            "pakistan-world-05",
+            "pakistan-world-06",
+            "pakistan-world-07",
+            "pakistan-world-08",
+            "pakistan-world-09",
+            "pakistan-world-10"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gk",
+      "code": "GK",
+      "nameEn": "General Knowledge",
+      "nameUr": "جنرل نالج",
+      "color": "#D97706",
+      "topics": [
+        {
+          "id": "mountains",
+          "titleEn": "Mountains",
+          "titleUr": "پہاڑ",
+          "facts": [
+            "کے ٹو پاکستان کی بلند ترین اور دنیا کی دوسری بلند ترین چوٹی ہے۔",
+            "کے ٹو کی بلندی 8,611 میٹر ہے۔",
+            "نانگا پربت کی بلندی 8,126 میٹر ہے۔",
+            "ترچ میر ہندوکش سلسلے کی بلند ترین چوٹی ہے۔"
+          ],
+          "questionIds": [
+            "mountains-01",
+            "mountains-02",
+            "mountains-03",
+            "mountains-04",
+            "mountains-05",
+            "mountains-06",
+            "mountains-07",
+            "mountains-08",
+            "mountains-09",
+            "mountains-10"
+          ]
+        },
+        {
+          "id": "rivers-dams",
+          "titleEn": "Rivers & Dams",
+          "titleUr": "دریا اور ڈیم",
+          "facts": [
+            "دریائے سندھ پاکستان کا سب سے لمبا دریا ہے۔",
+            "تربیلا ڈیم دریائے سندھ پر واقع ہے۔",
+            "منگلا ڈیم دریائے جہلم پر واقع ہے۔",
+            "وارسک ڈیم دریائے کابل پر واقع ہے۔"
+          ],
+          "questionIds": [
+            "rivers-dams-01",
+            "rivers-dams-02",
+            "rivers-dams-03",
+            "rivers-dams-04",
+            "rivers-dams-05",
+            "rivers-dams-06",
+            "rivers-dams-07",
+            "rivers-dams-08",
+            "rivers-dams-09",
+            "rivers-dams-10"
+          ]
+        },
+        {
+          "id": "capitals",
+          "titleEn": "Capitals",
+          "titleUr": "دارالحکومت",
+          "facts": [
+            "اسلام آباد پاکستان کا دارالحکومت ہے۔",
+            "پشاور خیبر پختونخوا، لاہور پنجاب، کراچی سندھ اور کوئٹہ بلوچستان کا دارالحکومت ہے۔",
+            "ترکی کا دارالحکومت انقرہ اور آسٹریلیا کا کینبرا ہے۔"
+          ],
+          "questionIds": [
+            "capitals-01",
+            "capitals-02",
+            "capitals-03",
+            "capitals-04",
+            "capitals-05",
+            "capitals-06",
+            "capitals-07",
+            "capitals-08",
+            "capitals-09",
+            "capitals-10"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pak-studies",
+      "code": "PAK S",
+      "nameEn": "Pak Studies",
+      "nameUr": "مطالعہ پاکستان",
+      "color": "#0F766E",
+      "topics": [
+        {
+          "id": "objectives-resolution",
+          "titleEn": "Objectives Resolution",
+          "titleUr": "قرارداد مقاصد",
+          "facts": [
+            "تاریخ: 12 مارچ 1949۔",
+            "پیش کرنے والے: لیاقت علی خان۔",
+            "منظور کرنے والی: دستور ساز اسمبلی۔",
+            "یہ 1973 کے آئین کا دیباچہ بنی۔"
+          ],
+          "questionIds": [
+            "objectives-resolution-01",
+            "objectives-resolution-02",
+            "objectives-resolution-03",
+            "objectives-resolution-04",
+            "objectives-resolution-05",
+            "objectives-resolution-06",
+            "objectives-resolution-07",
+            "objectives-resolution-08",
+            "objectives-resolution-09",
+            "objectives-resolution-10"
+          ]
+        },
+        {
+          "id": "pakistan-resolution",
+          "titleEn": "Pakistan Resolution",
+          "titleUr": "قرارداد پاکستان",
+          "facts": [
+            "تاریخ: 23 مارچ 1940۔",
+            "جگہ: منٹو پارک، لاہور (موجودہ اقبال پارک)۔",
+            "یہ آل انڈیا مسلم لیگ کے سالانہ اجلاس میں منظور ہوئی۔",
+            "قرارداد اے کے فضل الحق نے پیش کی۔"
+          ],
+          "questionIds": [
+            "pakistan-resolution-01",
+            "pakistan-resolution-02",
+            "pakistan-resolution-03",
+            "pakistan-resolution-04",
+            "pakistan-resolution-05",
+            "pakistan-resolution-06",
+            "pakistan-resolution-07",
+            "pakistan-resolution-08",
+            "pakistan-resolution-09",
+            "pakistan-resolution-10"
+          ]
+        },
+        {
+          "id": "rivers-pakistan",
+          "titleEn": "Rivers of Pakistan",
+          "titleUr": "پاکستان کے دریا",
+          "facts": [
+            "دریائے سندھ پاکستان کا سب سے بڑا دریا ہے۔",
+            "جہلم، چناب، راوی، ستلج اور بیاس پنجاب کے پانچ دریا ہیں۔",
+            "دریائے کابل اٹک کے قریب دریائے سندھ میں شامل ہوتا ہے۔",
+            "دریائے سندھ کا ڈیلٹا سندھ میں واقع ہے۔"
+          ],
+          "questionIds": [
+            "rivers-pakistan-01",
+            "rivers-pakistan-02",
+            "rivers-pakistan-03",
+            "rivers-pakistan-04",
+            "rivers-pakistan-05",
+            "rivers-pakistan-06",
+            "rivers-pakistan-07",
+            "rivers-pakistan-08",
+            "rivers-pakistan-09",
+            "rivers-pakistan-10"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "maths",
+      "code": "MATHS",
+      "nameEn": "Maths",
+      "nameUr": "ریاضی",
+      "color": "#9333EA",
+      "topics": [
+        {
+          "id": "percentage",
+          "titleEn": "Percentage",
+          "titleUr": "فیصد",
+          "facts": [
+            "فیصد کا مطلب ہے فی سو۔",
+            "کسی عدد کا فیصد نکالنے کے لیے عدد کو فیصد سے ضرب دے کر 100 پر تقسیم کریں۔",
+            "50 فیصد آدھا اور 25 فیصد چوتھائی ہوتا ہے۔"
+          ],
+          "questionIds": [
+            "percentage-01",
+            "percentage-02",
+            "percentage-03",
+            "percentage-04",
+            "percentage-05",
+            "percentage-06",
+            "percentage-07",
+            "percentage-08",
+            "percentage-09",
+            "percentage-10"
+          ]
+        },
+        {
+          "id": "average",
+          "titleEn": "Average",
+          "titleUr": "اوسط",
+          "facts": [
+            "اوسط = تمام اعداد کا مجموعہ ÷ اعداد کی تعداد۔",
+            "اوسط نکالنے سے پہلے تمام اعداد جمع کریں۔",
+            "اگر اوسط اور تعداد معلوم ہو تو مجموعہ = اوسط × تعداد۔"
+          ],
+          "questionIds": [
+            "average-01",
+            "average-02",
+            "average-03",
+            "average-04",
+            "average-05",
+            "average-06",
+            "average-07",
+            "average-08",
+            "average-09",
+            "average-10"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "science",
+      "code": "SCIENCE",
+      "nameEn": "Science",
+      "nameUr": "سائنس",
+      "color": "#0891B2",
+      "topics": [
+        {
+          "id": "everyday-science",
+          "titleEn": "Everyday Science",
+          "titleUr": "روزمرہ سائنس",
+          "facts": [
+            "پانی سطح سمندر پر 100 ڈگری سینٹی گریڈ پر ابلتا ہے۔",
+            "سونے کی کیمیائی علامت Au ہے۔",
+            "پودے ضیائی تالیف کے ذریعے خوراک بناتے ہیں۔",
+            "انسانی دل کے چار خانے ہوتے ہیں۔"
+          ],
+          "questionIds": [
+            "everyday-science-01",
+            "everyday-science-02",
+            "everyday-science-03",
+            "everyday-science-04",
+            "everyday-science-05",
+            "everyday-science-06",
+            "everyday-science-07",
+            "everyday-science-08",
+            "everyday-science-09",
+            "everyday-science-10"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "computer",
+      "code": "COMPUTER",
+      "nameEn": "Computer",
+      "nameUr": "کمپیوٹر",
+      "color": "#475569",
+      "topics": [
+        {
+          "id": "computer-basics",
+          "titleEn": "Computer Basics",
+          "titleUr": "کمپیوٹر کی بنیادی معلومات",
+          "facts": [
+            "CPU کمپیوٹر کا مرکزی پروسیسر ہے۔",
+            "RAM عارضی میموری ہے۔",
+            "ایک بائٹ میں 8 بٹس ہوتے ہیں۔",
+            "کی بورڈ ان پٹ اور مانیٹر آؤٹ پٹ آلہ ہے۔"
+          ],
+          "questionIds": [
+            "computer-basics-01",
+            "computer-basics-02",
+            "computer-basics-03",
+            "computer-basics-04",
+            "computer-basics-05",
+            "computer-basics-06",
+            "computer-basics-07",
+            "computer-basics-08",
+            "computer-basics-09",
+            "computer-basics-10"
+          ]
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "fasting-01",
+      "subjectId": "islamiat",
+      "topicId": "fasting",
+      "text": "روزے کس مہینے میں فرض ہیں؟",
+      "options": [
+        "محرم",
+        "رمضان",
+        "رجب",
+        "شوال"
+      ],
+      "correctIndex": 1,
+      "explanation": "روزے رمضان المبارک میں فرض ہیں۔",
+      "hint": "یہ وہی مہینہ ہے جس میں قرآن نازل ہوا۔"
+    },
+    {
+      "id": "fasting-02",
+      "subjectId": "islamiat",
+      "topicId": "fasting",
+      "text": "روزہ اسلام کا کون سا رکن ہے؟",
+      "options": [
+        "پہلا",
+        "دوسرا",
+        "تیسرا",
+        "چوتھا"
+      ],
+      "correctIndex": 3,
+      "explanation": "کلمہ، نماز اور زکوٰۃ کے بعد روزہ چوتھا رکن ہے۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "fasting-03",
+      "subjectId": "islamiat",
+      "topicId": "fasting",
+      "text": "سحری کا وقت کب ختم ہوتا ہے؟",
+      "options": [
+        "طلوعِ فجر پر",
+        "طلوعِ آفتاب پر",
+        "زوال پر",
+        "مغرب پر"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: طلوعِ فجر پر۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "fasting-04",
+      "subjectId": "islamiat",
+      "topicId": "fasting",
+      "text": "افطار کس وقت کیا جاتا ہے؟",
+      "options": [
+        "عصر کے وقت",
+        "غروبِ آفتاب پر",
+        "عشا کے بعد",
+        "آدھی رات کو"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: غروبِ آفتاب پر۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "fasting-05",
+      "subjectId": "islamiat",
+      "topicId": "fasting",
+      "text": "لیلۃ القدر کس عشرے میں تلاش کی جاتی ہے؟",
+      "options": [
+        "پہلے عشرے",
+        "دوسرے عشرے",
+        "آخری عشرے",
+        "رمضان کے بعد"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: آخری عشرے۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "fasting-06",
+      "subjectId": "islamiat",
+      "topicId": "fasting",
+      "text": "عید الفطر کس تاریخ کو ہوتی ہے؟",
+      "options": [
+        "یکم رمضان",
+        "یکم شوال",
+        "دس ذوالحجہ",
+        "یکم محرم"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: یکم شوال۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "fasting-07",
+      "subjectId": "islamiat",
+      "topicId": "fasting",
+      "text": "بیمار یا مسافر کے لیے روزے کا حکم کیا ہے؟",
+      "options": [
+        "ہر حال میں روزہ رکھے",
+        "بعد میں قضا کرے",
+        "روزہ ہمیشہ معاف ہے",
+        "صرف آدھا دن رکھے"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: بعد میں قضا کرے۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "fasting-08",
+      "subjectId": "islamiat",
+      "topicId": "fasting",
+      "text": "تراویح کس مہینے کی راتوں میں پڑھی جاتی ہے؟",
+      "options": [
+        "رمضان",
+        "شعبان",
+        "محرم",
+        "ربیع الاول"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: رمضان۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "fasting-09",
+      "subjectId": "islamiat",
+      "topicId": "fasting",
+      "text": "قرآن مجید کس مہینے میں نازل ہوا؟",
+      "options": [
+        "رجب",
+        "شعبان",
+        "رمضان",
+        "ذوالقعدہ"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: رمضان۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "fasting-10",
+      "subjectId": "islamiat",
+      "topicId": "fasting",
+      "text": "روزہ توڑنے کے کفارے میں پہلا حکم کیا ہے؟",
+      "options": [
+        "غلام آزاد کرنا",
+        "دو ماہ مسلسل روزے",
+        "ساٹھ مسکینوں کو کھانا",
+        "صدقہ دینا"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: غلام آزاد کرنا۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "quran-surah-01",
+      "subjectId": "islamiat",
+      "topicId": "quran-surah",
+      "text": "قرآن مجید میں کل کتنی سورتیں ہیں؟",
+      "options": [
+        "110",
+        "112",
+        "114",
+        "116"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: 114۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "quran-surah-02",
+      "subjectId": "islamiat",
+      "topicId": "quran-surah",
+      "text": "قرآن مجید کی سب سے لمبی سورت کون سی ہے؟",
+      "options": [
+        "آل عمران",
+        "البقرہ",
+        "النساء",
+        "المائدہ"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: البقرہ۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "quran-surah-03",
+      "subjectId": "islamiat",
+      "topicId": "quran-surah",
+      "text": "قرآن مجید کی سب سے چھوٹی سورت کون سی ہے؟",
+      "options": [
+        "الاخلاص",
+        "الکوثر",
+        "العصر",
+        "الناس"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: الکوثر۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "quran-surah-04",
+      "subjectId": "islamiat",
+      "topicId": "quran-surah",
+      "text": "قرآن مجید کے کل کتنے پارے ہیں؟",
+      "options": [
+        "20",
+        "25",
+        "30",
+        "40"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: 30۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "quran-surah-05",
+      "subjectId": "islamiat",
+      "topicId": "quran-surah",
+      "text": "سورۃ الفاتحہ میں کتنی آیات ہیں؟",
+      "options": [
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: 7۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "quran-surah-06",
+      "subjectId": "islamiat",
+      "topicId": "quran-surah",
+      "text": "پہلی وحی کس سورت کی آیات تھیں؟",
+      "options": [
+        "المدثر",
+        "العلق",
+        "الفاتحہ",
+        "القلم"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: العلق۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "quran-surah-07",
+      "subjectId": "islamiat",
+      "topicId": "quran-surah",
+      "text": "کس سورت کے آغاز میں بسم اللہ نہیں ہے؟",
+      "options": [
+        "التوبہ",
+        "الانفال",
+        "یونس",
+        "ہود"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: التوبہ۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "quran-surah-08",
+      "subjectId": "islamiat",
+      "topicId": "quran-surah",
+      "text": "سورۃ الاخلاص کا مرکزی موضوع کیا ہے؟",
+      "options": [
+        "نماز",
+        "توحید",
+        "زکوٰۃ",
+        "حج"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: توحید۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "quran-surah-09",
+      "subjectId": "islamiat",
+      "topicId": "quran-surah",
+      "text": "مکی سورتوں سے مراد وہ سورتیں ہیں جو کہاں نازل ہوئیں؟",
+      "options": [
+        "مدینہ میں",
+        "ہجرت سے پہلے",
+        "طائف میں",
+        "تبوک میں"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: ہجرت سے پہلے۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "quran-surah-10",
+      "subjectId": "islamiat",
+      "topicId": "quran-surah",
+      "text": "قرآن مجید کی آخری سورت کون سی ہے؟",
+      "options": [
+        "الفلق",
+        "الاخلاص",
+        "الناس",
+        "الکوثر"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: الناس۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "khulafa-01",
+      "subjectId": "islamiat",
+      "topicId": "khulafa",
+      "text": "پہلے خلیفہ راشد کون تھے؟",
+      "options": [
+        "حضرت عمرؓ",
+        "حضرت ابوبکرؓ",
+        "حضرت عثمانؓ",
+        "حضرت علیؓ"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: حضرت ابوبکرؓ۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "khulafa-02",
+      "subjectId": "islamiat",
+      "topicId": "khulafa",
+      "text": "دوسرے خلیفہ راشد کون تھے؟",
+      "options": [
+        "حضرت عمرؓ",
+        "حضرت علیؓ",
+        "حضرت ابوبکرؓ",
+        "حضرت عثمانؓ"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: حضرت عمرؓ۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "khulafa-03",
+      "subjectId": "islamiat",
+      "topicId": "khulafa",
+      "text": "تیسرے خلیفہ راشد کون تھے؟",
+      "options": [
+        "حضرت علیؓ",
+        "حضرت عمرؓ",
+        "حضرت عثمانؓ",
+        "حضرت ابوبکرؓ"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: حضرت عثمانؓ۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "khulafa-04",
+      "subjectId": "islamiat",
+      "topicId": "khulafa",
+      "text": "چوتھے خلیفہ راشد کون تھے؟",
+      "options": [
+        "حضرت عثمانؓ",
+        "حضرت علیؓ",
+        "حضرت عمرؓ",
+        "حضرت ابوبکرؓ"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: حضرت علیؓ۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "khulafa-05",
+      "subjectId": "islamiat",
+      "topicId": "khulafa",
+      "text": "صدیق کس خلیفہ کا لقب ہے؟",
+      "options": [
+        "حضرت ابوبکرؓ",
+        "حضرت عمرؓ",
+        "حضرت عثمانؓ",
+        "حضرت علیؓ"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: حضرت ابوبکرؓ۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "khulafa-06",
+      "subjectId": "islamiat",
+      "topicId": "khulafa",
+      "text": "فاروق کس خلیفہ کا لقب ہے؟",
+      "options": [
+        "حضرت علیؓ",
+        "حضرت عثمانؓ",
+        "حضرت عمرؓ",
+        "حضرت ابوبکرؓ"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: حضرت عمرؓ۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "khulafa-07",
+      "subjectId": "islamiat",
+      "topicId": "khulafa",
+      "text": "ذوالنورین کس خلیفہ کا لقب ہے؟",
+      "options": [
+        "حضرت عثمانؓ",
+        "حضرت ابوبکرؓ",
+        "حضرت علیؓ",
+        "حضرت عمرؓ"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: حضرت عثمانؓ۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "khulafa-08",
+      "subjectId": "islamiat",
+      "topicId": "khulafa",
+      "text": "قرآن مجید کے معیاری نسخے کس خلیفہ کے دور میں تیار ہوئے؟",
+      "options": [
+        "حضرت ابوبکرؓ",
+        "حضرت عمرؓ",
+        "حضرت عثمانؓ",
+        "حضرت علیؓ"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: حضرت عثمانؓ۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "khulafa-09",
+      "subjectId": "islamiat",
+      "topicId": "khulafa",
+      "text": "ہجری کیلنڈر کس خلیفہ کے دور میں رائج ہوا؟",
+      "options": [
+        "حضرت عمرؓ",
+        "حضرت ابوبکرؓ",
+        "حضرت عثمانؓ",
+        "حضرت علیؓ"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: حضرت عمرؓ۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "khulafa-10",
+      "subjectId": "islamiat",
+      "topicId": "khulafa",
+      "text": "خلفائے راشدین کی کل تعداد کتنی ہے؟",
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: 4۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "idioms-01",
+      "subjectId": "urdu",
+      "topicId": "idioms",
+      "text": "”آنکھ کا تارا“ کا مفہوم کیا ہے؟",
+      "options": [
+        "بہت پیارا",
+        "بہت دور",
+        "بہت تیز",
+        "بہت کمزور"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: بہت پیارا۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "idioms-02",
+      "subjectId": "urdu",
+      "topicId": "idioms",
+      "text": "”دل باغ باغ ہونا“ کا مطلب ہے؟",
+      "options": [
+        "دل اداس ہونا",
+        "بہت خوش ہونا",
+        "دل گھبرانا",
+        "دل بھر آنا"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: بہت خوش ہونا۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "idioms-03",
+      "subjectId": "urdu",
+      "topicId": "idioms",
+      "text": "”ہاتھ پاؤں پھولنا“ کا مفہوم ہے؟",
+      "options": [
+        "محنت کرنا",
+        "گھبرا جانا",
+        "تیز چلنا",
+        "بیمار ہونا"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: گھبرا جانا۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "idioms-04",
+      "subjectId": "urdu",
+      "topicId": "idioms",
+      "text": "”آسمان سر پر اٹھانا“ کا مطلب ہے؟",
+      "options": [
+        "اونچا اڑنا",
+        "بہت شور کرنا",
+        "محنت کرنا",
+        "خاموش رہنا"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: بہت شور کرنا۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "idioms-05",
+      "subjectId": "urdu",
+      "topicId": "idioms",
+      "text": "”کان بھرنا“ کا مفہوم کیا ہے؟",
+      "options": [
+        "سننا",
+        "بدگمان کرنا",
+        "شور کرنا",
+        "یاد کرنا"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: بدگمان کرنا۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "idioms-06",
+      "subjectId": "urdu",
+      "topicId": "idioms",
+      "text": "”منہ میں پانی بھر آنا“ کا مطلب ہے؟",
+      "options": [
+        "پیاس لگنا",
+        "لالچ پیدا ہونا",
+        "بیمار ہونا",
+        "خوش ہونا"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: لالچ پیدا ہونا۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "idioms-07",
+      "subjectId": "urdu",
+      "topicId": "idioms",
+      "text": "”الٹی گنگا بہنا“ کا مفہوم ہے؟",
+      "options": [
+        "معمول کے خلاف ہونا",
+        "تیز بہنا",
+        "پانی صاف ہونا",
+        "راستہ بدلنا"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: معمول کے خلاف ہونا۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "idioms-08",
+      "subjectId": "urdu",
+      "topicId": "idioms",
+      "text": "”دال میں کالا“ کا مطلب ہے؟",
+      "options": [
+        "کھانا خراب ہونا",
+        "معاملہ مشکوک ہونا",
+        "رنگ بدلنا",
+        "محنت ضائع ہونا"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: معاملہ مشکوک ہونا۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "idioms-09",
+      "subjectId": "urdu",
+      "topicId": "idioms",
+      "text": "”نو دو گیارہ ہونا“ کا مفہوم ہے؟",
+      "options": [
+        "گنتی کرنا",
+        "بھاگ جانا",
+        "جیت جانا",
+        "چھپ جانا"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: بھاگ جانا۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "idioms-10",
+      "subjectId": "urdu",
+      "topicId": "idioms",
+      "text": "”گھر کا بھیدی لنکا ڈھائے“ کا مطلب ہے؟",
+      "options": [
+        "اندر کا آدمی نقصان پہنچاتا ہے",
+        "گھر مضبوط ہوتا ہے",
+        "مہمان آتا ہے",
+        "محنت رنگ لاتی ہے"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: اندر کا آدمی نقصان پہنچاتا ہے۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "synonyms-01",
+      "subjectId": "english",
+      "topicId": "synonyms",
+      "text": "Choose the synonym of RAPID.",
+      "options": [
+        "Slow",
+        "Fast",
+        "Weak",
+        "Late"
+      ],
+      "correctIndex": 1,
+      "explanation": "Rapid means fast.",
+      "hint": "Think of speed."
+    },
+    {
+      "id": "synonyms-02",
+      "subjectId": "english",
+      "topicId": "synonyms",
+      "text": "Choose the synonym of BRAVE.",
+      "options": [
+        "Afraid",
+        "Courageous",
+        "Quiet",
+        "Careless"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: Courageous۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "synonyms-03",
+      "subjectId": "english",
+      "topicId": "synonyms",
+      "text": "Choose the synonym of HONEST.",
+      "options": [
+        "Truthful",
+        "Clever",
+        "Proud",
+        "Silent"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: Truthful۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "synonyms-04",
+      "subjectId": "english",
+      "topicId": "synonyms",
+      "text": "Choose the synonym of BEGIN.",
+      "options": [
+        "Finish",
+        "Commence",
+        "Delay",
+        "Avoid"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: Commence۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "synonyms-05",
+      "subjectId": "english",
+      "topicId": "synonyms",
+      "text": "Choose the synonym of DIFFICULT.",
+      "options": [
+        "Easy",
+        "Simple",
+        "Hard",
+        "Clear"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: Hard۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "synonyms-06",
+      "subjectId": "english",
+      "topicId": "synonyms",
+      "text": "Choose the synonym of HAPPY.",
+      "options": [
+        "Joyful",
+        "Tired",
+        "Angry",
+        "Nervous"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: Joyful۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "synonyms-07",
+      "subjectId": "english",
+      "topicId": "synonyms",
+      "text": "Choose the synonym of BIG.",
+      "options": [
+        "Small",
+        "Large",
+        "Narrow",
+        "Short"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: Large۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "synonyms-08",
+      "subjectId": "english",
+      "topicId": "synonyms",
+      "text": "Choose the synonym of CLEVER.",
+      "options": [
+        "Foolish",
+        "Smart",
+        "Slow",
+        "Weak"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: Smart۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "synonyms-09",
+      "subjectId": "english",
+      "topicId": "synonyms",
+      "text": "Choose the synonym of WEAK.",
+      "options": [
+        "Strong",
+        "Feeble",
+        "Active",
+        "Brave"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: Feeble۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "synonyms-10",
+      "subjectId": "english",
+      "topicId": "synonyms",
+      "text": "Choose the synonym of ANCIENT.",
+      "options": [
+        "Modern",
+        "New",
+        "Old",
+        "Recent"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: Old۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "antonyms-01",
+      "subjectId": "english",
+      "topicId": "antonyms",
+      "text": "Choose the antonym of HOT.",
+      "options": [
+        "Warm",
+        "Cold",
+        "Dry",
+        "Bright"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: Cold۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "antonyms-02",
+      "subjectId": "english",
+      "topicId": "antonyms",
+      "text": "Choose the antonym of BEGIN.",
+      "options": [
+        "Start",
+        "End",
+        "Open",
+        "Move"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: End۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "antonyms-03",
+      "subjectId": "english",
+      "topicId": "antonyms",
+      "text": "Choose the antonym of VICTORY.",
+      "options": [
+        "Success",
+        "Defeat",
+        "Reward",
+        "Battle"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: Defeat۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "antonyms-04",
+      "subjectId": "english",
+      "topicId": "antonyms",
+      "text": "Choose the antonym of EXPAND.",
+      "options": [
+        "Increase",
+        "Contract",
+        "Spread",
+        "Extend"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: Contract۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "antonyms-05",
+      "subjectId": "english",
+      "topicId": "antonyms",
+      "text": "Choose the antonym of SCARCE.",
+      "options": [
+        "Rare",
+        "Plentiful",
+        "Costly",
+        "Small"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: Plentiful۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "antonyms-06",
+      "subjectId": "english",
+      "topicId": "antonyms",
+      "text": "Choose the antonym of BRAVE.",
+      "options": [
+        "Bold",
+        "Cowardly",
+        "Strong",
+        "Calm"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: Cowardly۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "antonyms-07",
+      "subjectId": "english",
+      "topicId": "antonyms",
+      "text": "Choose the antonym of ACCEPT.",
+      "options": [
+        "Receive",
+        "Reject",
+        "Allow",
+        "Agree"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: Reject۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "antonyms-08",
+      "subjectId": "english",
+      "topicId": "antonyms",
+      "text": "Choose the antonym of PERMANENT.",
+      "options": [
+        "Lasting",
+        "Temporary",
+        "Fixed",
+        "Stable"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: Temporary۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "antonyms-09",
+      "subjectId": "english",
+      "topicId": "antonyms",
+      "text": "Choose the antonym of TRANSPARENT.",
+      "options": [
+        "Clear",
+        "Opaque",
+        "Bright",
+        "Thin"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: Opaque۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "antonyms-10",
+      "subjectId": "english",
+      "topicId": "antonyms",
+      "text": "Choose the antonym of GENEROUS.",
+      "options": [
+        "Kind",
+        "Stingy",
+        "Helpful",
+        "Rich"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: Stingy۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "tenses-01",
+      "subjectId": "english",
+      "topicId": "tenses",
+      "text": "He ___ to school every day.",
+      "options": [
+        "go",
+        "goes",
+        "going",
+        "gone"
+      ],
+      "correctIndex": 1,
+      "explanation": "With he/she/it, present simple verb takes s/es.",
+      "hint": "Daily routine means present simple."
+    },
+    {
+      "id": "tenses-02",
+      "subjectId": "english",
+      "topicId": "tenses",
+      "text": "They ___ playing cricket now.",
+      "options": [
+        "is",
+        "am",
+        "are",
+        "was"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: are۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "tenses-03",
+      "subjectId": "english",
+      "topicId": "tenses",
+      "text": "She ___ completed her work.",
+      "options": [
+        "have",
+        "has",
+        "is",
+        "do"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: has۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "tenses-04",
+      "subjectId": "english",
+      "topicId": "tenses",
+      "text": "Yesterday I ___ to the market.",
+      "options": [
+        "go",
+        "goes",
+        "went",
+        "gone"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: went۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "tenses-05",
+      "subjectId": "english",
+      "topicId": "tenses",
+      "text": "Tomorrow we ___ a test.",
+      "options": [
+        "will take",
+        "takes",
+        "took",
+        "taking"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: will take۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "tenses-06",
+      "subjectId": "english",
+      "topicId": "tenses",
+      "text": "The sun ___ in the east.",
+      "options": [
+        "rise",
+        "rises",
+        "rose",
+        "rising"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: rises۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "tenses-07",
+      "subjectId": "english",
+      "topicId": "tenses",
+      "text": "He was reading when I ___ him.",
+      "options": [
+        "call",
+        "calls",
+        "called",
+        "calling"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: called۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "tenses-08",
+      "subjectId": "english",
+      "topicId": "tenses",
+      "text": "If it rains, we ___ at home.",
+      "options": [
+        "stay",
+        "stays",
+        "will stay",
+        "stayed"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: will stay۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "tenses-09",
+      "subjectId": "english",
+      "topicId": "tenses",
+      "text": "She has been studying ___ morning.",
+      "options": [
+        "for",
+        "since",
+        "from",
+        "at"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: since۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "tenses-10",
+      "subjectId": "english",
+      "topicId": "tenses",
+      "text": "By next year, he ___ the course.",
+      "options": [
+        "will have completed",
+        "complete",
+        "completed",
+        "completes"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: will have completed۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "prepositions-01",
+      "subjectId": "english",
+      "topicId": "prepositions",
+      "text": "He is interested ___ English.",
+      "options": [
+        "in",
+        "on",
+        "at",
+        "for"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: in۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "prepositions-02",
+      "subjectId": "english",
+      "topicId": "prepositions",
+      "text": "She is good ___ mathematics.",
+      "options": [
+        "in",
+        "at",
+        "on",
+        "with"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: at۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "prepositions-03",
+      "subjectId": "english",
+      "topicId": "prepositions",
+      "text": "Success depends ___ hard work.",
+      "options": [
+        "in",
+        "at",
+        "on",
+        "to"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: on۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "prepositions-04",
+      "subjectId": "english",
+      "topicId": "prepositions",
+      "text": "The train arrived ___ the station.",
+      "options": [
+        "at",
+        "in",
+        "on",
+        "by"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: at۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "prepositions-05",
+      "subjectId": "english",
+      "topicId": "prepositions",
+      "text": "He is married ___ a teacher.",
+      "options": [
+        "with",
+        "to",
+        "from",
+        "by"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: to۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "prepositions-06",
+      "subjectId": "english",
+      "topicId": "prepositions",
+      "text": "The child is afraid ___ dogs.",
+      "options": [
+        "from",
+        "of",
+        "with",
+        "by"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: of۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "prepositions-07",
+      "subjectId": "english",
+      "topicId": "prepositions",
+      "text": "Please look ___ my bag.",
+      "options": [
+        "after",
+        "at",
+        "for",
+        "into"
+      ],
+      "correctIndex": 0,
+      "explanation": "Look after means take care of.",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "prepositions-08",
+      "subjectId": "english",
+      "topicId": "prepositions",
+      "text": "The test is ___ Monday.",
+      "options": [
+        "in",
+        "at",
+        "on",
+        "by"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: on۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "prepositions-09",
+      "subjectId": "english",
+      "topicId": "prepositions",
+      "text": "He was born ___ 2010.",
+      "options": [
+        "on",
+        "in",
+        "at",
+        "by"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: in۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "prepositions-10",
+      "subjectId": "english",
+      "topicId": "prepositions",
+      "text": "Divide the sweets ___ the two boys.",
+      "options": [
+        "among",
+        "between",
+        "in",
+        "with"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: between۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "pakistan-world-01",
+      "subjectId": "current-affairs",
+      "topicId": "pakistan-world",
+      "text": "اقوام متحدہ کب قائم ہوئی؟",
+      "options": [
+        "1919",
+        "1945",
+        "1947",
+        "1950"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: 1945۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "pakistan-world-02",
+      "subjectId": "current-affairs",
+      "topicId": "pakistan-world",
+      "text": "اقوام متحدہ کا صدر دفتر کہاں ہے؟",
+      "options": [
+        "لندن",
+        "پیرس",
+        "نیویارک",
+        "جنیوا"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: نیویارک۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "pakistan-world-03",
+      "subjectId": "current-affairs",
+      "topicId": "pakistan-world",
+      "text": "پاکستان اقوام متحدہ کا رکن کب بنا؟",
+      "options": [
+        "1947",
+        "1948",
+        "1950",
+        "1956"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: 1947۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "pakistan-world-04",
+      "subjectId": "current-affairs",
+      "topicId": "pakistan-world",
+      "text": "سندھ طاس معاہدہ کس سال ہوا؟",
+      "options": [
+        "1948",
+        "1955",
+        "1960",
+        "1971"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: 1960۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "pakistan-world-05",
+      "subjectId": "current-affairs",
+      "topicId": "pakistan-world",
+      "text": "پاکستان کا موجودہ آئین کس سال نافذ ہوا؟",
+      "options": [
+        "1956",
+        "1962",
+        "1973",
+        "1985"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: 1973۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "pakistan-world-06",
+      "subjectId": "current-affairs",
+      "topicId": "pakistan-world",
+      "text": "پاکستان کے پہلے وزیراعظم کون تھے؟",
+      "options": [
+        "قائداعظم",
+        "لیاقت علی خان",
+        "خواجہ ناظم الدین",
+        "محمد علی بوگرہ"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: لیاقت علی خان۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "pakistan-world-07",
+      "subjectId": "current-affairs",
+      "topicId": "pakistan-world",
+      "text": "پاکستان کا قومی ترانہ کس نے لکھا؟",
+      "options": [
+        "علامہ اقبال",
+        "حفیظ جالندھری",
+        "فیض احمد فیض",
+        "احمد ندیم قاسمی"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: حفیظ جالندھری۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "pakistan-world-08",
+      "subjectId": "current-affairs",
+      "topicId": "pakistan-world",
+      "text": "رقبے کے لحاظ سے پاکستان کا سب سے بڑا صوبہ کون سا ہے؟",
+      "options": [
+        "پنجاب",
+        "سندھ",
+        "بلوچستان",
+        "خیبر پختونخوا"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: بلوچستان۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "pakistan-world-09",
+      "subjectId": "current-affairs",
+      "topicId": "pakistan-world",
+      "text": "او آئی سی کا صدر دفتر کہاں ہے؟",
+      "options": [
+        "ریاض",
+        "جدہ",
+        "قاہرہ",
+        "اسلام آباد"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: جدہ۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "pakistan-world-10",
+      "subjectId": "current-affairs",
+      "topicId": "pakistan-world",
+      "text": "سارک کا صدر دفتر کہاں ہے؟",
+      "options": [
+        "دہلی",
+        "ڈھاکا",
+        "کھٹمنڈو",
+        "کولمبو"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: کھٹمنڈو۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "mountains-01",
+      "subjectId": "gk",
+      "topicId": "mountains",
+      "text": "پاکستان کی سب سے بلند چوٹی کون سی ہے؟",
+      "options": [
+        "کے ٹو",
+        "نانگا پربت",
+        "ترچ میر",
+        "راکاپوشی"
+      ],
+      "correctIndex": 0,
+      "explanation": "کے ٹو پاکستان کی بلند ترین چوٹی ہے۔",
+      "hint": "یہ دنیا کی دوسری بلند ترین چوٹی بھی ہے۔"
+    },
+    {
+      "id": "mountains-02",
+      "subjectId": "gk",
+      "topicId": "mountains",
+      "text": "کے ٹو کی بلندی کتنی ہے؟",
+      "options": [
+        "8,126 میٹر",
+        "8,611 میٹر",
+        "8,848 میٹر",
+        "7,788 میٹر"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: 8,611 میٹر۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "mountains-03",
+      "subjectId": "gk",
+      "topicId": "mountains",
+      "text": "دنیا کی سب سے بلند چوٹی کون سی ہے؟",
+      "options": [
+        "کے ٹو",
+        "ماؤنٹ ایورسٹ",
+        "کنچن جنگا",
+        "نانگا پربت"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: ماؤنٹ ایورسٹ۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "mountains-04",
+      "subjectId": "gk",
+      "topicId": "mountains",
+      "text": "نانگا پربت کی بلندی کتنی ہے؟",
+      "options": [
+        "7,708 میٹر",
+        "7,788 میٹر",
+        "8,126 میٹر",
+        "8,611 میٹر"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: 8,126 میٹر۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "mountains-05",
+      "subjectId": "gk",
+      "topicId": "mountains",
+      "text": "ترچ میر کس پہاڑی سلسلے میں ہے؟",
+      "options": [
+        "قراقرم",
+        "ہمالیہ",
+        "ہندوکش",
+        "سلیمان"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: ہندوکش۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "mountains-06",
+      "subjectId": "gk",
+      "topicId": "mountains",
+      "text": "راکاپوشی کس علاقے میں واقع ہے؟",
+      "options": [
+        "گلگت بلتستان",
+        "بلوچستان",
+        "سندھ",
+        "پنجاب"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: گلگت بلتستان۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "mountains-07",
+      "subjectId": "gk",
+      "topicId": "mountains",
+      "text": "کے ٹو کس پہاڑی سلسلے کا حصہ ہے؟",
+      "options": [
+        "ہمالیہ",
+        "قراقرم",
+        "ہندوکش",
+        "کوہ سلیمان"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: قراقرم۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "mountains-08",
+      "subjectId": "gk",
+      "topicId": "mountains",
+      "text": "براڈ پیک کی بلندی تقریباً کتنی ہے؟",
+      "options": [
+        "8,051 میٹر",
+        "7,708 میٹر",
+        "8,611 میٹر",
+        "7,788 میٹر"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: 8,051 میٹر۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "mountains-09",
+      "subjectId": "gk",
+      "topicId": "mountains",
+      "text": "گاشربرم اول کی بلندی تقریباً کتنی ہے؟",
+      "options": [
+        "7,884 میٹر",
+        "8,080 میٹر",
+        "8,126 میٹر",
+        "8,516 میٹر"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: 8,080 میٹر۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "mountains-10",
+      "subjectId": "gk",
+      "topicId": "mountains",
+      "text": "درہ خیبر پاکستان کو کس ملک سے ملاتا ہے؟",
+      "options": [
+        "ایران",
+        "چین",
+        "افغانستان",
+        "بھارت"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: افغانستان۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "rivers-dams-01",
+      "subjectId": "gk",
+      "topicId": "rivers-dams",
+      "text": "پاکستان کا سب سے لمبا دریا کون سا ہے؟",
+      "options": [
+        "جہلم",
+        "چناب",
+        "سندھ",
+        "راوی"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: سندھ۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "rivers-dams-02",
+      "subjectId": "gk",
+      "topicId": "rivers-dams",
+      "text": "تربیلا ڈیم کس دریا پر ہے؟",
+      "options": [
+        "جہلم",
+        "سندھ",
+        "کابل",
+        "چناب"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: سندھ۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "rivers-dams-03",
+      "subjectId": "gk",
+      "topicId": "rivers-dams",
+      "text": "منگلا ڈیم کس دریا پر ہے؟",
+      "options": [
+        "راوی",
+        "ستلج",
+        "جہلم",
+        "سندھ"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: جہلم۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "rivers-dams-04",
+      "subjectId": "gk",
+      "topicId": "rivers-dams",
+      "text": "وارسک ڈیم کس دریا پر ہے؟",
+      "options": [
+        "کابل",
+        "سوات",
+        "چترال",
+        "سندھ"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: کابل۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "rivers-dams-05",
+      "subjectId": "gk",
+      "topicId": "rivers-dams",
+      "text": "دریائے سندھ آخر میں کس سمندر میں گرتا ہے؟",
+      "options": [
+        "بحر ہند",
+        "بحیرہ عرب",
+        "خلیج فارس",
+        "بحر احمر"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: بحیرہ عرب۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "rivers-dams-06",
+      "subjectId": "gk",
+      "topicId": "rivers-dams",
+      "text": "لاہور کس دریا کے کنارے واقع ہے؟",
+      "options": [
+        "چناب",
+        "راوی",
+        "جہلم",
+        "ستلج"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: راوی۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "rivers-dams-07",
+      "subjectId": "gk",
+      "topicId": "rivers-dams",
+      "text": "دریائے کابل دریائے سندھ سے کہاں ملتا ہے؟",
+      "options": [
+        "اٹک کے قریب",
+        "سکھر کے قریب",
+        "ملتان کے قریب",
+        "حیدرآباد کے قریب"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: اٹک کے قریب۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "rivers-dams-08",
+      "subjectId": "gk",
+      "topicId": "rivers-dams",
+      "text": "پنجاب کے پانچ دریاؤں میں کون سا شامل نہیں؟",
+      "options": [
+        "جہلم",
+        "چناب",
+        "راوی",
+        "کابل"
+      ],
+      "correctIndex": 3,
+      "explanation": "درست جواب: کابل۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "rivers-dams-09",
+      "subjectId": "gk",
+      "topicId": "rivers-dams",
+      "text": "حب ڈیم کس دریا پر واقع ہے؟",
+      "options": [
+        "حب",
+        "سندھ",
+        "لیاری",
+        "ملیر"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: حب۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "rivers-dams-10",
+      "subjectId": "gk",
+      "topicId": "rivers-dams",
+      "text": "دریائے جہلم کس علاقے سے گزرتا ہے؟",
+      "options": [
+        "کشمیر",
+        "بلوچستان",
+        "سندھ",
+        "خیبر"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: کشمیر۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "capitals-01",
+      "subjectId": "gk",
+      "topicId": "capitals",
+      "text": "پاکستان کا دارالحکومت کون سا ہے؟",
+      "options": [
+        "کراچی",
+        "اسلام آباد",
+        "لاہور",
+        "پشاور"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: اسلام آباد۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "capitals-02",
+      "subjectId": "gk",
+      "topicId": "capitals",
+      "text": "خیبر پختونخوا کا دارالحکومت کون سا ہے؟",
+      "options": [
+        "مردان",
+        "ایبٹ آباد",
+        "پشاور",
+        "سوات"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: پشاور۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "capitals-03",
+      "subjectId": "gk",
+      "topicId": "capitals",
+      "text": "پنجاب کا دارالحکومت کون سا ہے؟",
+      "options": [
+        "ملتان",
+        "لاہور",
+        "فیصل آباد",
+        "راولپنڈی"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: لاہور۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "capitals-04",
+      "subjectId": "gk",
+      "topicId": "capitals",
+      "text": "سندھ کا دارالحکومت کون سا ہے؟",
+      "options": [
+        "حیدرآباد",
+        "سکھر",
+        "کراچی",
+        "لاڑکانہ"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: کراچی۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "capitals-05",
+      "subjectId": "gk",
+      "topicId": "capitals",
+      "text": "بلوچستان کا دارالحکومت کون سا ہے؟",
+      "options": [
+        "گوادر",
+        "کوئٹہ",
+        "خضدار",
+        "سبی"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: کوئٹہ۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "capitals-06",
+      "subjectId": "gk",
+      "topicId": "capitals",
+      "text": "گلگت بلتستان کا دارالحکومت کون سا ہے؟",
+      "options": [
+        "سکردو",
+        "گلگت",
+        "ہنزہ",
+        "چلاس"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: گلگت۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "capitals-07",
+      "subjectId": "gk",
+      "topicId": "capitals",
+      "text": "آزاد کشمیر کا دارالحکومت کون سا ہے؟",
+      "options": [
+        "میرپور",
+        "مظفرآباد",
+        "راولاکوٹ",
+        "کوٹلی"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: مظفرآباد۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "capitals-08",
+      "subjectId": "gk",
+      "topicId": "capitals",
+      "text": "جاپان کا دارالحکومت کون سا ہے؟",
+      "options": [
+        "بیجنگ",
+        "سیول",
+        "ٹوکیو",
+        "بنکاک"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: ٹوکیو۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "capitals-09",
+      "subjectId": "gk",
+      "topicId": "capitals",
+      "text": "ترکی کا دارالحکومت کون سا ہے؟",
+      "options": [
+        "استنبول",
+        "انقرہ",
+        "ازمیر",
+        "انتالیہ"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: انقرہ۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "capitals-10",
+      "subjectId": "gk",
+      "topicId": "capitals",
+      "text": "آسٹریلیا کا دارالحکومت کون سا ہے؟",
+      "options": [
+        "سڈنی",
+        "میلبورن",
+        "کینبرا",
+        "پرتھ"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: کینبرا۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "objectives-resolution-01",
+      "subjectId": "pak-studies",
+      "topicId": "objectives-resolution",
+      "text": "قرارداد مقاصد کب منظور ہوئی؟",
+      "options": [
+        "23 مارچ 1940",
+        "12 مارچ 1949",
+        "14 اگست 1947",
+        "23 مارچ 1956"
+      ],
+      "correctIndex": 1,
+      "explanation": "قرارداد مقاصد 12 مارچ 1949 کو منظور ہوئی۔",
+      "hint": "یہ آزادی کے بعد کا واقعہ ہے؛ 1940 قراردادِ لاہور کا سال ہے۔"
+    },
+    {
+      "id": "objectives-resolution-02",
+      "subjectId": "pak-studies",
+      "topicId": "objectives-resolution",
+      "text": "قرارداد مقاصد کس نے پیش کی؟",
+      "options": [
+        "قائداعظم",
+        "لیاقت علی خان",
+        "خواجہ ناظم الدین",
+        "محمد علی بوگرہ"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: لیاقت علی خان۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "objectives-resolution-03",
+      "subjectId": "pak-studies",
+      "topicId": "objectives-resolution",
+      "text": "قرارداد مقاصد کس اسمبلی نے منظور کی؟",
+      "options": [
+        "قومی اسمبلی",
+        "دستور ساز اسمبلی",
+        "سینیٹ",
+        "صوبائی اسمبلی"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: دستور ساز اسمبلی۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "objectives-resolution-04",
+      "subjectId": "pak-studies",
+      "topicId": "objectives-resolution",
+      "text": "قرارداد مقاصد کس آئین کا دیباچہ بنی؟",
+      "options": [
+        "1956",
+        "1962",
+        "1973",
+        "1947"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: 1973۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "objectives-resolution-05",
+      "subjectId": "pak-studies",
+      "topicId": "objectives-resolution",
+      "text": "قرارداد مقاصد کے مطابق حاکمیت کس کی ہے؟",
+      "options": [
+        "پارلیمنٹ کی",
+        "اللہ تعالیٰ کی",
+        "صدر کی",
+        "عدلیہ کی"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: اللہ تعالیٰ کی۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "objectives-resolution-06",
+      "subjectId": "pak-studies",
+      "topicId": "objectives-resolution",
+      "text": "قرارداد مقاصد میں کس نظام کا ذکر ہے؟",
+      "options": [
+        "بادشاہت",
+        "جمہوریت",
+        "آمریت",
+        "وفاقیت ختم کرنا"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: جمہوریت۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "objectives-resolution-07",
+      "subjectId": "pak-studies",
+      "topicId": "objectives-resolution",
+      "text": "قرارداد مقاصد میں اقلیتوں کے لیے کیا کہا گیا؟",
+      "options": [
+        "کوئی حق نہیں",
+        "مذہبی آزادی اور حقوق",
+        "صرف ایک صوبے میں رہیں",
+        "ووٹ کا حق نہیں"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: مذہبی آزادی اور حقوق۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "objectives-resolution-08",
+      "subjectId": "pak-studies",
+      "topicId": "objectives-resolution",
+      "text": "قرارداد مقاصد میں پاکستان کو کس قسم کی ریاست بنانے کا عزم تھا؟",
+      "options": [
+        "وفاقی",
+        "وحدانی",
+        "صوبائی",
+        "شہری"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: وفاقی۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "objectives-resolution-09",
+      "subjectId": "pak-studies",
+      "topicId": "objectives-resolution",
+      "text": "قرارداد مقاصد کس وزیراعظم کے دور میں منظور ہوئی؟",
+      "options": [
+        "لیاقت علی خان",
+        "خواجہ ناظم الدین",
+        "ذوالفقار علی بھٹو",
+        "محمد علی بوگرہ"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: لیاقت علی خان۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "objectives-resolution-10",
+      "subjectId": "pak-studies",
+      "topicId": "objectives-resolution",
+      "text": "قرارداد مقاصد کا بنیادی مقصد کیا تھا؟",
+      "options": [
+        "انتخابات کرانا",
+        "آئین سازی کے اصول دینا",
+        "جنگ بندی کرنا",
+        "صوبے بنانا"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: آئین سازی کے اصول دینا۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "pakistan-resolution-01",
+      "subjectId": "pak-studies",
+      "topicId": "pakistan-resolution",
+      "text": "قرارداد پاکستان کب منظور ہوئی؟",
+      "options": [
+        "23 مارچ 1940",
+        "14 اگست 1947",
+        "12 مارچ 1949",
+        "23 مارچ 1956"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: 23 مارچ 1940۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "pakistan-resolution-02",
+      "subjectId": "pak-studies",
+      "topicId": "pakistan-resolution",
+      "text": "قرارداد پاکستان کہاں منظور ہوئی؟",
+      "options": [
+        "کراچی",
+        "لاہور",
+        "دہلی",
+        "ڈھاکا"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: لاہور۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "pakistan-resolution-03",
+      "subjectId": "pak-studies",
+      "topicId": "pakistan-resolution",
+      "text": "قرارداد پاکستان کس پارک میں منظور ہوئی؟",
+      "options": [
+        "منٹو پارک",
+        "لیاقت باغ",
+        "شاہی قلعہ",
+        "جناح باغ"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: منٹو پارک۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "pakistan-resolution-04",
+      "subjectId": "pak-studies",
+      "topicId": "pakistan-resolution",
+      "text": "قرارداد پاکستان کس جماعت کے اجلاس میں منظور ہوئی؟",
+      "options": [
+        "کانگریس",
+        "مسلم لیگ",
+        "یونینسٹ پارٹی",
+        "خاکسار تحریک"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: مسلم لیگ۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "pakistan-resolution-05",
+      "subjectId": "pak-studies",
+      "topicId": "pakistan-resolution",
+      "text": "قرارداد پاکستان کس نے پیش کی؟",
+      "options": [
+        "لیاقت علی خان",
+        "اے کے فضل الحق",
+        "مولانا محمد علی",
+        "چوہدری رحمت علی"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: اے کے فضل الحق۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "pakistan-resolution-06",
+      "subjectId": "pak-studies",
+      "topicId": "pakistan-resolution",
+      "text": "قرارداد پاکستان کا اصل مطالبہ کیا تھا؟",
+      "options": [
+        "مشترکہ انتخابات",
+        "مسلم اکثریتی علاقوں میں آزاد ریاستیں",
+        "انگریزوں سے تجارت",
+        "صوبائی خودمختاری ختم کرنا"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: مسلم اکثریتی علاقوں میں آزاد ریاستیں۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "pakistan-resolution-07",
+      "subjectId": "pak-studies",
+      "topicId": "pakistan-resolution",
+      "text": "قائداعظم نے صدارتی خطاب کس تاریخ کو دیا؟",
+      "options": [
+        "22 مارچ 1940",
+        "23 مارچ 1940",
+        "14 اگست 1947",
+        "25 دسمبر 1940"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: 22 مارچ 1940۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "pakistan-resolution-08",
+      "subjectId": "pak-studies",
+      "topicId": "pakistan-resolution",
+      "text": "قرارداد پاکستان کو اور کس نام سے یاد کیا جاتا ہے؟",
+      "options": [
+        "قرارداد لاہور",
+        "قرارداد مقاصد",
+        "قرارداد دہلی",
+        "قرارداد کراچی"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: قرارداد لاہور۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "pakistan-resolution-09",
+      "subjectId": "pak-studies",
+      "topicId": "pakistan-resolution",
+      "text": "مسلم لیگ کا لاہور اجلاس کون سا سالانہ اجلاس تھا؟",
+      "options": [
+        "20واں",
+        "25واں",
+        "30واں",
+        "15واں"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: 25واں۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "pakistan-resolution-10",
+      "subjectId": "pak-studies",
+      "topicId": "pakistan-resolution",
+      "text": "یوم پاکستان ہر سال کب منایا جاتا ہے؟",
+      "options": [
+        "14 اگست",
+        "23 مارچ",
+        "25 دسمبر",
+        "6 ستمبر"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: 23 مارچ۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "rivers-pakistan-01",
+      "subjectId": "pak-studies",
+      "topicId": "rivers-pakistan",
+      "text": "دریائے سندھ پاکستان میں کس علاقے سے داخل ہوتا ہے؟",
+      "options": [
+        "گلگت بلتستان",
+        "بلوچستان",
+        "پنجاب",
+        "سندھ"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: گلگت بلتستان۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "rivers-pakistan-02",
+      "subjectId": "pak-studies",
+      "topicId": "rivers-pakistan",
+      "text": "پنجاب کے پانچ دریاؤں میں کون سا شامل ہے؟",
+      "options": [
+        "کابل",
+        "چناب",
+        "سوات",
+        "حب"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: چناب۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "rivers-pakistan-03",
+      "subjectId": "pak-studies",
+      "topicId": "rivers-pakistan",
+      "text": "دریائے جہلم کس دریا میں شامل ہوتا ہے؟",
+      "options": [
+        "راوی",
+        "چناب",
+        "ستلج",
+        "سندھ"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: چناب۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "rivers-pakistan-04",
+      "subjectId": "pak-studies",
+      "topicId": "rivers-pakistan",
+      "text": "دریائے راوی کس دریا میں شامل ہوتا ہے؟",
+      "options": [
+        "چناب",
+        "جہلم",
+        "ستلج",
+        "کابل"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: چناب۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "rivers-pakistan-05",
+      "subjectId": "pak-studies",
+      "topicId": "rivers-pakistan",
+      "text": "پنجند کس مقام کو کہتے ہیں؟",
+      "options": [
+        "جہلم اور چناب کا ملاپ",
+        "چناب اور ستلج کا ملاپ",
+        "سندھ اور کابل کا ملاپ",
+        "راوی اور ستلج کا ملاپ"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: چناب اور ستلج کا ملاپ۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "rivers-pakistan-06",
+      "subjectId": "pak-studies",
+      "topicId": "rivers-pakistan",
+      "text": "دریائے سندھ کا ڈیلٹا کس صوبے میں ہے؟",
+      "options": [
+        "پنجاب",
+        "سندھ",
+        "بلوچستان",
+        "خیبر پختونخوا"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: سندھ۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "rivers-pakistan-07",
+      "subjectId": "pak-studies",
+      "topicId": "rivers-pakistan",
+      "text": "دریائے کابل کا منبع کس ملک میں ہے؟",
+      "options": [
+        "پاکستان",
+        "افغانستان",
+        "چین",
+        "ایران"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: افغانستان۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "rivers-pakistan-08",
+      "subjectId": "pak-studies",
+      "topicId": "rivers-pakistan",
+      "text": "دریائے چناب کا پرانا نام کیا تھا؟",
+      "options": [
+        "اسکینی",
+        "وتستا",
+        "پروشنی",
+        "شوتودری"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: اسکینی۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "rivers-pakistan-09",
+      "subjectId": "pak-studies",
+      "topicId": "rivers-pakistan",
+      "text": "دریائے جہلم کا پرانا نام کیا تھا؟",
+      "options": [
+        "وتستا",
+        "اسکینی",
+        "اراوتی",
+        "شوتودری"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: وتستا۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "rivers-pakistan-10",
+      "subjectId": "pak-studies",
+      "topicId": "rivers-pakistan",
+      "text": "دریائے سندھ کی کل لمبائی تقریباً کتنی ہے؟",
+      "options": [
+        "1,800 کلومیٹر",
+        "2,500 کلومیٹر",
+        "3,180 کلومیٹر",
+        "4,500 کلومیٹر"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: 3,180 کلومیٹر۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "percentage-01",
+      "subjectId": "maths",
+      "topicId": "percentage",
+      "text": "200 کا 10 فیصد کتنا ہے؟",
+      "options": [
+        "10",
+        "20",
+        "30",
+        "40"
+      ],
+      "correctIndex": 1,
+      "explanation": "200 × 10 ÷ 100 = 20۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "percentage-02",
+      "subjectId": "maths",
+      "topicId": "percentage",
+      "text": "50 کا 50 فیصد کتنا ہے؟",
+      "options": [
+        "20",
+        "25",
+        "30",
+        "35"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: 25۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "percentage-03",
+      "subjectId": "maths",
+      "topicId": "percentage",
+      "text": "80 کا 25 فیصد کتنا ہے؟",
+      "options": [
+        "15",
+        "20",
+        "25",
+        "30"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: 20۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "percentage-04",
+      "subjectId": "maths",
+      "topicId": "percentage",
+      "text": "ایک چیز 100 روپے سے بڑھ کر 120 روپے ہو گئی۔ اضافہ کتنے فیصد ہے؟",
+      "options": [
+        "10٪",
+        "15٪",
+        "20٪",
+        "25٪"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: 20٪۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "percentage-05",
+      "subjectId": "maths",
+      "topicId": "percentage",
+      "text": "300 کا 15 فیصد کتنا ہے؟",
+      "options": [
+        "35",
+        "40",
+        "45",
+        "50"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: 45۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "percentage-06",
+      "subjectId": "maths",
+      "topicId": "percentage",
+      "text": "40 طلبہ میں 10 لڑکیاں ہیں۔ لڑکیاں کتنے فیصد ہیں؟",
+      "options": [
+        "20٪",
+        "25٪",
+        "30٪",
+        "40٪"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: 25٪۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "percentage-07",
+      "subjectId": "maths",
+      "topicId": "percentage",
+      "text": "1/4 کو فیصد میں لکھیں۔",
+      "options": [
+        "20٪",
+        "25٪",
+        "30٪",
+        "40٪"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: 25٪۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "percentage-08",
+      "subjectId": "maths",
+      "topicId": "percentage",
+      "text": "0.75 کو فیصد میں لکھیں۔",
+      "options": [
+        "7.5٪",
+        "75٪",
+        "750٪",
+        "0.75٪"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: 75٪۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "percentage-09",
+      "subjectId": "maths",
+      "topicId": "percentage",
+      "text": "500 کا 2 فیصد کتنا ہے؟",
+      "options": [
+        "5",
+        "10",
+        "15",
+        "20"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: 10۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "percentage-10",
+      "subjectId": "maths",
+      "topicId": "percentage",
+      "text": "ایک کتاب پر 20 فیصد رعایت کے بعد قیمت 80 روپے ہے۔ اصل قیمت کیا تھی؟",
+      "options": [
+        "90",
+        "95",
+        "100",
+        "110"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: 100۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "average-01",
+      "subjectId": "maths",
+      "topicId": "average",
+      "text": "2، 4، 6 کی اوسط کیا ہے؟",
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "correctIndex": 1,
+      "explanation": "مجموعہ 12 اور تعداد 3، اوسط 4 ہے۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "average-02",
+      "subjectId": "maths",
+      "topicId": "average",
+      "text": "10، 20، 30، 40 کی اوسط کیا ہے؟",
+      "options": [
+        "20",
+        "25",
+        "30",
+        "35"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: 25۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "average-03",
+      "subjectId": "maths",
+      "topicId": "average",
+      "text": "5 اعداد کی اوسط 10 ہے۔ ان کا مجموعہ کیا ہے؟",
+      "options": [
+        "40",
+        "45",
+        "50",
+        "55"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: 50۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "average-04",
+      "subjectId": "maths",
+      "topicId": "average",
+      "text": "7، 9، 11 کی اوسط کیا ہے؟",
+      "options": [
+        "8",
+        "9",
+        "10",
+        "11"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: 9۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "average-05",
+      "subjectId": "maths",
+      "topicId": "average",
+      "text": "15، 25 کی اوسط کیا ہے؟",
+      "options": [
+        "18",
+        "20",
+        "22",
+        "25"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: 20۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "average-06",
+      "subjectId": "maths",
+      "topicId": "average",
+      "text": "3، 5، 7، 9، 11 کی اوسط کیا ہے؟",
+      "options": [
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: 7۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "average-07",
+      "subjectId": "maths",
+      "topicId": "average",
+      "text": "ایک طالب علم کے نمبر 60، 70، 80 ہیں۔ اوسط کیا ہے؟",
+      "options": [
+        "65",
+        "70",
+        "75",
+        "80"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: 70۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "average-08",
+      "subjectId": "maths",
+      "topicId": "average",
+      "text": "100، 200، 300 کی اوسط کیا ہے؟",
+      "options": [
+        "150",
+        "200",
+        "250",
+        "300"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: 200۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "average-09",
+      "subjectId": "maths",
+      "topicId": "average",
+      "text": "4 اعداد کا مجموعہ 80 ہے۔ اوسط کیا ہے؟",
+      "options": [
+        "15",
+        "20",
+        "25",
+        "30"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: 20۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "average-10",
+      "subjectId": "maths",
+      "topicId": "average",
+      "text": "12، 18، 24 کی اوسط کیا ہے؟",
+      "options": [
+        "16",
+        "18",
+        "20",
+        "22"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: 18۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "everyday-science-01",
+      "subjectId": "science",
+      "topicId": "everyday-science",
+      "text": "پانی سطح سمندر پر کس درجہ حرارت پر ابلتا ہے؟",
+      "options": [
+        "90°C",
+        "100°C",
+        "110°C",
+        "120°C"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: 100°C۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "everyday-science-02",
+      "subjectId": "science",
+      "topicId": "everyday-science",
+      "text": "سونے کی کیمیائی علامت کیا ہے؟",
+      "options": [
+        "Ag",
+        "Au",
+        "Fe",
+        "Cu"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: Au۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "everyday-science-03",
+      "subjectId": "science",
+      "topicId": "everyday-science",
+      "text": "پودے خوراک بنانے کے عمل کو کیا کہتے ہیں؟",
+      "options": [
+        "تنفس",
+        "ضیائی تالیف",
+        "بخارات",
+        "تخمیر"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: ضیائی تالیف۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "everyday-science-04",
+      "subjectId": "science",
+      "topicId": "everyday-science",
+      "text": "زمین کس کے گرد گردش کرتی ہے؟",
+      "options": [
+        "چاند",
+        "سورج",
+        "مریخ",
+        "زہرہ"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: سورج۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "everyday-science-05",
+      "subjectId": "science",
+      "topicId": "everyday-science",
+      "text": "انسانی دل کے کتنے خانے ہوتے ہیں؟",
+      "options": [
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: 4۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "everyday-science-06",
+      "subjectId": "science",
+      "topicId": "everyday-science",
+      "text": "روشنی کی رفتار تقریباً کتنی ہے؟",
+      "options": [
+        "3 لاکھ کلومیٹر فی سیکنڈ",
+        "30 ہزار کلومیٹر فی سیکنڈ",
+        "3 ہزار کلومیٹر فی سیکنڈ",
+        "300 کلومیٹر فی سیکنڈ"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: 3 لاکھ کلومیٹر فی سیکنڈ۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "everyday-science-07",
+      "subjectId": "science",
+      "topicId": "everyday-science",
+      "text": "تیزاب کا pH عام طور پر کتنا ہوتا ہے؟",
+      "options": [
+        "7 سے کم",
+        "7 کے برابر",
+        "7 سے زیادہ",
+        "14"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: 7 سے کم۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "everyday-science-08",
+      "subjectId": "science",
+      "topicId": "everyday-science",
+      "text": "برقی رو کی اکائی کیا ہے؟",
+      "options": [
+        "وولٹ",
+        "ایمپیئر",
+        "اوہم",
+        "واٹ"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: ایمپیئر۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "everyday-science-09",
+      "subjectId": "science",
+      "topicId": "everyday-science",
+      "text": "وٹامن ڈی کا قدرتی ذریعہ کیا ہے؟",
+      "options": [
+        "سورج کی روشنی",
+        "چائے",
+        "نمک",
+        "چینی"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: سورج کی روشنی۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "everyday-science-10",
+      "subjectId": "science",
+      "topicId": "everyday-science",
+      "text": "کشش ثقل کی وجہ سے اشیا کس طرف گرتی ہیں؟",
+      "options": [
+        "اوپر",
+        "زمین کی طرف",
+        "چاند کی طرف",
+        "سورج کی طرف"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: زمین کی طرف۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "computer-basics-01",
+      "subjectId": "computer",
+      "topicId": "computer-basics",
+      "text": "کمپیوٹر کا دماغ کسے کہا جاتا ہے؟",
+      "options": [
+        "RAM",
+        "CPU",
+        "مانیٹر",
+        "پرنٹر"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: CPU۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "computer-basics-02",
+      "subjectId": "computer",
+      "topicId": "computer-basics",
+      "text": "RAM کس قسم کی میموری ہے؟",
+      "options": [
+        "مستقل",
+        "عارضی",
+        "آپٹیکل",
+        "بیرونی"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: عارضی۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "computer-basics-03",
+      "subjectId": "computer",
+      "topicId": "computer-basics",
+      "text": "ان پٹ آلہ کون سا ہے؟",
+      "options": [
+        "مانیٹر",
+        "پرنٹر",
+        "کی بورڈ",
+        "اسپیکر"
+      ],
+      "correctIndex": 2,
+      "explanation": "درست جواب: کی بورڈ۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "computer-basics-04",
+      "subjectId": "computer",
+      "topicId": "computer-basics",
+      "text": "آؤٹ پٹ آلہ کون سا ہے؟",
+      "options": [
+        "ماؤس",
+        "مانیٹر",
+        "کی بورڈ",
+        "اسکینر"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: مانیٹر۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "computer-basics-05",
+      "subjectId": "computer",
+      "topicId": "computer-basics",
+      "text": "بائنری نظام میں کون سے ہندسے استعمال ہوتے ہیں؟",
+      "options": [
+        "0 اور 1",
+        "1 اور 2",
+        "0 تا 9",
+        "A تا Z"
+      ],
+      "correctIndex": 0,
+      "explanation": "درست جواب: 0 اور 1۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "computer-basics-06",
+      "subjectId": "computer",
+      "topicId": "computer-basics",
+      "text": "ایک بائٹ میں کتنے بٹس ہوتے ہیں؟",
+      "options": [
+        "4",
+        "8",
+        "16",
+        "32"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: 8۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "computer-basics-07",
+      "subjectId": "computer",
+      "topicId": "computer-basics",
+      "text": "ای میل ایڈریس میں کون سی علامت لازمی ہے؟",
+      "options": [
+        "#",
+        "@",
+        "$",
+        "%"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: @۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "computer-basics-08",
+      "subjectId": "computer",
+      "topicId": "computer-basics",
+      "text": "PDF فائل کی ایکسٹینشن کیا ہوتی ہے؟",
+      "options": [
+        ".doc",
+        ".pdf",
+        ".jpg",
+        ".mp3"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: .pdf۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "computer-basics-09",
+      "subjectId": "computer",
+      "topicId": "computer-basics",
+      "text": "آپریٹنگ سسٹم کی مثال کون سی ہے؟",
+      "options": [
+        "MS Word",
+        "Windows",
+        "Chrome",
+        "Paint"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: Windows۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    },
+    {
+      "id": "computer-basics-10",
+      "subjectId": "computer",
+      "topicId": "computer-basics",
+      "text": "WWW کے موجد کون ہیں؟",
+      "options": [
+        "بل گیٹس",
+        "ٹم برنرز لی",
+        "اسٹیو جابز",
+        "ایلن ٹورنگ"
+      ],
+      "correctIndex": 1,
+      "explanation": "درست جواب: ٹم برنرز لی۔",
+      "hint": "موضوع کے حقائق میں دی گئی معلومات یاد کریں۔"
+    }
+  ],
+  "papers": [
+    {
+      "id": "kppsc-sst-2023-sample",
+      "title": "KPPSC SST 2023",
+      "service": "KPPSC",
+      "post": "SST",
+      "postType": "Teaching",
+      "year": 2023,
+      "sourceLabel": "Sample paper for testing — not the official paper",
+      "questionIds": [
+        "mountains-01",
+        "mountains-02",
+        "mountains-03",
+        "capitals-01",
+        "capitals-02",
+        "capitals-03",
+        "quran-surah-01",
+        "quran-surah-02",
+        "quran-surah-03",
+        "synonyms-01",
+        "synonyms-02",
+        "synonyms-03",
+        "objectives-resolution-01",
+        "objectives-resolution-02",
+        "objectives-resolution-03",
+        "percentage-01",
+        "percentage-02",
+        "computer-basics-01",
+        "computer-basics-02",
+        "everyday-science-01"
+      ]
+    },
+    {
+      "id": "etea-pst-2023-sample",
+      "title": "ETEA PST 2023",
+      "service": "ETEA",
+      "post": "PST",
+      "postType": "Teaching",
+      "year": 2023,
+      "sourceLabel": "Sample paper for testing — not the official paper",
+      "questionIds": [
+        "fasting-01",
+        "fasting-02",
+        "fasting-03",
+        "idioms-01",
+        "idioms-02",
+        "idioms-03",
+        "tenses-01",
+        "tenses-02",
+        "tenses-03",
+        "average-01",
+        "average-02",
+        "average-03",
+        "rivers-dams-01",
+        "rivers-dams-02",
+        "rivers-dams-03",
+        "pakistan-resolution-01",
+        "pakistan-resolution-02",
+        "pakistan-resolution-03",
+        "everyday-science-02",
+        "everyday-science-03"
+      ]
+    },
+    {
+      "id": "etea-sst-2023-sample",
+      "title": "ETEA SST 2023",
+      "service": "ETEA",
+      "post": "SST",
+      "postType": "Teaching",
+      "year": 2023,
+      "sourceLabel": "Sample paper for testing — not the official paper",
+      "questionIds": [
+        "antonyms-01",
+        "antonyms-02",
+        "antonyms-03",
+        "prepositions-01",
+        "prepositions-02",
+        "prepositions-03",
+        "everyday-science-01",
+        "everyday-science-02",
+        "everyday-science-03",
+        "computer-basics-03",
+        "computer-basics-04",
+        "computer-basics-05",
+        "pakistan-world-01",
+        "pakistan-world-02",
+        "pakistan-world-03",
+        "mountains-04",
+        "mountains-05",
+        "mountains-06",
+        "khulafa-01",
+        "khulafa-02"
+      ]
+    },
+    {
+      "id": "kp-police-constable-2023-sample",
+      "title": "KP Police Constable 2023",
+      "service": "KP Police",
+      "post": "Police Constable",
+      "postType": "Police",
+      "year": 2023,
+      "sourceLabel": "Sample paper for testing — not the official paper",
+      "questionIds": [
+        "capitals-01",
+        "capitals-02",
+        "capitals-03",
+        "capitals-04",
+        "rivers-pakistan-01",
+        "rivers-pakistan-02",
+        "rivers-pakistan-03",
+        "fasting-04",
+        "fasting-05",
+        "fasting-06",
+        "synonyms-04",
+        "synonyms-05",
+        "synonyms-06",
+        "percentage-03",
+        "percentage-04",
+        "percentage-05",
+        "pakistan-world-04",
+        "pakistan-world-05",
+        "pakistan-world-06",
+        "idioms-04"
+      ]
+    },
+    {
+      "id": "nts-junior-clerk-2022-sample",
+      "title": "NTS Junior Clerk 2022",
+      "service": "NTS",
+      "post": "Junior Clerk",
+      "postType": "Clerk",
+      "year": 2022,
+      "sourceLabel": "Sample paper for testing — not the official paper",
+      "questionIds": [
+        "computer-basics-01",
+        "computer-basics-02",
+        "computer-basics-03",
+        "computer-basics-04",
+        "computer-basics-05",
+        "prepositions-04",
+        "prepositions-05",
+        "prepositions-06",
+        "average-04",
+        "average-05",
+        "average-06",
+        "capitals-05",
+        "capitals-06",
+        "capitals-07",
+        "pakistan-world-07",
+        "pakistan-world-08",
+        "pakistan-world-09",
+        "synonyms-07",
+        "synonyms-08",
+        "synonyms-09"
+      ]
+    },
+    {
+      "id": "fpsc-assistant-2023-sample",
+      "title": "FPSC Assistant 2023",
+      "service": "FPSC",
+      "post": "Assistant",
+      "postType": "Clerk",
+      "year": 2023,
+      "sourceLabel": "Sample paper for testing — not the official paper",
+      "questionIds": [
+        "objectives-resolution-04",
+        "objectives-resolution-05",
+        "objectives-resolution-06",
+        "pakistan-resolution-04",
+        "pakistan-resolution-05",
+        "pakistan-resolution-06",
+        "antonyms-04",
+        "antonyms-05",
+        "antonyms-06",
+        "pakistan-world-01",
+        "pakistan-world-02",
+        "pakistan-world-03",
+        "rivers-dams-04",
+        "rivers-dams-05",
+        "rivers-dams-06",
+        "percentage-06",
+        "percentage-07",
+        "percentage-08",
+        "computer-basics-06",
+        "computer-basics-07"
+      ]
+    }
+  ]
+}
