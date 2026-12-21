@@ -394,9 +394,10 @@ class TopicOutlineScreen extends StatelessWidget {
   }
 }
 
-enum _ViewMode { readAll, coverSheet }
-
-/// Shared study list (read-all tap-expand / cover sheet) for topic+paper.
+/// Shared Study paper sheet (user order 2026-12-21) for topic/paper/set:
+/// scrolling sheet of question cards, tap to reveal the green answer,
+/// tap again for تفصیل. سب دکھائیں / سب چھپائیں controls remain.
+/// Question order is exactly as given (dated papers preserved).
 class StudyQuestionList extends StatefulWidget {
   const StudyQuestionList({
     super.key,
@@ -411,9 +412,25 @@ class StudyQuestionList extends StatefulWidget {
 }
 
 class _StudyQuestionListState extends State<StudyQuestionList> {
-  _ViewMode mode = _ViewMode.readAll;
-  final Set<String> seen = {};
-  bool? forceRevealed;
+  final Set<String> revealed = {};
+  final Set<String> detailShown = {};
+
+  void _tapCard(PrepQuestion q) {
+    setState(() {
+      if (!revealed.contains(q.id)) {
+        revealed.add(q.id);
+        widget.controller.markStudied([q.id]);
+      } else if (q.info.isNotEmpty) {
+        if (!detailShown.remove(q.id)) detailShown.add(q.id);
+      }
+    });
+  }
+
+  void _tapDetail(PrepQuestion q) {
+    setState(() {
+      if (!detailShown.remove(q.id)) detailShown.add(q.id);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -432,76 +449,63 @@ class _StudyQuestionListState extends State<StudyQuestionList> {
                 ),
               ),
             ),
-            TextButton(
-              onPressed: () => setState(() {
-                mode = mode == _ViewMode.readAll
-                    ? _ViewMode.coverSheet
-                    : _ViewMode.readAll;
-              }),
-              child: Text(
-                mode == _ViewMode.readAll
-                    ? c.s.coverSheetLink
-                    : c.s.readAllLink,
-                style: const TextStyle(fontSize: 12.5),
+            Text(
+              c.s.seenOf(revealed.length, questions.length),
+              style: const TextStyle(fontSize: 12, color: PrepColors.muted),
+            ),
+          ],
+        ),
+        Text(
+          c.s.studyHint,
+          style: const TextStyle(fontSize: 11.5, color: PrepColors.muted),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                key: const Key('study-hide-all'),
+                onPressed: () => setState(() {
+                  revealed.clear();
+                  detailShown.clear();
+                }),
+                child: Text(c.s.hideAll),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton(
+                key: const Key('study-show-all'),
+                onPressed: () => setState(() {
+                  revealed.addAll(questions.map((q) => q.id));
+                  c.markStudied(questions.map((q) => q.id));
+                }),
+                child: Text(c.s.showAll),
               ),
             ),
           ],
         ),
-        if (mode == _ViewMode.coverSheet) ...[
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => setState(() {
-                    forceRevealed = false;
-                    seen.clear();
-                  }),
-                  child: Text(c.s.hideAll),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => setState(() => forceRevealed = true),
-                  child: Text(c.s.showAll),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            c.s.seenOf(
-              forceRevealed == true ? questions.length : seen.length,
-              questions.length,
-            ),
-            style: const TextStyle(fontSize: 12, color: PrepColors.muted),
-          ),
-          const SizedBox(height: 8),
-        ],
+        const SizedBox(height: 8),
         Expanded(
           child: ListView.builder(
             padding: const EdgeInsets.only(bottom: 12),
             itemCount: questions.length,
-            itemBuilder: (context, i) => Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: mode == _ViewMode.readAll
-                  ? ReadAllQuestionCard(
-                      controller: c,
-                      question: questions[i],
-                      index: i,
-                      total: questions.length,
-                    )
-                  : CoverSheetQuestionCard(
-                      controller: c,
-                      question: questions[i],
-                      index: i,
-                      forceRevealed: forceRevealed,
-                      onReveal: () => setState(() {
-                        seen.add(questions[i].id);
-                        c.markStudied([questions[i].id]);
-                      }),
-                    ),
-            ),
+            itemBuilder: (context, i) {
+              final q = questions[i];
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: StudyQuestionCard(
+                  controller: c,
+                  question: q,
+                  index: i,
+                  total: questions.length,
+                  revealed: revealed.contains(q.id),
+                  detailShown: detailShown.contains(q.id),
+                  onTap: () => _tapCard(q),
+                  onDetailTap: () => _tapDetail(q),
+                ),
+              );
+            },
           ),
         ),
       ],
@@ -525,7 +529,6 @@ class TopicPage extends StatelessWidget {
         child: AnimatedBuilder(
           animation: c,
           builder: (context, _) {
-            final learned = c.studiedCountForTopic(topic);
             return Column(
               children: [
                 Padding(
@@ -573,15 +576,6 @@ class TopicPage extends StatelessWidget {
                           ),
                         ),
                       ],
-                      const SizedBox(height: 8),
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Chip(
-                          label: Text(
-                            c.s.learnedOf(learned, topic.questionCount),
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                 ),
@@ -629,7 +623,7 @@ class TopicPage extends StatelessWidget {
   }
 }
 
-/// Paper/set study page: read-all / cover-sheet, share text, mock test.
+/// Paper/set study page: paper-sheet study, share text, mock test.
 class PaperDetailScreen extends StatelessWidget {
   const PaperDetailScreen({
     super.key,
@@ -1424,12 +1418,7 @@ class SearchResults extends StatelessWidget {
         for (final question in questions)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: ReadAllQuestionCard(
-              controller: c,
-              question: question,
-              index: 0,
-              total: 1,
-            ),
+            child: _SearchStudyCard(controller: c, question: question),
           ),
       ],
     );
@@ -1503,6 +1492,43 @@ class DepartmentScreen extends StatelessWidget {
           },
         ),
       ),
+    );
+  }
+}
+
+/// Search-result question as a single Study paper-sheet card.
+class _SearchStudyCard extends StatefulWidget {
+  const _SearchStudyCard({required this.controller, required this.question});
+  final PrepController controller;
+  final PrepQuestion question;
+
+  @override
+  State<_SearchStudyCard> createState() => _SearchStudyCardState();
+}
+
+class _SearchStudyCardState extends State<_SearchStudyCard> {
+  bool revealed = false;
+  bool detailShown = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final q = widget.question;
+    return StudyQuestionCard(
+      controller: widget.controller,
+      question: q,
+      index: 0,
+      total: 1,
+      revealed: revealed,
+      detailShown: detailShown,
+      onTap: () => setState(() {
+        if (!revealed) {
+          revealed = true;
+          widget.controller.markStudied([q.id]);
+        } else if (q.info.isNotEmpty) {
+          detailShown = !detailShown;
+        }
+      }),
+      onDetailTap: () => setState(() => detailShown = !detailShown),
     );
   }
 }

@@ -405,9 +405,8 @@ class WrongAnswersScreen extends StatelessWidget {
                                     color: PrepColors.redSoft,
                                     borderRadius: BorderRadius.circular(10),
                                   ),
-                                  child: Text(
-                                    '✕ ${c.s.yourAnswer}: '
-                                    '${chosen == null || chosen < 0 ? c.s.notAnswered : q.options[chosen]}',
+                                  child: BidiText(
+                                    '✕ ${labelledAnswer(c.s.yourAnswer, chosen == null || chosen < 0 ? c.s.notAnswered : q.options[chosen])}',
                                     style: const TextStyle(
                                       fontSize: 13,
                                       color: PrepColors.red,
@@ -425,8 +424,8 @@ class WrongAnswersScreen extends StatelessWidget {
                                     color: PrepColors.greenSoft,
                                     borderRadius: BorderRadius.circular(10),
                                   ),
-                                  child: Text(
-                                    '✓ ${c.s.correctAnswer}: ${q.correctAnswer}',
+                                  child: BidiText(
+                                    '✓ ${labelledAnswer(c.s.correctAnswer, q.correctAnswer)}',
                                     style: const TextStyle(
                                       fontSize: 13,
                                       color: PrepColors.green,

@@ -25,18 +25,26 @@ class PackManager {
     return dir;
   }
 
-  Future<File> _packFile(String packId) async {
+  /// Cache files are versioned (`<packId>.v<version>.json.gz`): when the
+  /// catalog bumps a pack version (e.g. renamed titles in v2), a stale
+  /// cached pack is not loaded and the app re-downloads it instead.
+  Future<File> _packFile(String packId, int version) async {
     final dir = await _cacheDir();
-    return File('${dir.path}/$packId.json.gz');
+    return File('${dir.path}/$packId.v$version.json.gz');
   }
 
-  Future<bool> isCached(String packId) async =>
-      (await _packFile(packId)).exists();
+  Future<bool> isCached(String packId, {int version = 1}) async =>
+      (await _packFile(packId, version)).exists();
 
-  /// Loads a cached pack into [data]. Returns false if not cached/corrupt.
-  Future<bool> loadCached(PrepData data, String packId) async {
+  /// Loads a cached pack at exactly [version] into [data].
+  /// Returns false if not cached at that version, or corrupt.
+  Future<bool> loadCached(
+    PrepData data,
+    String packId, {
+    int version = 1,
+  }) async {
     if (data.loadedPackIds.contains(packId)) return true;
-    final file = await _packFile(packId);
+    final file = await _packFile(packId, version);
     if (!await file.exists()) return false;
     try {
       final bytes = await file.readAsBytes();
@@ -72,7 +80,7 @@ class PackManager {
         received += chunk.length;
         if (total > 0) onProgress?.call(received / total);
       }
-      final file = await _packFile(pack.id);
+      final file = await _packFile(pack.id, pack.version);
       await file.writeAsBytes(chunks, flush: true);
       final json =
           jsonDecode(utf8.decode(gzip.decode(chunks))) as Map<String, dynamic>;
@@ -83,8 +91,16 @@ class PackManager {
     }
   }
 
+  /// Deletes every cached version of [packId] (current + stale).
   Future<void> delete(String packId) async {
-    final file = await _packFile(packId);
-    if (await file.exists()) await file.delete();
+    final dir = await _cacheDir();
+    if (!await dir.exists()) return;
+    await for (final entity in dir.list()) {
+      final name = entity.path.split('/').last;
+      if (entity is File &&
+          (name == '$packId.json.gz' || name.startsWith('$packId.v'))) {
+        await entity.delete();
+      }
+    }
   }
 }

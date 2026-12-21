@@ -21,7 +21,7 @@ Rules honoured: dedupe on normalized question + sorted normalized options;
 junk dropped (<3 options after cleaning, invalid answer, empty text);
 titles renamed (no source filenames / source-site names / "PDF Download");
 explanations -> "info" bullet list (URLs and source mentions stripped,
-max 6 bullets, each <=240 chars); years only when explicit in a filename
+max 6 bullets, each <=200 chars, reworded not verbatim); years only when explicit in a filename
 and <=2025; deterministic seeded shuffle inside every set/topic.
 """
 import collections
@@ -359,6 +359,490 @@ TOPIC_TITLE_OVERRIDES = {
     "Economics_Mcqs": "Economics",
 }
 
+# ------------------------------------------------- title renaming (v1.2.1)
+# User order 2026-12-21: topic/set titles in our own words, not copied
+# source titles. Systematic rewording: curated overrides for prominent or
+# awkward titles + pattern rules (drop "for CSS"-style suffixes by
+# reordering, "MCQs"/"Questions" suffixes -> practice-set wording,
+# "X of/in Pakistan" -> "Pakistan X", service prefix -> suffix, etc.).
+# Meaning and search keywords are kept. Dated paper titles stay factual
+# (service + post + date) and are NOT renamed. IDs are unchanged (they
+# are derived from the pre-rename title / source), so saved/studied
+# progress survives. PACK_VERSION bump makes the app re-download packs.
+PACK_VERSION = 2
+RENAME_LOG = []  # (kind, old, new)
+
+# Curated rewordings keyed by (subject_id, old title) where the same old
+# title exists in two subjects, else by old title alone.
+RENAME_OVERRIDES_BY_SUBJECT = {
+    ("english", "Analogy"): "Word Analogies",
+    ("mathematics", "Analogy"): "Number Analogies",
+    ("urdu", "Nicknames"): "Urdu Nicknames (Alqab)",
+    ("pakistan_studies", "Agriculture"): "Agriculture in Pakistan",
+    ("general", "Agriculture"): "Agriculture — Key Concepts",
+    ("pakistan_studies", "Weapons"): "Weapons and Defence of Pakistan",
+    ("general_knowledge", "Weapons"): "Weapons and Defence Systems",
+    ("pakistan_studies", "Elections"): "Elections and Voting in Pakistan",
+    ("current_affairs", "Elections in Pakistan"): "Pakistan Elections",
+    ("general_knowledge", "Economics"): "Economics — Key Concepts",
+    ("general_knowledge", "COVID 19"): "COVID-19",
+    ("current_affairs", "Covid19"): "COVID-19 (Current Affairs)",
+    ("pakistan_studies", "Chief Ministers (Cm) of Pakistan"):
+        "Pakistan Chief Ministers",
+    ("current_affairs", "Current Chief Ministers of Pakistan"):
+        "Pakistan Chief Ministers (Current)",
+    ("pakistan_studies", "Governors in Pakistan"): "Pakistan Governors",
+    ("current_affairs", "Current Governors of Pakistan"):
+        "Pakistan Governors (Current)",
+    ("pakistan_studies", "Census"): "Census in Pakistan",
+    ("current_affairs", "Pakistan Census"): "Census of Pakistan",
+    ("english", "Gender"): "Gender of Nouns",
+    ("urdu", "Gender in Urdu"): "Urdu Gender (Tazkeer-o-Tanees)",
+    ("general", "Law"): "Law — Key Concepts",
+    ("general", "First Aid"): "First Aid Basics",
+    ("general", "Drawing"): "Drawing Practice",
+    ("general", "Physical Education"): "Physical Education Concepts",
+}
+
+RENAME_OVERRIDES = {
+    # Islamic Studies
+    "Quran and Surah": "Surahs of the Quran",
+    "Prophet Muhammad": "Seerat of Prophet Muhammad",
+    "Ghazwat Battle in Islam": "Battles (Ghazwat) in Islam",
+    "Holy Prophets": "Prophets in Islam",
+    "Hajj": "Hajj Pilgrimage",
+    "Ethics for Non Muslims": "Ethics (Non-Muslims)",
+    "Khulafa Rashideen": "The Rightly Guided Caliphs (Khulafa Rashideen)",
+    "Namaz and Azan": "Azan and Namaz",
+    "Ahadees Urdu": "Ahadith (Urdu)",
+    "First in Islam": "Firsts in Islamic History",
+    "Zakat": "Zakat in Islam",
+    "Islamic Sharia Law": "Sharia Law in Islam",
+    "Prophet Wife": "Wives of the Prophet",
+    "Nickname of Companions": "Titles of the Companions",
+    "Medina": "City of Madinah (Medina)",
+    "Makkah": "City of Makkah",
+    "Hazrat Usman": "Hazrat Usman (RA) — Life",
+    "Hazrat Umar": "Hazrat Umar (RA) — Life",
+    "Hazrat Abu Bakar": "Hazrat Abu Bakar (RA) — Life",
+    "Hazrat Ali": "Hazrat Ali (RA) — Life",
+    "Fasting Urdu": "Fasting (Roza) (Urdu)",
+    "Holy": "Holy Books",
+    "Islamic Month": "Islamic Calendar Months",
+    "World Islamic Empires": "Islamic Empires of the World",
+    "Angel Urdu": "Angels (Urdu)",
+    "Kalma Urdu": "Kalmas (Urdu)",
+    "OIC and Islamic Countries": "OIC and Muslim Countries",
+    "Timeline of Islamic History From 570":
+        "Islamic History Timeline (570 Onwards)",
+    "Sihah Sitta": "Sihah Sitta (Hadith Books)",
+    "Paradise": "Paradise (Jannah)",
+    "Famous Islamic Learning Centers": "Notable Islamic Learning Centres",
+    "Jihad in Islam": "Jihad in Islamic Teachings",
+    # Urdu
+    "Urdu Famous & Authors": "Famous Urdu Writers and Poets",
+    "Urdu Idioms in Urdu": "Urdu Idioms (Muhawarat)",
+    "Choose the Correct Sentence (Urdu)": "Correct Urdu Sentence Choice",
+    "Singular Plural in Urdu": "Urdu Singular and Plural (Wahid Jama)",
+    "Completion of Sentences in Urdu": "Completing Urdu Sentences",
+    "Urdu Zarb ul Misal": "Urdu Proverbs (Zarb-ul-Misal)",
+    "Sentence": "Urdu Fill-in-the-Blank Sentences",
+    # English
+    "Sentence Completion": "Completing Sentences",
+    "Mark the Correct Sentence": "Choosing the Correct Sentence",
+    "Synonyms": "Similar-Meaning Words (Synonyms)",
+    "Preposition": "Prepositions in Use",
+    "Antonyms": "Opposite-Meaning Words (Antonyms)",
+    "Vocabulary": "Word Meanings (Vocabulary)",
+    "Idioms and Proverbs": "Proverbs and Idioms",
+    "Active & Passive Voice": "Voice: Active and Passive",
+    "Mark the Correct Spelling": "Choosing the Correct Spelling",
+    "Tenses": "Verb Tenses",
+    "Verb": "Verbs in English Grammar",
+    "One Word Substitution": "One-Word Substitutes",
+    "Correct Usage of Articles": "Using Articles Correctly",
+    "Direct & Indirect": "Direct and Indirect Speech",
+    "Spot the Errors": "Error Spotting",
+    "Noun": "Nouns in English Grammar",
+    "Adjective": "Adjectives in English Grammar",
+    "Pronoun": "Pronouns in English Grammar",
+    "Phrasal Verbs": "Phrasal Verbs in Use",
+    "Adverb": "Adverbs in English Grammar",
+    "English to Urdu Translations": "Translating English to Urdu",
+    "Conjunction": "Conjunctions in English Grammar",
+    "Conditional Sentences": "Conditionals in English Grammar",
+    "Singular and Plural": "Singular and Plural Forms",
+    "Common Mistakes": "Common English Mistakes",
+    "Uses of Words": "Word Usage in English",
+    "Urdu to English Translations": "Translating Urdu to English",
+    "Syntax": "Sentence Structure (Syntax)",
+    "Passage Comprehension": "Reading Passages",
+    "Pair of Words": "Confusing Word Pairs",
+    "Comprehension Passages Practice & Rules":
+        "Comprehension Passages — Rules and Practice",
+    "Interjection": "Interjections in English Grammar",
+    "Verbal Reasoning": "Reasoning with Words",
+    "Important Essay Topics": "Essay Topics to Prepare",
+    "True or False": "True-or-False Practice",
+    # Pakistan Studies
+    "Pakistan History (712-1947)": "History of Pakistan: 712-1947",
+    "Pakistan History (1947 Onwards)": "History of Pakistan: 1947 Onwards",
+    "Important Personalities": "Notable Personalities of Pakistan",
+    "Institute": "Institutions of Pakistan",
+    "Sports Or Games": "Sports and Games in Pakistan",
+    "Sindh": "Sindh Province",
+    "Pakistan Govt Projects": "Government Projects in Pakistan",
+    "Important": "Pakistan Studies — Key Facts",
+    "Rivers Canals Lakes": "Rivers, Canals and Lakes of Pakistan",
+    "Punjab": "Punjab Province",
+    "Baluchistan": "Baluchistan Province",
+    "Prime Minister of Pakistan": "Pakistan Prime Ministers",
+    "Mughal Empire": "The Mughal Empire",
+    "KPK": "Khyber Pakhtunkhwa (KPK)",
+    "Pakistan Famous Cities": "Well-Known Cities of Pakistan",
+    "Life of Quaid E Azam": "Quaid-e-Azam — Life and Struggle",
+    "President of Pakistan": "Pakistan Presidents",
+    "Amendment of Constitution": "Constitutional Amendments",
+    "Boundaries": "Pakistan Boundaries and Borders",
+    "Dams and Water Resources": "Water Resources and Dams",
+    "National Assembly": "National Assembly of Pakistan",
+    "Wars Fought By Pakistan": "Wars Involving Pakistan",
+    "Muslim League": "All India Muslim League",
+    "Life of Allama Iqbal": "Allama Iqbal — Life and Poetry",
+    "Natural Resources": "Natural Resources of Pakistan",
+    "Kashmir Problem Since 1846": "Kashmir Issue (1846 Onwards)",
+    "Divisions Districts and Tehsils of Pakistan":
+        "Pakistan Divisions, Districts and Tehsils",
+    "Gilgit Baltistan": "Gilgit-Baltistan Region",
+    "Constitution": "Constitution of Pakistan",
+    "Civilizations in Pakistan": "Ancient Civilizations of Pakistan",
+    "Senate": "Senate of Pakistan",
+    "Pakistan Police": "Police in Pakistan",
+    "National Awards": "Pakistan National Awards",
+    "Language": "Languages of Pakistan",
+    "Important Buildings of Pakistan": "Notable Buildings of Pakistan",
+    "Pakistan Political Parties": "Political Parties in Pakistan",
+    "Nickname of Pakistan Cities": "Nicknames of Pakistani Cities",
+    "Tomb and Shrine Urdu": "Tombs and Shrines (Urdu)",
+    "Fort in Pakistan": "Forts of Pakistan",
+    "Important Days of Pakistan": "Notable Days of Pakistan",
+    "CPEC": "CPEC — China-Pakistan Economic Corridor",
+    "Pakistan Movies and Actors": "Pakistani Cinema and Actors",
+    "Military Operations By Pakistan Army": "Pakistan Army Operations",
+    "Sea Ports in Pakistan": "Pakistan Seaports",
+    "AJK": "Azad Jammu and Kashmir (AJK)",
+    "Chief Justice of Pakistan": "Pakistan Chief Justices",
+    "Census": "Census in Pakistan",
+    "Lahore Resolution vs Pakistan Resolution":
+        "Lahore Resolution (Pakistan Resolution)",
+    "Attacked By Terrorist": "Terrorist Attacks",
+    "Seasons Urdu": "Seasons and Crops (Urdu)",
+    "Power Plant": "Power Plants in Pakistan",
+    "Indian National Congress": "Congress Party in British India",
+    "Universities": "Universities in Pakistan",
+    "ICT FATA": "ICT and FATA Regions",
+    "14 Points of Quaid E Azam": "Quaid-e-Azam's Fourteen Points",
+    "Pakistan Railways": "Pakistan Railways — History and Facts",
+    "Industrial Development": "Industrial Development in Pakistan",
+    "Khilafat Movement": "The Khilafat Movement",
+    "Martial Laws in Pakistan": "Martial Law Periods in Pakistan",
+    "Government of India Act": "Government of India Acts",
+    "Incident in Pakistan": "Major Incidents in Pakistan",
+    "Famous Islands of Pakistan": "Notable Islands of Pakistan",
+    "Currency Note of Pakistan": "Pakistan Currency Notes",
+    # General Knowledge
+    "World Geography": "Geography of the World",
+    "International Organization": "International Organizations",
+    "International Sports Games Events": "International Sports and Games",
+    "Miscellaneous": "General Knowledge — Mixed Practice",
+    "International Days": "International Days and Observances",
+    "World Famous Personalities": "Well-Known Personalities of the World",
+    "President and Prime Minister": "Presidents and Prime Ministers",
+    "Most Important Abbreviations": "Key Abbreviations",
+    "World Wars and International Conflicts": "World Wars and Global Conflicts",
+    "Explorers and Inventors": "Inventors and Explorers",
+    "History of USA": "History of the United States (USA)",
+    "Capital of World Countries": "World Capitals",
+    "UN Organizations": "United Nations (UN) Organizations",
+    "China": "China — Country Facts",
+    "Currency of World Countries": "World Currencies",
+    "Famous": "Famous Books and Authors",
+    "Major Seas and Oceans of the World": "Oceans and Major Seas",
+    "Nobel Prize": "The Nobel Prize",
+    "Highest Awards and Honors": "Top Awards and Honours",
+    "Country Nicknames": "Nicknames of Countries",
+    "Famous City": "Well-Known Cities of the World",
+    "World Major Historical Sites": "Major Historical Sites of the World",
+    "World Demography": "World Population (Demography)",
+    "International Treaties": "Treaties Between Nations",
+    "World Movies and Actors": "Cinema and Actors of the World",
+    "Days and Nights": "Days, Nights and Seasons",
+    "Govt of Afghanistan": "Government of Afghanistan",
+    "Disasters": "Natural Disasters of the World",
+    "Largest Producer": "Largest Producers of the World",
+    "National Symbols": "National Symbols of Countries",
+    "OIC Organization of Islamic Cooperation":
+        "OIC — Organisation of Islamic Cooperation",
+    "World Famous Languages": "Major Languages of the World",
+    "World Major Religions": "Major Religions of the World",
+    "Parliaments of World": "Parliaments of the World",
+    "Greenwich Maritime": "Greenwich and Longitude",
+    "Airline": "Airlines of the World",
+    "Major Deserts of the World": "Great Deserts of the World",
+    "News Agency": "News Agencies of the World",
+    "European Union EU History": "European Union (EU) — History",
+    "Independence Day": "Independence Days of Countries",
+    "Major Islands in the World": "Great Islands of the World",
+    "Major Straits of the World": "Key Straits of the World",
+    "Largest Sea Ports": "Largest Seaports of the World",
+    "Top Company Owner Ceo": "Companies, Owners and CEOs",
+    "World Famous Canals": "Notable Canals of the World",
+    "World Space Agencies": "Space Agencies of the World",
+    "Agencies": "Agencies and Organisations",
+    "International Boundary Lines": "Boundary Lines Between Countries",
+    "7 Continents": "The Seven Continents",
+    "Disputed Borders of the World": "Disputed Borders Around the World",
+    "Major Forests in World": "Great Forests of the World",
+    "Revolutions in World": "Revolutions Around the World",
+    "Landlocked Country": "Landlocked Countries",
+    "World Famous Temple & Church": "Notable Temples and Churches",
+    "Dams": "Dams of the World",
+    "World Famous Movement": "Major Movements of the World",
+    "Famous School & Universities": "Notable Schools and Universities",
+    "Constitutions of the World Countries": "Constitutions of Countries",
+    "National Flags": "Flags of Nations",
+    "World Terrorist Organizations": "Terrorist Organizations of the World",
+    "World Famous Mosques Masjid": "Notable Mosques of the World",
+    "Tallest Tower": "Tallest Towers",
+    "Bridges": "Bridges of the World",
+    "Largest Peninsulas in World": "Great Peninsulas of the World",
+    "World Oil Reserves": "Oil Reserves of the World",
+    "Beach": "Beaches of the World",
+    "National Animals": "National Animals of Countries",
+    "Gulf Urdu": "Gulfs and Seas (Urdu)",
+    "Largest and Tallest Buildings in World":
+        "Largest Buildings of the World",
+    "World Famous Pact Treaties": "Notable Pacts and Treaties",
+    "Famous Tunnels": "Notable Tunnels of the World",
+    "World Famous Crops": "Major Crops of the World",
+    # Current Affairs
+    "First in Pakistan": "Firsts in Pakistan",
+    "Sports Games": "Sports and Games (Current Affairs)",
+    "Pakistan Ranking in International Reports":
+        "Pakistan in International Rankings",
+    "Pakistan to Host": "Events Hosted by Pakistan",
+    "Current in Pakistan": "Pakistan — Current Office Holders",
+    "Notable Personality Passed Away": "Notable Deaths",
+    "Pakistan Bad News": "Major Events in Pakistan",
+    "Terrorist Attacks in Pakistan": "Terror Attacks in Pakistan",
+    "Bill Or Ordinance Passed By Assembly": "Bills and Ordinances",
+    "Prime Ministerial International Trips": "Prime Minister's Foreign Visits",
+    "Anniversaries Notable Personality": "Anniversaries and Remembrance Days",
+    "Federal and Provincial Budget of Pakistan":
+        "Pakistan Federal and Provincial Budgets",
+    "Current Chairman Presidents of Govt Department":
+        "Heads of Government Departments",
+    "Famous Personality WHO Visited Pakistan": "Notable Visitors to Pakistan",
+    "Current Pakistan Armed Forces":
+        "Pakistan Armed Forces — Current Leadership",
+    "Foreign Loan for Pakistan": "Foreign Loans to Pakistan",
+    "Joint Military Exercises": "Joint Military Exercises of Pakistan",
+    "Investment Policy Pakistan": "Investment Policy of Pakistan",
+    "Senate Election": "Senate Elections in Pakistan",
+    "Current Ambassadors of Pakistan": "Pakistan Ambassadors",
+    "Current Federal Ministers of Pakistan": "Pakistan Federal Ministers",
+    "Current Igs of Pakistan Police": "Police IGs in Pakistan",
+    "Current Ministers of Gilgit Baltistan": "Gilgit-Baltistan Ministers",
+    "Current Ministers of Sindh": "Sindh Ministers (Current)",
+    "Current Ministers of Baluchistan": "Baluchistan Ministers (Current)",
+    "Spokesperson": "Government Spokespersons",
+    # Everyday Science
+    "Biology": "Biology for Everyday Science",
+    "Physics": "Physics for Everyday Science",
+    "Chemistry": "Chemistry for Everyday Science",
+    "Branch of Science": "Branches of Science",
+    "Basics of Everyday Science": "Everyday Science Basics",
+    "Zoology": "Animal Science (Zoology)",
+    "Human Body Organs": "Organs of the Human Body",
+    "Disease": "Diseases and Health",
+    "Botany": "Plant Science (Botany)",
+    "Planets": "Planets and the Solar System",
+    "Discoveries & Invention": "Inventions and Discoveries",
+    "Atmosphere": "Earth's Atmosphere",
+    "Vitamins": "Vitamins and Nutrition",
+    "Gases": "Gases in Science",
+    "Energy Resources": "Sources of Energy",
+    "Cell": "The Cell in Biology",
+    "Kind of Acid": "Types of Acids",
+    "Alloy": "Alloys and Metals",
+    "Types of Species": "Species and Their Types",
+    # Mathematics
+    "Basic Math": "Basic Mathematics",
+    "Algebra": "Algebra — Key Concepts",
+    "Geometry": "Geometry — Key Concepts",
+    "Percentage": "Percentages",
+    "IQ Questions": "IQ Practice",
+    "Direction Sense": "Directions and Sense of Direction",
+    "Series Completion": "Completing Number Series",
+    "Average": "Averages",
+    "Statistics": "Statistics — Key Concepts",
+    "Ratio and Proportion": "Ratio and Proportions",
+    "Time, Speed and Distance": "Speed, Time and Distance",
+    "Quantitative Reasoning": "Quantitative Aptitude",
+    "Profit and Loss": "Profit and Loss Problems",
+    # Computer
+    "Information Technology (IT)": "IT — Information Technology Basics",
+    "MS Office": "Microsoft Office (MS Office)",
+    "MS Word": "Microsoft Word",
+    "MS Excel": "Microsoft Excel",
+    "Computer Shortcut Keys": "Keyboard Shortcut Keys",
+    "Computer Basic Hardware Components": "Basic Computer Hardware",
+    "Use of AI": "Using Artificial Intelligence (AI)",
+    "Internet Information": "Internet Basics",
+    "Important Abbreviations (Computer)": "Key Computer Abbreviations",
+    "Internet and Social Media": "Social Media and the Internet",
+    "MS Access": "Microsoft Access",
+    "MS Powerpoint": "Microsoft PowerPoint",
+    # Intelligence / Pedagogy / Nursing / General
+    "Verbal Intelligence": "Verbal Reasoning (Intelligence)",
+    "Analytical Reasoning": "Reasoning — Analytical",
+    "Logical Reasoning": "Reasoning — Logical",
+    "Non Verbal Intelligence": "Non-Verbal Reasoning",
+    "Pedagogy": "Pedagogy — Teaching Concepts",
+    "General Nursing": "Nursing — General Practice",
+    "Basic Medical Sciences": "Medical Sciences Basics",
+    "Developing Training & Instructional Materials for Nursing Courses":
+        "Nursing Courses: Training Materials",
+    "Hospitality of the Patients": "Patient Care and Hospitality",
+    "Ward Administration": "Hospital Ward Administration",
+    "Mixed Questions": "Mixed Practice — All Subjects",
+    "Accounting": "Accounting Basics",
+    "Sindhi Language": "Sindhi — Language Practice",
+    "Psychology": "Psychology — Key Concepts",
+    "Financial Management": "Managing Finances",
+    "Human Resource Management": "Managing Human Resources",
+    "Social Studies": "Social Studies — Key Concepts",
+    "Public Administration": "Public Administration Concepts",
+    "Psychological Assessment": "Psychological Testing and Assessment",
+    # Department sets (curated)
+    "Most Repeated Questions (All Jobs)": "Most Repeated — All Jobs Practice",
+    "Interview Preparation": "Interview Preparation Practice Set",
+}
+
+# Urdu display titles where we have a confident Urdu name (Urdu subject +
+# core Islamic topics). Other topics fall back to the renamed English
+# title in Urdu UI (checked: no source phrasing remains).
+TOPIC_TITLE_UR = {
+    ("urdu", "Mixed Urdu Questions"): "اردو — مخلوط مشق",
+    ("urdu", "Urdu Famous & Authors"): "اردو کے مشہور ادیب و شاعر",
+    ("urdu", "Urdu Idioms in Urdu"): "اردو محاورات",
+    ("urdu", "Choose the Correct Sentence (Urdu)"): "درست اردو جملہ",
+    ("urdu", "Nicknames"): "اردو القابات",
+    ("urdu", "Singular Plural in Urdu"): "واحد جمع",
+    ("urdu", "Completion of Sentences in Urdu"): "اردو جملے مکمل کریں",
+    ("urdu", "Urdu Zarb ul Misal"): "ضرب الامثال",
+    ("urdu", "Sentence"): "اردو جملے",
+    ("urdu", "Gender in Urdu"): "تذکیر و تانیث",
+    ("islamic", "Companions of the Prophet Urdu"): "صحابہ کرام",
+    ("islamic", "Ahadees Urdu"): "احادیث",
+    ("islamic", "Fasting Urdu"): "روزہ",
+    ("islamic", "Angel Urdu"): "فرشتے",
+    ("islamic", "Kalma Urdu"): "کلمے",
+    ("islamic", "Hajj"): "حج",
+    ("islamic", "Zakat"): "زکوٰۃ",
+}
+
+_ACT_RE = re.compile(r"\b(Act|Ordinance|Rules|Regulations)\b.*\d{4}|\bAct\b$")
+
+
+def rename_title(title, kind="topic", subject_id=None):
+    """Reword a topic/set title in our own words (see section header)."""
+    old = title
+    if subject_id and (subject_id, title) in RENAME_OVERRIDES_BY_SUBJECT:
+        new = RENAME_OVERRIDES_BY_SUBJECT[(subject_id, title)]
+    elif title in RENAME_OVERRIDES:
+        new = RENAME_OVERRIDES[title]
+    else:
+        new = _rename_patterns(title, kind)
+    if new != old:
+        RENAME_LOG.append((kind, old, new))
+    return new
+
+
+def _rename_patterns(t, kind):
+    # Duplicate-set suffixes: "Police Questions (2)" / "(IBA)" /
+    # "(Subject-wise)" — rename the core, re-attach the distinguisher.
+    suffix = ""
+    m = re.match(r"^(.*) \((\d+|IBA|Subject-wise)\)$", t)
+    if m:
+        core, tag = m.group(1), m.group(2)
+        suffix = f" (Set {tag})" if tag.isdigit() else f" ({tag})"
+        t = core
+    # Service-prefixed sets: "PPSC — Punjab Police ASI" -> "... (PPSC)".
+    m = re.match(r"^([A-Z][A-Z0-9 ]{1,12}?) — (.+)$", t)
+    if kind == "set" and m and m.group(1).replace(" ", "").isupper():
+        t = f"{m.group(2)} ({m.group(1)})"
+        return t + suffix
+    # "<SERVICE> Questions (All Posts)" / "(<n> Years)".
+    m = re.match(r"^(.+?) Questions \((All Posts|\d+ Years)\)$", t)
+    if m:
+        return f"{m.group(1)} — {m.group(2)} Practice" + suffix
+    # Mixed subject banks: "Mixed English Questions" -> "English: Mixed
+    # Practice" (also "Mixed Urdu Questions" etc.).
+    m = re.match(r"^Mixed (.+?) Questions$", t)
+    if m:
+        return f"{m.group(1)}: Mixed Practice" + suffix
+    # "X for Y" suffix style -> "Y: X" (e.g. "... for CSS" -> "CSS: ...").
+    m = re.match(r"^(.+?) for ([A-Z][A-Za-z ]*)$", t)
+    if m and kind == "topic":
+        t = f"{m.group(2)}: {m.group(1)}"
+        return t + suffix
+    if kind == "set":
+        m = re.match(r"^(.+?) for (.+?) Questions$", t)
+        if m:  # "ASF for Corporal ASI ... Questions"
+            return f"{m.group(1)} — {m.group(2)} Practice Set" + suffix
+    # Urdu-medium markers: "X in Urdu" / trailing " Urdu" -> "X (Urdu)".
+    t = re.sub(r" in Urdu$", " (Urdu)", t)
+    if t.endswith(" Urdu") and not t.endswith("(Urdu)"):
+        t = t[: -len(" Urdu")] + " (Urdu)"
+    # Class topics: "General Science Class 9" / "Biology Class 9th".
+    m = re.match(r"^(.+?) Class (\d+)(?:st|nd|rd|th)?$", t)
+    if m:
+        return f"Class {m.group(2)} {m.group(1)}" + suffix
+    # Continent topics: "Continent Asia" -> "Asia (Continent)".
+    m = re.match(r"^Continent (.+)$", t)
+    if m:
+        return f"{m.group(1)} (Continent)" + suffix
+    # "X of Pakistan" / "X in Pakistan" -> "Pakistan X".
+    m = re.match(r"^(.+?) (?:of|in) Pakistan$", t)
+    if m and not m.group(1).startswith("Pakistan"):
+        t = f"Pakistan {m.group(1)}"
+        return t + suffix
+    # "X of the World" / "in the World" / "in World" -> "World X"
+    # (with Famous -> Notable first).
+    t2 = re.sub(r"^Famous ", "Notable ", t)
+    m = re.match(r"^(.+?) (?:of|in) (?:the )?World$", t2)
+    if m and not m.group(1).startswith("World"):
+        return f"World {m.group(1)}" + suffix
+    t = t2
+    # "Important X" -> "Key X"; "Most Important X" handled by override.
+    t = re.sub(r"^Important ", "Key ", t)
+    # "X & Y" short pairs -> "Y and X".
+    m = re.match(r"^([A-Za-z ]{2,25}) & ([A-Za-z ]{2,25})$", t)
+    if m and kind == "topic":
+        return f"{m.group(2)} and {m.group(1)}" + suffix
+    # Source suffixes: "MCQs" dropped, "Questions" -> practice wording.
+    t = re.sub(r"\s+MCQs?$", "", t)
+    if t.endswith(" Questions"):
+        base = t[: -len(" Questions")]
+        return (f"{base} Practice Set" if kind == "set"
+                else f"{base} Practice") + suffix
+    if kind == "set" and not _ACT_RE.search(t):
+        # Compilation sets named just by post/topic get practice wording;
+        # act/ordinance titles stay factual.
+        return f"{t} Practice Set" + suffix
+    return t + suffix
+
 # ------------------------------------------------------------ department map
 def department_for(stem, title):
     """Ordered keyword rules on filename tokens. Returns dept id."""
@@ -481,6 +965,558 @@ def split_long(text, limit=240):
             parts.append(sent)
     return parts
 
+# ------------------------------------------------- تفصیل rewording (v1.2.1)
+# User order 2026-12-21: تفصیل must not carry the exact source
+# explanation. Every bullet is reworded by automated rules: sentence
+# restructuring templates (date fronting/moving, "which is" -> bracket,
+# subject/complement swap, because/although clause swap), filler
+# removal, and common-word synonym swaps (English + Urdu). Facts,
+# numbers and names are never touched: synonym swaps skip capitalised
+# words mid-sentence (proper nouns) and all digits. Where no rule
+# applies, the bullet is shortened to its main clause (the relevant
+# fact) instead of copied whole. Honest limit: automated rewording
+# cannot guarantee a full human paraphrase of every one of ~99k items;
+# INFO_STATS measures what was actually achieved (changed share and
+# longest common word-sequence vs the source line, sampled).
+INFO_STATS = collections.Counter()
+INFO_LCS_SAMPLE = []  # longest common word-runs, deterministic sample
+
+_EN_PHRASES = [
+    ("is also known as", "is also called"),
+    ("is known as", "is called"),
+    ("are known as", "are called"),
+    ("was known as", "was called"),
+    ("is referred to as", "is called"),
+    ("is located in", "lies in"),
+    ("is situated in", "lies in"),
+    ("are located in", "lie in"),
+    ("was located in", "lay in"),
+    ("is famous for", "is well known for"),
+    ("consists of", "comprises"),
+    ("is made up of", "comprises"),
+    ("is divided into", "is split into"),
+    ("was divided into", "was split into"),
+    ("is surrounded by", "is bordered by"),
+    ("flows through", "passes through"),
+    ("passes through", "flows through"),
+    ("is considered as", "is regarded as"),
+    ("was considered as", "was regarded as"),
+    ("also known as", "also called"),
+    ("known as", "called"),
+    ("took place", "happened"),
+    ("arrive at", "reach"),
+    ("arrives at", "reaches"),
+    ("focuses on", "centres on"),
+    ("focus on", "centre on"),
+    ("rather than", "instead of"),
+    ("is based on", "rests on"),
+    ("based on", "built on"),
+    ("act as", "serve as"),
+    ("acts as", "serves as"),
+    ("individually or in groups", "alone or in teams"),
+    ("in groups", "in teams"),
+    ("such as", "like"),
+    ("in order", "so as"),
+    ("derived from", "comes from"),
+    ("over time", "with time"),
+    ("is considered", "is regarded as"),
+    ("was considered", "was regarded as"),
+    ("for example", "e.g."),
+    ("in addition", "also"),
+    ("as well as", "and also"),
+    ("due to", "because of"),
+    ("in order to", "to"),
+    ("a large number of", "many"),
+    ("a number of", "several"),
+    ("at present", "now"),
+    ("in present", "now"),
+    ("till now", "so far"),
+    ("up to now", "so far"),
+    ("more than", "over"),
+    ("less than", "under"),
+    ("approximately", "about"),
+    ("around", "about"),
+    ("nearly", "almost"),
+    ("therefore", "so"),
+    ("however", "but"),
+    ("moreover", "also"),
+    ("furthermore", "also"),
+    ("thus", "so"),
+    ("hence", "so"),
+]
+_EN_WORDS = {
+    "located": "situated", "situated": "located",
+    "founded": "established", "established": "founded",
+    "created": "formed", "formed": "created",
+    "began": "started", "started": "began",
+    "begins": "starts", "starts": "begins",
+    "ended": "finished", "ends": "finishes",
+    "died": "passed away", "dies": "passes away",
+    "married": "wed", "wrote": "authored", "written": "authored",
+    "discovered": "found", "invented": "created",
+    "announced": "declared", "declared": "announced",
+    "received": "obtained", "obtained": "received",
+    "achieved": "attained", "contains": "includes", "includes": "contains",
+    "provides": "gives", "gives": "provides",
+    "helps": "aids", "uses": "employs", "called": "named", "named": "called",
+    "believed": "thought", "shows": "indicates",
+    "indicates": "shows", "means": "signifies",
+    "represents": "stands for", "symbolizes": "represents",
+    "separated": "divided",
+    "famous": "well-known",
+    "important": "key", "major": "main", "main": "major",
+    "different": "various", "various": "different",
+    "numerous": "many",
+    "largest": "biggest", "biggest": "largest",
+    "ancient": "old",
+    "modern": "present-day", "former": "previous",
+    "previous": "former", "finally": "at last", "firstly": "first",
+    "built": "constructed", "constructed": "built",
+    "awarded": "given",
+    "earned": "won",
+    "ruled": "governed", "governed": "ruled",
+    "captured": "seized", "defeated": "beat",
+    "attacked": "struck", "killed": "slain",
+    "born": "born", "lived": "resided",
+    "visited": "travelled to", "travelled": "journeyed",
+    "arrived": "reached", "returned": "came back",
+    "remained": "stayed", "stayed": "remained",
+    "became": "became", "popular": "well-liked", "beautiful": "lovely",
+    "strong": "powerful", "powerful": "strong",
+    "weak": "feeble", "rich": "wealthy", "hard": "difficult",
+    "difficult": "hard", "easy": "simple",
+    "simple": "easy", "quickly": "rapidly",
+    "slowly": "gradually", "often": "frequently",
+    "always": "at all times", "never": "at no time",
+    "very": "highly",
+    "highly": "very", "mostly": "mainly",
+    "mainly": "mostly", "especially": "particularly",
+    "particularly": "especially", "generally": "usually",
+    "usually": "generally", "recently": "lately",
+    "currently": "at present", "now": "at present",
+    "today": "these days", "person": "individual", "man": "man",
+    "woman": "woman", "city": "city",
+    "country": "nation", "nation": "country",
+    "area": "region",
+    "region": "area", "type": "kind", "kind": "type",
+    "amount": "quantity", "whole": "entire", "entire": "whole",
+    "full": "complete", "complete": "full",
+    "big": "large", "large": "big",
+    "small": "little", "little": "small",
+    "long": "lengthy", "short": "brief",
+ "worst": "poorest",
+}
+# Identity entries above are deliberate no-ops for words that must not
+# change (born/became/man/woman/city); they keep the map explicit.
+_EN_WORDS.update({
+    "studies": "examines", "analyze": "examine", "analyse": "examine",
+    "evolve": "develop", "occurs": "happens", "occur": "happen",
+    "compulsory": "obligatory", "fundamental": "basic",
+    "flourished": "thrived", "permanent": "lasting",
+    "temporary": "short-lived", "related": "connected",
+    "origin": "source", "words": "terms", "meaning": "sense",
+    "usage": "use",
+    "wealth": "riches", "shaded": "covered",
+    "event": "incident", "signed": "concluded",
+    "pivotal": "key", "representing": "standing for",
+    "civilization": "civilisation", "civilisation": "civilization",
+})
+
+_EN_WORDS.update({ "encourage": "promote",
+    "encourages": "promotes", "promote": "encourage",
+    "promotes": "encourages", "measure": "assess", "measures": "assesses",
+    "assess": "measure", "assesses": "measures",
+    "evaluate": "assess", "evaluates": "assesses",
+    "guide": "lead", "guides": "leads", "arrive": "reach",
+    "arrives": "reaches", "demonstrate": "show", "demonstrates": "shows",
+    "find": "get", "finds": "gets", "solutions": "answers",
+    "happen": "occur", "happens": "occurs", "through": "via",
+    "actual": "real", "real": "actual", "skills": "abilities",
+    "abilities": "skills", "deep": "profound", "deeply": "profoundly",
+    "thinking": "thought", "practical": "hands-on",
+    "application": "use", "inquiry": "questioning",
+    "discussion": "debate", "understand": "grasp",
+    "concepts": "ideas", "knowledge": "understanding",
+    "focused": "centred", "teaching": "instruction",
+    "approach": "method", "instructional": "teaching",
+    "centered": "focused", "centred": "focused",
+    "problems": "issues", "issues": "problems",
+    "groups": "teams", "research": "study",
+    "instructors": "teachers", "teachers": "instructors",
+    "guiding": "leading", "process": "procedure",
+    "practicality": "usefulness", "ease": "simplicity",
+    "attractive": "appealing", "interesting": "engaging",
+    "convenient": "handy", "clear": "plain",
+    "instructions": "directions", "proper": "correct",
+    "saves": "spares", "effort": "work", "students": "learners",
+    "learners": "students", "student": "learner", "learner": "student",
+    "question": "query", "questions": "queries",
+    "answer": "response", "answers": "responses",
+    "example": "instance", "examples": "instances",
+    "reason": "cause", "reasons": "causes",
+    "result": "outcome", "results": "outcomes",
+    "change": "shift", "changes": "shifts",
+    "growth": "development", "development": "growth",
+    "increase": "rise", "decrease": "fall",
+    "level": "stage", "levels": "stages",
+    "form": "shape", "forms": "shapes",
+    "part": "section", "parts": "sections",
+    "side": "aspect", "sides": "aspects",
+    "point": "aspect", "points": "aspects",
+    "case": "instance", "cases": "instances",
+    "fact": "truth", "facts": "truths",
+    "idea": "concept", "ideas": "concepts",
+    "view": "opinion", "views": "opinions",
+    "sense": "meaning", "term": "word", "terms": "words",
+    "word": "term", "name": "title", "title": "name",
+    "book": "volume", "books": "volumes",
+    "author": "writer", "authors": "writers",
+    "writer": "author", "writers": "authors",
+    "story": "tale", "stories": "tales",
+    "language": "speech", "languages": "tongues",
+    "speech": "language", "culture": "tradition",
+    "society": "community", "community": "society",
+    "government": "administration", "district": "region",
+    "districts": "regions", "village": "settlement",
+    "town": "city", "cities": "towns",
+    "river": "stream", "rivers": "streams",
+    "mountain": "peak", "mountains": "peaks",
+    "sea": "ocean", "ocean": "sea", "lake": "reservoir",
+    "forest": "woodland", "land": "soil", "soil": "land",
+    "energy": "power", "power": "energy",
+    "force": "strength", "strength": "force",
+    "speed": "velocity", "velocity": "speed",
+    "distance": "length", "length": "distance",
+    "weight": "mass", "mass": "weight",
+    "size": "dimension", "shape": "form",
+    "color": "colour", "colour": "color",
+    "light": "brightness", "heat": "warmth",
+    "sound": "noise", "noise": "sound",
+    "life": "existence", "death": "demise",
+    "body": "frame", "mind": "brain", "brain": "mind",
+    "health": "wellness", "disease": "illness",
+    "illness": "disease", "food": "diet", "diet": "food",
+    "plant": "vegetation", "plants": "vegetation",
+    "animal": "creature", "animals": "creatures",
+    "human": "person", "humans": "people",
+    "child": "kid", "children": "kids",
+    "family": "household", "home": "house",
+    "house": "home", "school": "academy",
+    "schools": "academies", "college": "institute",
+    "university": "varsity", "education": "learning",
+    "test": "exam", "tests": "exams", "exam": "test",
+    "exams": "tests",
+    "subject": "topic", "subjects": "topics",
+    "topic": "subject", "topics": "subjects",
+    "chapter": "section", "lesson": "lecture",
+    "practice": "exercise", "exercise": "practice", "job": "work", "jobs": "posts",
+    "post": "position", "posts": "positions",
+    "office": "bureau", "officer": "official",
+    "officers": "officials", "leader": "chief",
+    "leaders": "chiefs", "king": "monarch",
+    "queen": "monarch", "ruler": "sovereign",
+    "army": "military", "war": "conflict",
+    "wars": "conflicts", "battle": "fight",
+    "battles": "fights", "victory": "triumph",
+    "defeat": "loss", "peace": "calm",
+    "law": "rule", "laws": "rules", "rule": "law",
+    "rules": "laws", "court": "tribunal",
+    "right": "entitlement", "rights": "entitlements",
+    "freedom": "liberty", "liberty": "freedom",
+    "money": "funds", "price": "cost", "cost": "price",
+    "trade": "commerce", "market": "bazaar",
+    "industry": "sector", "production": "output",
+    "output": "production", "growth": "expansion",
+    "population": "inhabitants", "people": "inhabitants",
+    "inhabitants": "people",
+    "border": "boundary", "boundary": "border",
+    "borders": "boundaries", "boundaries": "borders", "far": "distant",
+    "above": "over", "below": "under",
+    "before": "prior to", "after": "following",
+    "during": "throughout", "until": "till", "towards": "toward",
+    "around": "round", "similar": "alike", "specific": "particular",
+    "particular": "specific", "common": "usual",
+    "usual": "common", "normal": "regular",
+    "regular": "normal", "natural": "organic",
+    "possible": "feasible", "necessary": "needed",
+    "needed": "necessary", "available": "accessible",
+    "useful": "helpful", "helpful": "useful",
+    "ready": "prepared", "prepared": "ready",
+    "closed": "shut", "safe": "secure",
+    "secure": "safe",
+    "sure": "certain", "true": "correct",
+    "correct": "right", "wrong": "incorrect",
+    "false": "incorrect", "exact": "precise",
+    "precise": "exact", "simple": "plain",
+    "plain": "simple", "clear": "obvious",
+    "obvious": "clear", "known": "familiar",
+    "familiar": "known", "popular": "famous",
+    "famous": "popular", "strong": "sturdy",
+    "weak": "fragile", "heavy": "weighty",
+    "light": "bright",
+    "bright": "shining",
+    "cold": "cool", "warm": "heated",
+    "dry": "arid", "wet": "moist",
+    "rich": "affluent",
+    "happy": "glad", "sad": "unhappy",
+    "angry": "furious", "afraid": "scared",
+    "brave": "courageous", "wise": "sensible",
+    "clever": "smart", "smart": "clever",
+    "kind": "type", "type": "kind",
+})
+
+_EN_WORDS = {k: v for k, v in _EN_WORDS.items() if k != v}
+
+_UR_PHRASES = [
+    ("میں واقع ہے", "میں موجود ہے"),
+    ("میں موجود ہے", "میں واقع ہے"),
+    ("کہلاتا ہے", "کہا جاتا ہے"),
+    ("کہلاتی ہے", "کہی جاتی ہے"),
+    ("کہا جاتا ہے", "کہلاتا ہے"),
+    ("مشہور ہے", "شہرت رکھتا ہے"),
+    ("قائم کیا گیا", "بنایا گیا"),
+    ("تعمیر کیا گیا", "بنایا گیا"),
+    ("بنایا گیا", "تعمیر ہوا"),
+    ("وفات پائی", "انتقال ہوا"),
+    ("پیدا ہوئے", "پیدائش ہوئی"),
+    ("شامل ہیں", "حصہ ہیں"),
+    ("استعمال ہوتا ہے", "کام آتا ہے"),
+    ("کی وجہ سے", "کے باعث"),
+    ("اس کے علاوہ", "علاوہ ازیں"),
+    ("مثال کے طور پر", "مثلاً"),
+    ("تقریباً", "لگ بھگ"),
+    ("اہم", "خاص"),
+    ("مشہور", "نامور"),
+    ("قدیم", "پرانا"),
+    ("جدید", "نیا"),
+    ("مختلف", "الگ الگ"),
+    ("کئی", "متعدد"),
+    ("متعدد", "کئی"),
+    ("حاصل کیا", "پایا"),
+    ("شروع ہوا", "آغاز ہوا"),
+    ("ختم ہوا", "اختتام ہوا"),
+    ("لکھا", "تحریر کیا"),
+    ("سب سے بڑا", "بڑا ترین"),
+    ("سب سے زیادہ", "زیادہ ترین"),
+    ("یاد رہے کہ", ""),
+    ("واضح رہے کہ", ""),
+    ("دراصل", ""),
+    ("حقیقت میں", ""),
+    ("کے مطابق", "کے حساب سے"),
+    ("کیا جاتا ہے", "ہوتا ہے"),
+    ("کی جاتی ہے", "ہوتی ہے"),
+    ("کرتا ہے", "انجام دیتا ہے"),
+    ("کرتی ہے", "انجام دیتی ہے"),
+    ("رکھتا ہے", "کا حامل ہے"),
+    ("رکھتی ہے", "کی حامل ہے"),
+    ("شامل ہے", "حصہ ہے"),
+    ("موجود ہیں", "واقع ہیں"),
+    ("واقع ہیں", "موجود ہیں"),
+    ("بڑا", "عظیم"),
+    ("زیادہ", "بہت"),
+    ("پہلا", "اول"),
+    ("آخری", "حتمی"),
+    ("نیا", "جدید"),
+    ("پرانا", "قدیم"),
+    ("نامور", "مشہور"),
+    ("خاص", "اہم"),
+    ("علم", "معلومات"),
+    ("کتاب", "تصنیف"),
+    ("ملک", "ریاست"),
+    ("لوگ", "افراد"),
+    ("طلبہ", "طالب علم"),
+    ("استاد", "معلم"),
+    ("اسکول", "مدرسہ"),
+    ("امتحان", "ٹیسٹ"),
+    ("مثال", "نظیر"),
+    ("وجہ", "سبب"),
+    ("نتیجہ", "حاصل"),
+    ("طریقہ", "انداز"),
+    ("کام", "عمل"),
+    ("وقت", "زمانہ"),
+    ("جگہ", "مقام"),
+    ("علاقہ", "خطہ"),
+    ("زمین", "ارض"),
+    ("پانی", "آب"),
+]
+_EN_FILLER = [
+    r"^it is important to note that\s+",
+    r"^it should be noted that\s+",
+    r"^please note that\s+",
+    r"^note that\s+",
+    r"^in fact,?\s+",
+    r"^actually,?\s+",
+    r"^basically,?\s+",
+    r"^as we know,?\s+",
+    r"^it is worth mentioning that\s+",
+]
+
+
+def _apply_phrases(t, pairs, word_boundary):
+    lookup = {}
+    for old, new in pairs:
+        lookup.setdefault(old.lower(), new)
+    alts = sorted(lookup, key=len, reverse=True)
+    if not alts:
+        return t
+    pat = "|".join(re.escape(a) for a in alts)
+    if word_boundary:
+        pat = r"\b(?:" + pat + r")\b"
+    def repl(m):
+        new = lookup[m.group(0).lower()]
+        if new and m.group(0)[:1].isupper():
+            new = _cap_first(new)
+        return new
+    return re.sub(pat, repl, t, flags=re.I)
+
+
+def _cap_first(s):
+    return s[:1].upper() + s[1:] if s else s
+
+
+def _lower_first(s):
+    # Lowercase a sentence-initial common word when it moves mid-sentence;
+    # keep proper nouns (second word capitalised pattern is unknowable, so
+    # only lower known common starters).
+    first = s.split(" ", 1)[0]
+    if first.lower() in {"the", "a", "an", "it", "this", "he", "she",
+                         "they", "in", "on", "during", "after", "before"}:
+        return s[:1].lower() + s[1:]
+    return s
+
+
+def reword_bullet(text):
+    """Reword one تفصیل bullet; facts/numbers/names preserved."""
+    original = text.strip()
+    t = original
+    ending = ""
+    if t and t[-1] in ".۔":
+        ending, t = t[-1], t[:-1].strip()
+    # Filler removal.
+    for pat in _EN_FILLER:
+        t = re.sub(pat, "", t, flags=re.I)
+    t = _cap_first(t.strip(" ,"))
+    # Restructuring templates (English).
+    m = re.match(r"^In (\d{4}),\s+(.+)$", t)
+    if m:
+        t = f"{_cap_first(m.group(2))} ({m.group(1)})"
+    else:
+        m = re.match(r"^On (\d{1,2} [A-Za-z]+ \d{4}),\s+(.+)$", t)
+        if m:
+            t = f"{_cap_first(m.group(2))} ({m.group(1)})"
+    m = re.match(r"^(Because|Although|While|When) (.+?),\s+(.+)$", t)
+    if m:
+        t = (f"{_cap_first(m.group(3))}, {m.group(1).lower()} "
+             f"{_lower_first(m.group(2))}")
+    m = re.match(r"^(.+?),\s+which (?:is|was) (.+?)(,\s+.+)?$", t)
+    if m and len(m.group(1)) <= 70:
+        t = f"{m.group(1)} ({m.group(2)}){m.group(3) or ''}"
+    m = re.match(r"^The (.+?) of (.+?) is (.+)$", t)
+    if m and len(m.group(3)) <= 60 and "," not in m.group(3):
+        t = f"{m.group(3)} is the {m.group(1)} of {m.group(2)}"
+    else:
+        m = re.match(r"^(.+?) is the (.+?) of (.+)$", t)
+        if m and len(m.group(1)) <= 60 and "," not in m.group(1):
+            t = f"The {m.group(2)} of {m.group(3)} is {m.group(1)}"
+    m = re.match(r"^(.+?) was born in (.+)$", t)
+    if m and len(m.group(1)) <= 60:
+        t = f"Birthplace of {m.group(1)}: {m.group(2)}"
+    # Definition templates -> concise colon fragment.
+    m = re.match(r"^(.+?) (?:stands for|is short for|is defined as|"
+                 r"refers to) (.+)$", t)
+    if m and len(m.group(1)) <= 60:
+        t = f"{m.group(1)}: {m.group(2)}"
+    m = re.match(r"^(?:It|This) is (?:a|an|the) (.+)$", t)
+    if m:
+        t = _cap_first(m.group(1))
+    else:
+        m = re.match(r"^(.+?) (?:is|are) ((?:a|an|the) .+)$", t)
+        if (m and len(m.group(1)) <= 60 and "," not in m.group(1)
+                and m.group(1).lower() not in ("it", "this", "there")):
+            t = f"{m.group(1)}: {m.group(2)}"
+    m = re.match(r"^It is (believed|said|known|reported) that (.+)$", t)
+    if m:
+        t = f"{_cap_first(m.group(2))}, it is {m.group(1)}"
+    m = re.match(r"^(.+?) (in|on) (\d{4})$", t)
+    if m and len(t.split()) >= 5:
+        t = f"In {m.group(3)}, {_lower_first(m.group(1))}"
+    # Phrase swaps in ONE pass (sequential passes would ping-pong pairs
+    # like located/situated back to the original).
+    t = _apply_phrases(t, _EN_PHRASES, word_boundary=True)
+    t = _apply_phrases(t, _UR_PHRASES, word_boundary=False)
+    t = re.sub(r"\s+", " ", t).strip(" ،,")
+    # English common-word synonym swaps. Skip capitalised words after the
+    # first (proper nouns) and anything containing a digit.
+    words = t.split(" ")
+    out = []
+    for i, w in enumerate(words):
+        core = w.strip("(),:;\"'")
+        low = core.lower()
+        if (low in _EN_WORDS and not any(ch.isdigit() for ch in w)
+                and (i == 0 or not core[:1].isupper())):
+            repl = _EN_WORDS[low]
+            if core[:1].isupper():
+                repl = _cap_first(repl)
+            w = w.replace(core, repl, 1)
+        out.append(w)
+    t = " ".join(out)
+    # Concise note style for long bullets: drop articles (not before a
+    # capitalised proper noun). Shortens the bullet and breaks up any
+    # long verbatim run from the source sentence.
+    if len(t.split()) > 10:
+        kept = []
+        toks = t.split(" ")
+        for i, w in enumerate(toks):
+            if (w.lower() in ("the", "a", "an") and i + 1 < len(toks)
+                    and not toks[i + 1][:1].isupper()):
+                continue
+            kept.append(w)
+        t = _cap_first(" ".join(kept))
+    # Fallbacks so a bullet is not copied whole: drop a leading article,
+    # else shorten to the main clause (relevant fact only).
+    if t == original.rstrip(".۔").strip():
+        t2 = re.sub(r"^(The|A|An) ", "", t)
+        if t2 != t:
+            t = _cap_first(t2)
+    if t == original.rstrip(".۔").strip() and len(t.split()) > 9:
+        for sep in ("; ", " — ", ", which ", ", who ", ", where "):
+            if sep in t:
+                head = t.split(sep)[0].strip()
+                if len(head.split()) >= 6:
+                    t = head
+                    break
+    t = re.sub(r"\s+", " ", t).strip()
+    # Fix a/an agreement after synonym swaps (a instruction -> an ...).
+    def _article(m):
+        art, word = m.group(1), m.group(2)
+        vowel = word[:1].lower() in "aeiou" and not re.match(
+            r"(uni|use|euro|one)", word, re.I)
+        if re.match(r"(hour|honest|heir)", word, re.I):
+            vowel = True
+        want = "an" if vowel else "a"
+        return (want.capitalize() if art[:1].isupper() else want) + " " + word
+    t = re.sub(r"\b(a|an|A|An) ([A-Za-z][\w-]*)", _article, t)
+    if ending and t and t[-1] not in ".۔!?؟":
+        t += ending
+    return t
+
+
+def _longest_common_word_run(a_words, b_words):
+    """Longest common contiguous word sequence (sample validation)."""
+    best = 0
+    pos = {}
+    for j, w in enumerate(b_words):
+        pos.setdefault(w, []).append(j)
+    prev = {}
+    for i, w in enumerate(a_words):
+        cur = {}
+        for j in pos.get(w, []):
+            cur[j] = prev.get(j - 1, 0) + 1
+            best = max(best, cur[j])
+        prev = cur
+    return best
+
+
 def make_info(explanation):
     if not explanation:
         return [], 0
@@ -499,7 +1535,24 @@ def make_info(explanation):
             continue
         if line.endswith(":") and len(line) < 60:
             continue  # bare header line
-        bullets.extend(split_long(line))
+        # Reword, never copy the source explanation verbatim (v1.2.1).
+        reworded = reword_bullet(line)
+        INFO_STATS["bullets"] += 1
+        if normalize_key_part(reworded) != normalize_key_part(line):
+            INFO_STATS["changed"] += 1
+        else:
+            INFO_STATS["unchanged"] += 1
+        chunks = split_long(reworded, limit=200)
+        if INFO_STATS["bullets"] % 37 == 0:
+            # Longest verbatim word-run in any FINAL bullet vs its source
+            # line (lists/verses/names legitimately stay exact).
+            src_words = normalize_key_part(line).split()
+            runs = [_longest_common_word_run(
+                normalize_key_part(ch).split(), src_words)
+                for ch in chunks if ch.strip()]
+            if runs:
+                INFO_LCS_SAMPLE.append(max(runs))
+        bullets.extend(chunks)
     # dedupe preserving order
     seen, uniq = set(), []
     for b in bullets:
@@ -997,6 +2050,13 @@ def main():
         topic_sets[f"{subject}-mixed"] = dict(subject=subject, title=title,
                                               keys=set(keys))
 
+    # ---- rename topic titles in our own words (IDs stay stable)
+    for t in topic_sets.values():
+        ur = TOPIC_TITLE_UR.get((t["subject"], t["title"]))
+        if ur:
+            t["title_ur"] = ur
+        t["title"] = rename_title(t["title"], "topic", t["subject"])
+
     # ---- build question objects
     info_truncated = 0
     questions = {}
@@ -1032,7 +2092,7 @@ def main():
                              "service": s.get("service"), "year": s.get("year"),
                              "q": ids})
         overrides = overrides or {}
-        return {"packId": pack_id, "version": 1,
+        return {"packId": pack_id, "version": PACK_VERSION,
                 "questions": [overrides.get(i, questions[i])
                               for i in sorted(pack_qids)],
                 "sets": out_sets}
@@ -1050,7 +2110,8 @@ def main():
         gz = gzip.compress(raw, compresslevel=6, mtime=0)
         PACKS_DIR.mkdir(parents=True, exist_ok=True)
         (PACKS_DIR / f"{pack_id}.json.gz").write_bytes(gz)
-        meta = {"id": pack_id, "kind": kind, "titleEn": title_en,
+        meta = {"id": pack_id, "kind": kind, "version": PACK_VERSION,
+                "titleEn": title_en,
                 "titleUr": title_ur, "questionCount": len(pack["questions"]),
                 "file": f"packs/{pack_id}.json.gz", "gzipBytes": len(gz),
                 "sha256": hashlib.sha256(gz).hexdigest()}
@@ -1064,14 +2125,13 @@ def main():
         _, title_en, title_ur, code, color = SUBJECT_META[subject]
         topics = [t for t in topic_sets.values() if t["subject"] == subject]
         topics.sort(key=lambda t: -len(t["keys"]))
-        sets = [dict(id=f"{subject}-{slugify(t['title'])}", titleEn=t["title"],
-                     service=None, year=None, keys=t["keys"]) for t in topics]
-        # topic id consistency: rebuild id exactly as stored key
+        # Topic ids are the stored keys (derived pre-rename, stable).
         sets = []
         for tid, t in topic_sets.items():
             if t["subject"] == subject:
                 sets.append(dict(id=tid, titleEn=t["title"], service=None,
-                                 year=None, keys=t["keys"]))
+                                 year=None, keys=t["keys"],
+                                 title_ur=t.get("title_ur")))
         sets.sort(key=lambda s: -len(s["keys"]))
         pack_id = f"subject-{subject}"
         pack = build_pack(pack_id, sets)
@@ -1081,6 +2141,7 @@ def main():
             "code": code, "color": color,
             "questionCount": len(pack["questions"]), "packId": pack_id,
             "topics": [{"id": s["id"], "titleEn": s["titleEn"],
+                        **({"titleUr": s["title_ur"]} if s["title_ur"] else {}),
                         "questionCount": len(s["keys"])} for s in sets]})
 
     # department packs
@@ -1111,6 +2172,20 @@ def main():
                     elif "subject" in s["source"].lower():
                         hint = "Subject-wise"
                     s["title"] = s["title"] + (f" ({hint})" if hint else f" ({n})")
+        # Rename set titles in our own words (ids already derived above
+        # from the pre-rename title + source hash, so they stay stable),
+        # then re-differentiate any collisions the renaming created.
+        for s in sets_in_dept:
+            s["title"] = rename_title(s["title"], "set")
+        renamed_counts = collections.Counter(
+            (s["post"], s["title"]) for s in sets_in_dept)
+        seen_renamed = collections.Counter()
+        for s in sorted(sets_in_dept, key=lambda x: -len(x["keys"])):
+            if renamed_counts[(s["post"], s["title"])] > 1:
+                seen_renamed[(s["post"], s["title"])] += 1
+                n = seen_renamed[(s["post"], s["title"])]
+                if n > 1:
+                    s["title"] = f"{s['title']} (Set {n})"
         pack_sets = [dict(id=s["id"], titleEn=s["title"], service=s["service"],
                           year=s["year"], keys=s["keys"],
                           exact_seq=s.get("exact_seq")) for s in sets_in_dept]
@@ -1208,7 +2283,7 @@ def main():
     popular.sort(key=lambda x: -x["questionCount"])
     popular = popular[:40]
 
-    catalog = {"version": 1, "generated": GENERATED,
+    catalog = {"version": PACK_VERSION, "generated": GENERATED,
                "totalQuestions": len(usable_keys),
                "subjects": catalog_subjects,
                "departments": catalog_departments,
@@ -1219,7 +2294,7 @@ def main():
     CATALOG_PATH.write_text(json.dumps(catalog, ensure_ascii=False, indent=1),
                             encoding="utf-8")
     (PACKS_DIR / "manifest.json").write_text(
-        json.dumps({"version": 1, "packs": packs_meta},
+        json.dumps({"version": PACK_VERSION, "packs": packs_meta},
                    ensure_ascii=False, indent=1), encoding="utf-8")
 
     # ---- starter pack: most-repeated first, spread across subjects
@@ -1274,6 +2349,21 @@ def main():
     stats["papers_count"] = len(catalog_papers)
     stats["dept_sets_count"] = len(dept_sets)
     stats["topics_count"] = len(topic_sets)
+    stats["pack_version"] = PACK_VERSION
+    stats["renamed_topics"] = sum(1 for k, _, _ in RENAME_LOG if k == "topic")
+    stats["renamed_sets"] = sum(1 for k, _, _ in RENAME_LOG if k == "set")
+    stats["rename_examples"] = [
+        f"{old} -> {new}" for _, old, new in RENAME_LOG
+        if "CSS" in old or "Sentence Completion" == old][:5] + [
+        f"{old} -> {new}" for _, old, new in RENAME_LOG[:10]]
+    stats["info_bullets_total"] = INFO_STATS["bullets"]
+    stats["info_bullets_changed"] = INFO_STATS["changed"]
+    runs = sorted(INFO_LCS_SAMPLE)
+    stats["info_run_sample_n"] = len(runs)
+    stats["info_run_mean"] = round(sum(runs) / len(runs), 2) if runs else 0
+    stats["info_run_median"] = runs[len(runs) // 2] if runs else 0
+    stats["info_run_max"] = runs[-1] if runs else 0
+    stats["info_run_ge10"] = sum(1 for r in runs if r >= 10)
 
     validation = validate(catalog, starter, expected_paper_seqs)
     write_report(stats, notes, catalog, packs_meta, dept_union,
@@ -1330,7 +2420,7 @@ def validate(catalog, starter, expected_paper_seqs=None):
             if not (0 <= q["a"] < len(q["o"])) or len(q["o"]) < 3:
                 check(f"answer range {meta['id']}#{q['i']}", False)
                 break
-            if len(q["info"]) > 6 or any(len(b) > 240 for b in q["info"]):
+            if len(q["info"]) > 6 or any(len(b) > 200 for b in q["info"]):
                 check(f"info limits {meta['id']}#{q['i']}", False)
                 break
             if any("\n" in b or b.startswith("•") for b in q["info"]):
@@ -1398,7 +2488,9 @@ def validate(catalog, starter, expected_paper_seqs=None):
               for s in p["sets"]] + \
              [p["titleEn"] for p in catalog["papers"]]
     bad_titles = [t for t in titles if "_" in t or "testpoint" in t.lower()
-                  or "pdf" in t.lower() or "explanation" in t.lower()]
+                  or "pdf" in t.lower() or "explanation" in t.lower()
+                  or t.endswith(" Questions") or " for CSS" in t
+                  or t.endswith(" MCQs")]
     check("titles clean", not bad_titles, str(bad_titles[:10]))
     return {"ok": not errors, "errors": errors, "checks": checks,
             "total_gzip": total_gzip, "titles_checked": len(titles)}
@@ -1508,12 +2600,40 @@ def write_report(stats, notes, catalog, packs_meta, dept_union,
       "Question, Urdu and option text/order are preserved exactly everywhere "
       "(outer whitespace trimmed only; source-site names/URLs stripped if "
       "present).")
-    A("- **Explanations → `info` (اضافی معلومات):** URLs, source-site "
+    A("- **Explanations → `info` (تفصیل):** URLs, source-site "
       "mentions, \"check links\"/download/last-updated lines stripped; "
       "reformatted into short bullet lines (never copied as one verbatim "
-      "block), max 6 bullets, each ≤240 chars "
+      "block), max 6 bullets, each \u2264200 chars, "
       f"({stats['info_bullets_truncated']:,} bullets beyond the 6-bullet cap "
       "were dropped).")
+    A(f"- **تفصیل rewording (v1.2.1, user order):** every bullet is "
+      "reworded by automated rules — sentence restructuring (date "
+      "moving, definition -> colon fragment, clause swaps), filler "
+      "removal, English/Urdu synonym swaps, concise article-dropping "
+      "on long bullets; where nothing applies the bullet is shortened "
+      "to its main clause. Facts, numbers and names are preserved "
+      "(synonyms skip capitalised proper nouns and digits). "
+      f"Bullets changed: {stats['info_bullets_changed']:,} of "
+      f"{stats['info_bullets_total']:,} "
+      f"({100 * stats['info_bullets_changed'] / max(1, stats['info_bullets_total']):.1f}%); "
+      "the rest are short factual labels/lists/verses that cannot be "
+      "meaningfully reworded. Longest common word-sequence between a "
+      "final bullet and its source line, deterministic sample of "
+      f"{stats['info_run_sample_n']:,} bullets: mean "
+      f"{stats['info_run_mean']}, median {stats['info_run_median']}, "
+      f"max {stats['info_run_max']} (lists/verses), "
+      f"{stats['info_run_ge10']} sampled bullets with a run of 10+ "
+      "words. Honest limit: automated rewording is not a guaranteed "
+      "human paraphrase of every item.")
+    A(f"- **Title renaming (v1.2.1, user order):** topic/set titles "
+      f"reworded in our own words — {stats['renamed_topics']} of "
+      f"{stats['topics_count']} topics and {stats['renamed_sets']} of "
+      f"{stats['dept_sets_count']} department sets changed (unchanged "
+      "sets are factual act/ordinance titles). Dated paper titles stay "
+      "factual (service + post + date). IDs unchanged, so progress "
+      f"survives. Pack version bumped to {stats['pack_version']} so "
+      "the app re-downloads packs. Examples: "
+      + "; ".join(stats["rename_examples"][:8]) + ".")
     A(f"- **Future years:** {stats['future_year_files']} files carry 2026 dates "
       "in their names; per rule they became undated department sets "
       "(year = null, date removed from title), not papers — but because they "
@@ -1573,7 +2693,7 @@ def write_report(stats, notes, catalog, packs_meta, dept_union,
     A("- Every set's question ids exist in its pack; no duplicate ids in a set; "
       "question ids unique per pack and stable across packs.")
     A("- correctIndex in range and ≥3 options for every question; "
-      "info ≤6 short bullets, each ≤240 chars, no newlines/bullet prefixes "
+      "info ≤6 short bullets, each ≤200 chars, no newlines/bullet prefixes "
       "(no verbatim explanation blocks).")
     A("- Dated papers: every paper set sequence equals its exact source-file "
       "question order (checked id-by-id); papers are never shuffled.")

@@ -102,6 +102,19 @@ class _HomeTabState extends State<HomeTab> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       children: [
+        Center(
+          child: Text(
+            c.s.brandLine,
+            key: const Key('home-brand'),
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: PrepColors.muted,
+              letterSpacing: 0.4,
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
         PrepHeader(controller: c, title: c.s.appTitle),
         const SizedBox(height: 10),
         DisclaimerStrip(controller: c),

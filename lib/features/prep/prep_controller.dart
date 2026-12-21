@@ -314,13 +314,13 @@ class PrepController extends ChangeNotifier {
     void Function(double progress)? onProgress,
   }) async {
     if (data.loadedPackIds.contains(packId)) return true;
-    if (await packManager.loadCached(data, packId)) {
+    final pack = data.packById[packId];
+    if (pack == null) return false;
+    if (await packManager.loadCached(data, packId, version: pack.version)) {
       downloadedPackIds.add(packId);
       notifyListeners();
       return true;
     }
-    final pack = data.packById[packId];
-    if (pack == null) return false;
     try {
       await packManager.download(data, pack, onProgress: onProgress);
     } catch (_) {
@@ -341,9 +341,23 @@ class PrepController extends ChangeNotifier {
   }
 
   /// Loads every previously downloaded pack from cache (startup).
+  /// A pack cached at an older version than the catalog's is stale
+  /// (e.g. pre-rename v1): it is not loaded, and is marked not
+  /// downloaded so the UI offers a fresh download of the new version.
   Future<void> restoreDownloadedPacks() async {
+    var changed = false;
     for (final packId in downloadedPackIds.toList()) {
-      await packManager.loadCached(data, packId);
+      final pack = data.packById[packId];
+      final ok =
+          pack != null &&
+          await packManager.loadCached(data, packId, version: pack.version);
+      if (!ok) {
+        downloadedPackIds.remove(packId);
+        changed = true;
+      }
+    }
+    if (changed) {
+      await store.saveStringSet(downloadedPacksKey, downloadedPackIds);
     }
     notifyListeners();
   }

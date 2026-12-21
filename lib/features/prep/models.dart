@@ -9,8 +9,8 @@ extension AppLanguageX on AppLanguage {
       value == 'english' ? AppLanguage.english : AppLanguage.urdu;
 }
 
-/// Test methods from the user's designs, plus Swipe Cards kept from v1.
-enum TestStyle { omr, instant, fullPaper, swipeCards }
+/// The 3 test methods from the user's designs.
+enum TestStyle { omr, instant, fullPaper }
 
 enum ContentSourceType {
   topic,
@@ -56,7 +56,7 @@ class PrepQuestion {
   final List<String> options;
   final int correctIndex;
 
-  /// اضافی معلومات bullets (renamed/reformatted at conversion).
+  /// تفصیل bullets (reworded/reformatted at conversion, not verbatim).
   final List<String> info;
 
   String get correctAnswer =>
@@ -185,6 +185,7 @@ class PackInfo {
     required this.file,
     required this.gzipBytes,
     required this.sha256,
+    this.version = 1,
   });
 
   factory PackInfo.fromJson(Map<String, dynamic> json) => PackInfo(
@@ -196,6 +197,7 @@ class PackInfo {
     file: json['file'] as String? ?? '',
     gzipBytes: json['gzipBytes'] as int? ?? 0,
     sha256: json['sha256'] as String? ?? '',
+    version: json['version'] as int? ?? 1,
   );
 
   final String id;
@@ -206,6 +208,7 @@ class PackInfo {
   final String file;
   final int gzipBytes;
   final String sha256;
+  final int version;
 
   String get sizeLabel {
     if (gzipBytes >= 1024 * 1024) {

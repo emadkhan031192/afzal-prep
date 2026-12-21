@@ -68,8 +68,8 @@ class SavedTab extends StatelessWidget {
                                 height: 1.55,
                               ),
                             ),
-                            Text(
-                              '${c.s.answer}: ${q.correctAnswer}',
+                            BidiText(
+                              labelledAnswer(c.s.answer, q.correctAnswer),
                               style: const TextStyle(
                                 fontSize: 12.5,
                                 color: PrepColors.green,
@@ -335,6 +335,19 @@ class AccountTab extends StatelessWidget {
                               ),
                       ),
                   ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Center(
+              child: Text(
+                c.s.brandLine,
+                key: const Key('account-brand'),
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: PrepColors.muted,
+                  letterSpacing: 0.4,
                 ),
               ),
             ),

@@ -49,9 +49,8 @@ class S {
       t('جوابات سمیت پڑھیں، دہرائیں', 'Read with answers, revise');
   String get testSub =>
       t('OMR، فوری مشق یا کاغذی شیٹ', 'OMR, instant or paper sheet');
-  String get additionalInfo => t('اضافی معلومات', 'Additional Info');
-  String get tapToExpand =>
-      t('جواب پر ٹیپ کریں — تمام آپشنز', 'Tap the answer — all options');
+  String get detail => t('تفصیل', 'Detail');
+  String get brandLine => 'An app by Afzal E Services';
   String get download => t('ڈاؤن لوڈ کریں', 'Download');
   String get downloaded => t('ڈاؤن لوڈ شدہ', 'Downloaded');
   String get downloading => t('ڈاؤن لوڈ ہو رہا ہے…', 'Downloading…');
@@ -91,8 +90,6 @@ class S {
   String nextTopic(String name, int count) =>
       t('اگلا: $name · $count سوال', 'Next: $name · $count questions');
   String get topicQuiz => t('اس موضوع کا کوئز', 'Quiz on this topic');
-  String learnedOf(int done, int total) =>
-      t('سیکھے $done / $total', 'Learned $done / $total');
   String get remember => t('یاد رکھیں', 'Remember');
   String get facts => t('حقائق', 'Facts');
   String get questions => t('سوالات', 'Questions');
@@ -101,12 +98,12 @@ class S {
   String get mockTestBtn => t('مشق ٹیسٹ', 'Mock test');
   String get shareText => t('ٹیکسٹ شیئر کریں', 'Share as text');
   String get copied => t('کاپی ہو گیا', 'Copied');
-  String get coverSheetLink =>
-      t('سب جوابات چھپا کر دیکھیں', 'Hide all answers (cover sheet)');
-  String get readAllLink => t('جوابات سمیت پڑھیں', 'Read with answers');
+  String get studyHint => t(
+    'کارڈ پر ٹیپ کریں — صحیح جواب سبز ہو جائے گا، دوبارہ ٹیپ پر تفصیل',
+    'Tap a card — the correct answer turns green; tap again for Detail',
+  );
   String get hideAll => t('سب چھپائیں', 'Hide all');
   String get showAll => t('سب دکھائیں', 'Show all');
-  String get tapToReveal => t('ٹیپ کر کے جواب کھولیں', 'Tap to reveal answer');
   String seenOf(int seen, int total) =>
       t('دیکھ لیے $seen / $total', 'Seen $seen / $total');
   String get answer => t('جواب', 'Answer');
@@ -224,11 +221,6 @@ class S {
   );
   String paperMeta(int min) =>
       t('$min منٹ · سب ایک ساتھ', '$min min · all together');
-  String get swipeName => t('سوائپ کارڈز', 'Swipe Cards');
-  String get swipeDesc => t(
-    'تیز دہرائی: کارڈ سوائپ کر کے جواب دیں۔',
-    'Fast revision: swipe cards to answer.',
-  );
   String get customTest => t('اپنا ٹیسٹ بنائیں', 'Create Custom Test');
   String get customTestSub => t(
     'مضمون / موضوع اور سوالات کی تعداد چنیں',
@@ -261,10 +253,6 @@ class S {
   String get wrong => t('غلط', 'Wrong');
   String get skipped => t('چھوڑے', 'Skipped');
   String get timeUsed => t('وقت', 'Time');
-  String get swipeHint => t(
-    'جواب چنیں، پھر کارڈ سوائپ کریں یا اگلا دبائیں',
-    'Pick an answer, then swipe the card or tap Next',
-  );
 
   String get resultTitle => t('ٹیسٹ کا نتیجہ', 'Test Result');
   String correctPercent(int p) => t('$p% درست', '$p% correct');

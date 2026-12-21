@@ -11,6 +11,26 @@ const optionLettersEn = ['A', 'B', 'C', 'D', 'E'];
 String optionLetter(PrepController c, int i) =>
     c.s.ur ? optionLettersUr[i] : optionLettersEn[i];
 
+/// Direction from the first strong character (Urdu/Arabic block -> RTL,
+/// Latin letter -> LTR), so a mixed line follows the script it starts
+/// with — e.g. an English تفصیل bullet containing an Urdu word stays
+/// LTR with its bullet on the left, and vice versa.
+TextDirection textDirectionFor(String text) {
+  for (final rune in text.runes) {
+    if (rune >= 0x0600 && rune <= 0x06FF) return TextDirection.rtl;
+    if ((rune >= 0x41 && rune <= 0x5A) || (rune >= 0x61 && rune <= 0x7A)) {
+      return TextDirection.ltr;
+    }
+  }
+  return TextDirection.ltr;
+}
+
+/// Labelled answer with the answer bidi-isolated (FSI/PDI), so trailing
+/// punctuation of an English answer stays at its own end inside an Urdu
+/// label — "By whom are you laughed at?" must not render "?By whom...".
+String labelledAnswer(String label, String answer) =>
+    '$label: \u2068$answer\u2069';
+
 /// Text with direction chosen from its own script, so Urdu questions/options
 /// render RTL and English LTR even inside the opposite UI language.
 /// Mixed Urdu/English/numbers rely on the Unicode bidi algorithm with the
@@ -30,9 +50,8 @@ class BidiText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final urdu = containsUrdu(text);
     return Directionality(
-      textDirection: urdu ? TextDirection.rtl : TextDirection.ltr,
+      textDirection: textDirectionFor(text),
       child: Text(
         text,
         style: style,
@@ -319,10 +338,11 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-/// اضافی معلومات — deliberately distinct visual treatment (navy-tinted
-/// card, icon header, accent border) so it never looks like a copied
-/// source explanation block. Content is reformatted short bullets with
-/// source links/mentions stripped at conversion.
+/// تفصیل — deliberately distinct visual treatment (navy-tinted card,
+/// icon header, accent border). Content is reworded short bullets with
+/// source links/mentions stripped at conversion (never verbatim).
+/// Each bullet line gets its own direction from its first strong
+/// character, with the bullet dot on the correct side for that line.
 class InfoBullets extends StatelessWidget {
   const InfoBullets({super.key, required this.controller, required this.info});
   final PrepController controller;
@@ -358,7 +378,7 @@ class InfoBullets extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                controller.s.additionalInfo,
+                controller.s.detail,
                 style: const TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w900,
@@ -371,9 +391,21 @@ class InfoBullets extends StatelessWidget {
           for (final bullet in info)
             Padding(
               padding: const EdgeInsets.only(bottom: 3),
-              child: BidiText(
-                '• $bullet',
-                style: const TextStyle(fontSize: 12.5, height: 1.55),
+              child: Row(
+                textDirection: textDirectionFor(bullet),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    '• ',
+                    style: TextStyle(fontSize: 12.5, height: 1.55),
+                  ),
+                  Expanded(
+                    child: BidiText(
+                      bullet,
+                      style: const TextStyle(fontSize: 12.5, height: 1.55),
+                    ),
+                  ),
+                ],
               ),
             ),
         ],
@@ -382,297 +414,216 @@ class InfoBullets extends StatelessWidget {
   }
 }
 
-/// Study read-all card: question + answer; tap answer expands all
-/// options + اضافی معلومات (user design 2026-12-21).
-class ReadAllQuestionCard extends StatefulWidget {
-  const ReadAllQuestionCard({
+/// Study paper-sheet card (user order 2026-12-21): question + all options
+/// on a scrolling sheet like کاغذی شیٹ, options in 2 columns where they
+/// fit. Tap the card -> correct answer reveals green; tap again (or the
+/// تفصیل button on the revealed card) -> تفصیل expands/collapses.
+/// Question/option order is exactly as given (dated papers preserved).
+class StudyQuestionCard extends StatelessWidget {
+  const StudyQuestionCard({
     super.key,
     required this.controller,
     required this.question,
     required this.index,
     required this.total,
+    required this.revealed,
+    required this.detailShown,
+    required this.onTap,
+    required this.onDetailTap,
   });
   final PrepController controller;
   final PrepQuestion question;
   final int index;
   final int total;
-
-  @override
-  State<ReadAllQuestionCard> createState() => _ReadAllQuestionCardState();
-}
-
-class _ReadAllQuestionCardState extends State<ReadAllQuestionCard> {
-  bool expanded = false;
+  final bool revealed;
+  final bool detailShown;
+  final VoidCallback onTap;
+  final VoidCallback onDetailTap;
 
   @override
   Widget build(BuildContext context) {
-    final c = widget.controller;
-    final question = widget.question;
-    final saved = c.isSaved(question.id);
+    final c = controller;
+    final q = question;
+    final saved = c.isSaved(q.id);
+    // 2 columns where options are short enough to fit side by side,
+    // like the paper test sheet; long options get a full row each.
+    final twoColumn = q.options.every((o) => o.length <= 42);
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Text(
-                  '${widget.index + 1} / ${widget.total}',
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    color: PrepColors.muted,
-                    fontWeight: FontWeight.w700,
+      child: InkWell(
+        key: Key('study-card-${q.id}'),
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    '${index + 1} / $total',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: PrepColors.muted,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                const Spacer(),
-                InkWell(
-                  onTap: () => c.toggleSaved(question.id),
-                  child: Icon(
-                    saved ? Icons.star : Icons.star_border,
-                    size: 20,
-                    color: PrepColors.gold,
+                  const Spacer(),
+                  InkWell(
+                    onTap: () => c.toggleSaved(q.id),
+                    child: Icon(
+                      saved ? Icons.star : Icons.star_border,
+                      size: 20,
+                      color: PrepColors.gold,
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            BidiText(
-              question.text,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                height: 1.5,
+                ],
               ),
-            ),
-            if (question.urduText != null &&
-                question.urduText!.isNotEmpty &&
-                question.urduText != question.text)
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: BidiText(
-                  question.urduText!,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: PrepColors.muted,
-                    height: 1.6,
-                  ),
+              const SizedBox(height: 4),
+              BidiText(
+                q.text,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  height: 1.5,
                 ),
               ),
-            const SizedBox(height: 8),
-            InkWell(
-              key: Key('answer-expand-${question.id}'),
-              borderRadius: BorderRadius.circular(10),
-              onTap: () => setState(() => expanded = !expanded),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 9,
+              if (q.urduText != null &&
+                  q.urduText!.isNotEmpty &&
+                  q.urduText != q.text)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: BidiText(
+                    q.urduText!,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: PrepColors.muted,
+                      height: 1.6,
+                    ),
+                  ),
                 ),
-                decoration: BoxDecoration(
-                  color: PrepColors.greenSoft,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: PrepColors.greenBright),
-                ),
-                child: Row(
+              const SizedBox(height: 8),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final optionWidth = twoColumn
+                      ? (constraints.maxWidth - 8) / 2
+                      : constraints.maxWidth;
+                  return Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (var i = 0; i < q.options.length; i++)
+                        SizedBox(
+                          width: optionWidth,
+                          child: _optionRow(c, q, i),
+                        ),
+                    ],
+                  );
+                },
+              ),
+              if (revealed) ...[
+                const SizedBox(height: 8),
+                Row(
                   children: [
                     const Icon(
                       Icons.check_circle,
                       size: 17,
                       color: PrepColors.greenBright,
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     Expanded(
                       child: BidiText(
-                        '${c.s.answer}: ${question.correctAnswer}',
+                        labelledAnswer(c.s.answer, q.correctAnswer),
                         style: const TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w800,
+                          color: PrepColors.green,
                         ),
                       ),
                     ),
-                    Icon(
-                      expanded ? Icons.expand_less : Icons.expand_more,
-                      size: 18,
-                      color: PrepColors.muted,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            if (!expanded)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  c.s.tapToExpand,
-                  style: const TextStyle(fontSize: 11, color: PrepColors.muted),
-                ),
-              ),
-            if (expanded) ...[
-              const SizedBox(height: 8),
-              for (var i = 0; i < question.options.length; i++)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 6),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: i == question.correctIndex
-                        ? PrepColors.greenSoft
-                        : Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: i == question.correctIndex
-                          ? PrepColors.greenBright
-                          : PrepColors.border,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 12,
-                        backgroundColor: PrepColors.teal.withValues(
-                          alpha: 0.15,
+                    if (q.info.isNotEmpty)
+                      OutlinedButton.icon(
+                        key: Key('detail-btn-${q.id}'),
+                        onPressed: onDetailTap,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: PrepColors.navy,
+                          side: const BorderSide(color: PrepColors.navy),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
-                        child: Text(
-                          optionLetter(c, i),
+                        icon: Icon(
+                          detailShown
+                              ? Icons.expand_less
+                              : Icons.lightbulb_outline,
+                          size: 15,
+                        ),
+                        label: Text(
+                          c.s.detail,
                           style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: PrepColors.teal,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w900,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: BidiText(
-                          question.options[i],
-                          style: const TextStyle(fontSize: 13.5),
-                        ),
-                      ),
-                      if (i == question.correctIndex)
-                        const Icon(
-                          Icons.check,
-                          size: 16,
-                          color: PrepColors.greenBright,
-                        ),
-                    ],
-                  ),
+                  ],
                 ),
-              InfoBullets(controller: c, info: question.info),
+                if (detailShown && q.info.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  InfoBullets(controller: c, info: q.info),
+                ],
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
   }
-}
 
-/// Cover-sheet card: red striped strip, tap to reveal green answer (p11).
-class CoverSheetQuestionCard extends StatefulWidget {
-  const CoverSheetQuestionCard({
-    super.key,
-    required this.controller,
-    required this.question,
-    required this.index,
-    this.onReveal,
-    this.forceRevealed,
-  });
-  final PrepController controller;
-  final PrepQuestion question;
-  final int index;
-  final VoidCallback? onReveal;
-
-  /// When non-null, overrides internal state (سب دکھائیں / سب چھپائیں).
-  final bool? forceRevealed;
-
-  @override
-  State<CoverSheetQuestionCard> createState() => _CoverSheetQuestionCardState();
-}
-
-class _CoverSheetQuestionCardState extends State<CoverSheetQuestionCard> {
-  bool _revealed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final revealed = widget.forceRevealed ?? _revealed;
-    final q = widget.question;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            BidiText(
-              q.text,
-              style: const TextStyle(
-                fontSize: 14.5,
-                fontWeight: FontWeight.w700,
-                height: 1.5,
+  Widget _optionRow(PrepController c, PrepQuestion q, int i) {
+    final isCorrect = revealed && i == q.correctIndex;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: isCorrect ? PrepColors.greenSoft : Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: isCorrect ? PrepColors.greenBright : PrepColors.border,
+          width: isCorrect ? 1.6 : 1,
+        ),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 12,
+            backgroundColor: isCorrect
+                ? PrepColors.greenBright
+                : PrepColors.teal.withValues(alpha: 0.15),
+            child: Text(
+              optionLetter(c, i),
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: isCorrect ? Colors.white : PrepColors.teal,
               ),
             ),
-            const SizedBox(height: 8),
-            if (revealed)
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFB9E7C3),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    BidiText(
-                      '${widget.controller.s.answer}: ${q.correctAnswer}',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: PrepColors.green,
-                      ),
-                    ),
-                    if (q.info.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      InfoBullets(controller: widget.controller, info: q.info),
-                    ],
-                  ],
-                ),
-              )
-            else
-              InkWell(
-                key: Key('cover-strip-${q.id}'),
-                onTap: () {
-                  setState(() => _revealed = true);
-                  widget.onReveal?.call();
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFB03A2E), Color(0xFF922B21)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      stops: [0.45, 0.55],
-                      tileMode: TileMode.repeated,
-                    ),
-                  ),
-                  child: Text(
-                    widget.controller.s.tapToReveal,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: BidiText(
+              q.options[i],
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: isCorrect ? FontWeight.w800 : FontWeight.normal,
               ),
-          ],
-        ),
+            ),
+          ),
+          if (isCorrect)
+            const Icon(Icons.check, size: 16, color: PrepColors.greenBright),
+        ],
       ),
     );
   }
