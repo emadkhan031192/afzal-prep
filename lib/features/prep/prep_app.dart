@@ -44,7 +44,12 @@ class _PrepBootstrapState extends State<_PrepBootstrap> {
 
   Future<PrepController> _load() async {
     final data = await const PrepDataRepository().load();
-    return PrepController.load(data: data, store: SharedPreferencesPrepStore());
+    final controller = await PrepController.load(
+      data: data,
+      store: SharedPreferencesPrepStore(),
+    );
+    await controller.restoreDownloadedPacks();
+    return controller;
   }
 
   @override

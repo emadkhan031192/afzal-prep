@@ -387,7 +387,7 @@ class WrongAnswersScreen extends StatelessWidget {
                                   ],
                                 ),
                                 const SizedBox(height: 6),
-                                Text(
+                                BidiText(
                                   q.text,
                                   style: const TextStyle(
                                     fontSize: 14.5,

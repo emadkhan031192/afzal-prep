@@ -5,8 +5,182 @@ import 'models.dart';
 import 'practice_screen.dart';
 import 'prep_controller.dart';
 import 'syllabus_screen.dart';
+import 'test_engine.dart';
 import 'theme.dart';
 import 'widgets.dart';
+
+/// Ensures [packId] is loaded, showing download progress when needed.
+/// Returns true when questions are available.
+Future<bool> ensurePackUi(
+  BuildContext context,
+  PrepController c,
+  String packId,
+) async {
+  if (packId.isEmpty || c.data.loadedPackIds.contains(packId)) return true;
+  final pack = c.data.packById[packId];
+  final progress = ValueNotifier<double?>(null);
+  var dialogShown = false;
+  if (context.mounted && pack != null && !c.isPackDownloaded(packId)) {
+    dialogShown = true;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => AlertDialog(
+        content: ValueListenableBuilder<double?>(
+          valueListenable: progress,
+          builder: (context, value, _) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(value: value),
+              const SizedBox(height: 14),
+              Text(
+                '${c.s.downloading} ${pack.sizeLabel}',
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+  final ok = await c.ensurePack(packId, onProgress: (p) => progress.value = p);
+  if (dialogShown && context.mounted) Navigator.of(context).pop();
+  if (!ok && context.mounted) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(c.s.downloadFailed)));
+  }
+  return ok;
+}
+
+/// Study / Test doors popup (user design 2026-12-21): opening a topic,
+/// paper or set asks مطالعہ or ٹیسٹ first.
+Future<void> showStudyTestDoors(
+  BuildContext context,
+  PrepController c, {
+  required String title,
+  required String subtitle,
+  required String packId,
+  required int questionCount,
+  required List<PrepQuestion> Function() questions,
+  required Widget Function() studyPage,
+  required ContentSourceType sourceType,
+}) async {
+  final pack = c.data.packById[packId];
+  final needsDownload =
+      pack != null &&
+      !c.isPackDownloaded(packId) &&
+      !c.data.loadedPackIds.contains(packId);
+  final choice = await showModalBottomSheet<String>(
+    context: context,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (sheetContext) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+            ),
+            Text(
+              '$subtitle · ${c.s.questionsCount(questionCount)}'
+              '${needsDownload ? ' · ${c.s.download} ${pack.sizeLabel}' : ''}',
+              style: const TextStyle(fontSize: 12, color: PrepColors.muted),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: _doorCard(
+                    sheetContext,
+                    icon: Icons.menu_book,
+                    color: PrepColors.greenBright,
+                    title: c.s.study,
+                    subtitle: c.s.studySub,
+                    onTap: () => Navigator.of(sheetContext).pop('study'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _doorCard(
+                    sheetContext,
+                    icon: Icons.timer_outlined,
+                    color: PrepColors.navy,
+                    title: c.s.test,
+                    subtitle: c.s.testSub,
+                    onTap: () => Navigator.of(sheetContext).pop('test'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  if (choice == null || !context.mounted) return;
+  if (!await ensurePackUi(context, c, packId)) return;
+  if (!context.mounted) return;
+  if (choice == 'study') {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => studyPage()));
+  } else {
+    final pool = questions();
+    final capped = pool.length > 100
+        ? createTestQuestions(pool, 100, seed: title.hashCode)
+        : pool;
+    showMethodChooser(
+      context,
+      c,
+      title: title,
+      questions: capped,
+      sourceType: sourceType,
+    );
+  }
+}
+
+Widget _doorCard(
+  BuildContext context, {
+  required IconData icon,
+  required Color color,
+  required String title,
+  required String subtitle,
+  required VoidCallback onTap,
+}) {
+  return InkWell(
+    borderRadius: BorderRadius.circular(16),
+    onTap: onTap,
+    child: Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: Colors.white, size: 30),
+          const SizedBox(height: 8),
+          Text(
+            title,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 17,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          Text(
+            subtitle,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+          ),
+        ],
+      ),
+    ),
+  );
+}
 
 void openTopic(BuildContext context, PrepController c, TopicRef ref) {
   c.setLastActivity(
@@ -15,13 +189,19 @@ void openTopic(BuildContext context, PrepController c, TopicRef ref) {
       id: ref.topic.id,
       title: c.s.topicName(ref.topic),
       done: c.studiedCountForTopic(ref.topic),
-      total: ref.topic.questionIds.length,
+      total: ref.topic.questionCount,
     ),
   );
-  Navigator.of(context).push(
-    MaterialPageRoute(
-      builder: (_) => TopicPage(controller: c, ref: ref),
-    ),
+  showStudyTestDoors(
+    context,
+    c,
+    title: c.s.topicName(ref.topic),
+    subtitle: c.s.subjectName(ref.subject),
+    packId: ref.topic.packId,
+    questionCount: ref.topic.questionCount,
+    questions: () => c.data.questionsByIds(ref.topic.questionIds),
+    studyPage: () => TopicPage(controller: c, ref: ref),
+    sourceType: ContentSourceType.topic,
   );
 }
 
@@ -40,13 +220,19 @@ void openPaper(BuildContext context, PrepController c, PrepPaper paper) {
       id: paper.id,
       title: paper.title,
       done: c.studiedCountForPaper(paper),
-      total: paper.questionIds.length,
+      total: paper.questionCount,
     ),
   );
-  Navigator.of(context).push(
-    MaterialPageRoute(
-      builder: (_) => PaperDetailScreen(controller: c, paper: paper),
-    ),
+  showStudyTestDoors(
+    context,
+    c,
+    title: paper.title,
+    subtitle: paper.sourceLabel.isEmpty ? paper.post : paper.sourceLabel,
+    packId: paper.packId,
+    questionCount: paper.questionCount,
+    questions: () => c.data.questionsByIds(paper.questionIds),
+    studyPage: () => PaperDetailScreen(controller: c, paper: paper),
+    sourceType: ContentSourceType.pastPaper,
   );
 }
 
@@ -85,7 +271,8 @@ class TopicOutlineScreen extends StatelessWidget {
                         controller: c,
                         title: c.s.subjectName(subject),
                         subtitle:
-                            '${c.s.subjectName(subject)} · ${c.s.topicsCount(subject.topics.length)}',
+                            '${c.s.topicsCount(subject.topics.length)} · '
+                            '${c.s.questionsCount(subject.questionCount)}',
                         onBack: () => Navigator.of(context).maybePop(),
                       ),
                       const SizedBox(height: 10),
@@ -157,10 +344,7 @@ class TopicOutlineScreen extends StatelessWidget {
                                         ],
                                       ),
                                       Text(
-                                        c.s.doneOf(
-                                          done,
-                                          topic.questionIds.length,
-                                        ),
+                                        c.s.doneOf(done, topic.questionCount),
                                         style: const TextStyle(
                                           fontSize: 12,
                                           color: PrepColors.muted,
@@ -195,7 +379,7 @@ class TopicOutlineScreen extends StatelessWidget {
                         child: Text(
                           c.s.nextTopic(
                             c.s.topicName(nextRef.topic),
-                            nextRef.topic.facts.length,
+                            nextRef.topic.questionCount,
                           ),
                         ),
                       ),
@@ -212,17 +396,21 @@ class TopicOutlineScreen extends StatelessWidget {
 
 enum _ViewMode { readAll, coverSheet }
 
-/// Topic page: facts + یاد رکھیں + all MCQs, read-all / cover-sheet (p6).
-class TopicPage extends StatefulWidget {
-  const TopicPage({super.key, required this.controller, required this.ref});
+/// Shared study list (read-all tap-expand / cover sheet) for topic+paper.
+class StudyQuestionList extends StatefulWidget {
+  const StudyQuestionList({
+    super.key,
+    required this.controller,
+    required this.questions,
+  });
   final PrepController controller;
-  final TopicRef ref;
+  final List<PrepQuestion> questions;
 
   @override
-  State<TopicPage> createState() => _TopicPageState();
+  State<StudyQuestionList> createState() => _StudyQuestionListState();
 }
 
-class _TopicPageState extends State<TopicPage> {
+class _StudyQuestionListState extends State<StudyQuestionList> {
   _ViewMode mode = _ViewMode.readAll;
   final Set<String> seen = {};
   bool? forceRevealed;
@@ -230,7 +418,107 @@ class _TopicPageState extends State<TopicPage> {
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
-    final topic = widget.ref.topic;
+    final questions = widget.questions;
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                c.s.questions,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () => setState(() {
+                mode = mode == _ViewMode.readAll
+                    ? _ViewMode.coverSheet
+                    : _ViewMode.readAll;
+              }),
+              child: Text(
+                mode == _ViewMode.readAll
+                    ? c.s.coverSheetLink
+                    : c.s.readAllLink,
+                style: const TextStyle(fontSize: 12.5),
+              ),
+            ),
+          ],
+        ),
+        if (mode == _ViewMode.coverSheet) ...[
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => setState(() {
+                    forceRevealed = false;
+                    seen.clear();
+                  }),
+                  child: Text(c.s.hideAll),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => setState(() => forceRevealed = true),
+                  child: Text(c.s.showAll),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            c.s.seenOf(
+              forceRevealed == true ? questions.length : seen.length,
+              questions.length,
+            ),
+            style: const TextStyle(fontSize: 12, color: PrepColors.muted),
+          ),
+          const SizedBox(height: 8),
+        ],
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.only(bottom: 12),
+            itemCount: questions.length,
+            itemBuilder: (context, i) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: mode == _ViewMode.readAll
+                  ? ReadAllQuestionCard(
+                      controller: c,
+                      question: questions[i],
+                      index: i,
+                      total: questions.length,
+                    )
+                  : CoverSheetQuestionCard(
+                      controller: c,
+                      question: questions[i],
+                      index: i,
+                      forceRevealed: forceRevealed,
+                      onReveal: () => setState(() {
+                        seen.add(questions[i].id);
+                        c.markStudied([questions[i].id]);
+                      }),
+                    ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Topic study page: facts only when real facts exist, else questions-first.
+class TopicPage extends StatelessWidget {
+  const TopicPage({super.key, required this.controller, required this.ref});
+  final PrepController controller;
+  final TopicRef ref;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    final topic = ref.topic;
     final questions = c.data.questionsByIds(topic.questionIds);
     return Scaffold(
       body: SafeArea(
@@ -247,28 +535,14 @@ class _TopicPageState extends State<TopicPage> {
                       PrepHeader(
                         controller: c,
                         title: c.s.topicName(topic),
-                        subtitle: c.s.subjectName(widget.ref.subject),
+                        subtitle: c.s.subjectName(ref.subject),
                         showToggle: false,
                         onBack: () => Navigator.of(context).maybePop(),
                       ),
                       const SizedBox(height: 8),
                       DisclaimerStrip(controller: c),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                    children: [
                       if (topic.facts.isNotEmpty) ...[
-                        Text(
-                          c.s.facts,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 10),
                         Card(
                           child: Padding(
                             padding: const EdgeInsets.all(14),
@@ -286,93 +560,38 @@ class _TopicPageState extends State<TopicPage> {
                                       ),
                                     ),
                                   ),
-                                Container(
-                                  padding: const EdgeInsets.all(10),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: PrepColors.navy,
-                                      style: BorderStyle.solid,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    '${c.s.remember}: ${topic.facts.first}',
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      height: 1.6,
-                                    ),
+                                Text(
+                                  '${c.s.remember}: ${topic.facts.first}',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.6,
                                   ),
                                 ),
                               ],
                             ),
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Chip(
-                            label: Text(
-                              c.s.learnedOf(learned, topic.questionIds.length),
-                            ),
-                          ),
-                        ),
                       ],
-                      SectionTitle(
-                        text: c.s.questions,
-                        trailing: TextButton(
-                          onPressed: () => setState(() {
-                            mode = mode == _ViewMode.readAll
-                                ? _ViewMode.coverSheet
-                                : _ViewMode.readAll;
-                          }),
-                          child: Text(
-                            mode == _ViewMode.readAll
-                                ? c.s.coverSheetLink
-                                : c.s.readAllLink,
-                            style: const TextStyle(fontSize: 12.5),
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Chip(
+                          label: Text(
+                            c.s.learnedOf(learned, topic.questionCount),
                           ),
                         ),
                       ),
-                      if (mode == _ViewMode.coverSheet)
-                        _coverControls(questions.length),
-                      for (var i = 0; i < questions.length; i++)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: mode == _ViewMode.readAll
-                              ? ReadAllQuestionCard(
-                                  controller: c,
-                                  question: questions[i],
-                                  index: i,
-                                  total: questions.length,
-                                )
-                              : CoverSheetQuestionCard(
-                                  controller: c,
-                                  question: questions[i],
-                                  index: i,
-                                  forceRevealed: forceRevealed,
-                                  onReveal: () => setState(() {
-                                    seen.add(questions[i].id);
-                                    c.markStudied([questions[i].id]);
-                                  }),
-                                ),
-                        ),
-                      if (mode == _ViewMode.coverSheet)
-                        Center(
-                          child: Text(
-                            c.s.seenOf(
-                              forceRevealed == true
-                                  ? questions.length
-                                  : seen.length,
-                              questions.length,
-                            ),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: PrepColors.muted,
-                            ),
-                          ),
-                        ),
                     ],
+                  ),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                    child: StudyQuestionList(
+                      controller: c,
+                      questions: questions,
+                    ),
                   ),
                 ),
                 Padding(
@@ -388,7 +607,13 @@ class _TopicPageState extends State<TopicPage> {
                         context,
                         c,
                         title: c.s.topicName(topic),
-                        questions: questions,
+                        questions: questions.length > 100
+                            ? createTestQuestions(
+                                questions,
+                                100,
+                                seed: topic.id.hashCode,
+                              )
+                            : questions,
                         sourceType: ContentSourceType.topic,
                       ),
                       child: Text(c.s.topicQuiz),
@@ -402,37 +627,10 @@ class _TopicPageState extends State<TopicPage> {
       ),
     );
   }
-
-  Widget _coverControls(int total) {
-    final c = widget.controller;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        children: [
-          Expanded(
-            child: OutlinedButton(
-              onPressed: () => setState(() {
-                forceRevealed = false;
-                seen.clear();
-              }),
-              child: Text(c.s.hideAll),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: OutlinedButton(
-              onPressed: () => setState(() => forceRevealed = true),
-              child: Text(c.s.showAll),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
-/// Paper detail: read-all / cover-sheet, share text, mock test (p10, p11).
-class PaperDetailScreen extends StatefulWidget {
+/// Paper/set study page: read-all / cover-sheet, share text, mock test.
+class PaperDetailScreen extends StatelessWidget {
   const PaperDetailScreen({
     super.key,
     required this.controller,
@@ -442,171 +640,110 @@ class PaperDetailScreen extends StatefulWidget {
   final PrepPaper paper;
 
   @override
-  State<PaperDetailScreen> createState() => _PaperDetailScreenState();
-}
-
-class _PaperDetailScreenState extends State<PaperDetailScreen> {
-  _ViewMode mode = _ViewMode.readAll;
-  final Set<String> seen = {};
-  bool? forceRevealed;
-
-  @override
   Widget build(BuildContext context) {
-    final c = widget.controller;
-    final paper = widget.paper;
+    final c = controller;
     final questions = c.data.questionsByIds(paper.questionIds);
     return Scaffold(
       body: SafeArea(
         child: AnimatedBuilder(
           animation: c,
           builder: (context, _) {
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            return Column(
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        paper.title,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              paper.title,
+                              style: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () => c.toggleSavedPaper(paper.id),
+                            icon: Icon(
+                              c.isPaperSaved(paper.id)
+                                  ? Icons.bookmark
+                                  : Icons.bookmark_border,
+                              color: PrepColors.gold,
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () => Navigator.of(context).maybePop(),
+                            icon: const Icon(Icons.chevron_right),
+                          ),
+                        ],
+                      ),
+                      DisclaimerStrip(controller: c),
+                      const SizedBox(height: 6),
+                      Text(
+                        [
+                          if (paper.sourceLabel.isNotEmpty)
+                            '${c.s.source}: ${paper.sourceLabel}',
+                          if (paper.isSet) c.s.questionSet,
+                          c.s.questionsCount(paper.questionCount),
+                        ].join(' · '),
                         style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w900,
+                          fontSize: 12,
+                          color: PrepColors.muted,
                         ),
                       ),
-                    ),
-                    IconButton(
-                      onPressed: () => c.toggleSavedPaper(paper.id),
-                      icon: Icon(
-                        c.isPaperSaved(paper.id)
-                            ? Icons.bookmark
-                            : Icons.bookmark_border,
-                        color: PrepColors.gold,
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      icon: const Icon(Icons.chevron_right),
-                    ),
-                  ],
-                ),
-                DisclaimerStrip(controller: c),
-                const SizedBox(height: 6),
-                Text(
-                  '${c.s.source}: ${paper.sourceLabel} · ${paper.year}',
-                  style: const TextStyle(fontSize: 12, color: PrepColors.muted),
-                ),
-                if (c.data.sampleData)
-                  Text(
-                    c.s.ur ? c.data.sampleNoticeUr : c.data.sampleNoticeEn,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: PrepColors.muted,
-                    ),
-                  ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: PrepColors.teal,
-                        ),
-                        onPressed: () => showMethodChooser(
-                          context,
-                          c,
-                          title: paper.title,
-                          questions: questions,
-                          sourceType: ContentSourceType.pastPaper,
-                        ),
-                        child: Text(c.s.mockTestBtn),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => copyText(
-                          context,
-                          c,
-                          _paperAsText(c, paper, questions),
-                        ),
-                        child: Text(c.s.shareText),
-                      ),
-                    ),
-                  ],
-                ),
-                Center(
-                  child: TextButton(
-                    onPressed: () => setState(() {
-                      mode = mode == _ViewMode.readAll
-                          ? _ViewMode.coverSheet
-                          : _ViewMode.readAll;
-                    }),
-                    child: Text(
-                      mode == _ViewMode.readAll
-                          ? c.s.coverSheetLink
-                          : c.s.readAllLink,
-                    ),
-                  ),
-                ),
-                if (mode == _ViewMode.coverSheet)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () => setState(() {
-                              forceRevealed = false;
-                              seen.clear();
-                            }),
-                            child: Text(c.s.hideAll),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: PrepColors.teal,
+                              ),
+                              onPressed: () => showMethodChooser(
+                                context,
+                                c,
+                                title: paper.title,
+                                questions: questions.length > 100
+                                    ? createTestQuestions(
+                                        questions,
+                                        100,
+                                        seed: paper.id.hashCode,
+                                      )
+                                    : questions,
+                                sourceType: ContentSourceType.pastPaper,
+                              ),
+                              child: Text(c.s.mockTestBtn),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () =>
-                                setState(() => forceRevealed = true),
-                            child: Text(c.s.showAll),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => copyText(
+                                context,
+                                c,
+                                _paperAsText(c, paper, questions),
+                              ),
+                              child: Text(c.s.shareText),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                    child: StudyQuestionList(
+                      controller: c,
+                      questions: questions,
                     ),
                   ),
-                for (var i = 0; i < questions.length; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: mode == _ViewMode.readAll
-                        ? ReadAllQuestionCard(
-                            controller: c,
-                            question: questions[i],
-                            index: i,
-                            total: questions.length,
-                          )
-                        : CoverSheetQuestionCard(
-                            controller: c,
-                            question: questions[i],
-                            index: i,
-                            forceRevealed: forceRevealed,
-                            onReveal: () => setState(() {
-                              seen.add(questions[i].id);
-                              c.markStudied([questions[i].id]);
-                            }),
-                          ),
-                  ),
-                if (mode == _ViewMode.coverSheet)
-                  Center(
-                    child: Text(
-                      c.s.seenOf(
-                        forceRevealed == true ? questions.length : seen.length,
-                        questions.length,
-                      ),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: PrepColors.muted,
-                      ),
-                    ),
-                  ),
+                ),
               ],
             );
           },
@@ -638,30 +775,23 @@ class _PaperDetailScreenState extends State<PaperDetailScreen> {
   }
 }
 
-/// Post page: Syllabus / Papers / Create test / age + merit doors.
+/// Department post page: Syllabus / sets+papers / Create test / age+merit.
 class PostPage extends StatelessWidget {
   const PostPage({
     super.key,
     required this.controller,
-    required this.postType,
+    required this.department,
     required this.post,
   });
   final PrepController controller;
-  final String postType;
-  final String post;
+  final PrepDepartment department;
+  final PrepPost post;
 
   @override
   Widget build(BuildContext context) {
     final c = controller;
-    final papers = c.data.papers.where((p) => p.post == post).toList()
-      ..sort((a, b) => b.year.compareTo(a.year));
-    final questions = <PrepQuestion>[];
-    final seenIds = <String>{};
-    for (final p in papers) {
-      for (final q in c.data.questionsByIds(p.questionIds)) {
-        if (seenIds.add(q.id)) questions.add(q);
-      }
-    }
+    final sets = [...post.sets]
+      ..sort((a, b) => (b.year ?? 0).compareTo(a.year ?? 0));
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -669,8 +799,8 @@ class PostPage extends StatelessWidget {
           children: [
             PrepHeader(
               controller: c,
-              title: post,
-              subtitle: postType,
+              title: post.titleEn,
+              subtitle: c.s.ur ? department.titleUr : department.titleEn,
               showToggle: false,
               onBack: () => Navigator.of(context).maybePop(),
             ),
@@ -678,7 +808,6 @@ class PostPage extends StatelessWidget {
             DisclaimerStrip(controller: c),
             const SizedBox(height: 14),
             _door(
-              context,
               icon: Icons.description_outlined,
               color: PrepColors.navy,
               title: c.s.checkSyllabus,
@@ -686,28 +815,43 @@ class PostPage extends StatelessWidget {
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) =>
-                      SyllabusScreen(controller: c, postFilter: post),
+                      SyllabusScreen(controller: c, postFilter: post.titleEn),
                 ),
               ),
             ),
             _door(
-              context,
               icon: Icons.quiz_outlined,
               color: PrepColors.greenBright,
               title: c.s.createTest,
-              subtitle: c.s.questionsCount(questions.length),
-              onTap: questions.isEmpty
-                  ? null
-                  : () => showMethodChooser(
-                      context,
-                      c,
-                      title: post,
-                      questions: questions,
-                      sourceType: ContentSourceType.postPaper,
-                    ),
+              subtitle: c.s.questionsCount(post.questionCount),
+              onTap: () async {
+                if (!await ensurePackUi(context, c, department.packId)) {
+                  return;
+                }
+                if (!context.mounted) return;
+                final seen = <String>{};
+                final questions = <PrepQuestion>[];
+                for (final set in sets) {
+                  for (final q in c.data.questionsByIds(set.questionIds)) {
+                    if (seen.add(q.id)) questions.add(q);
+                  }
+                }
+                showMethodChooser(
+                  context,
+                  c,
+                  title: post.titleEn,
+                  questions: questions.length > 100
+                      ? createTestQuestions(
+                          questions,
+                          100,
+                          seed: post.id.hashCode,
+                        )
+                      : questions,
+                  sourceType: ContentSourceType.postPaper,
+                );
+              },
             ),
             _door(
-              context,
               icon: Icons.calendar_month_outlined,
               color: PrepColors.teal,
               title: c.s.checkAgeForPost,
@@ -719,7 +863,6 @@ class PostPage extends StatelessWidget {
               ),
             ),
             _door(
-              context,
               icon: Icons.calculate_outlined,
               color: PrepColors.gold,
               title: c.s.calcMerit,
@@ -731,20 +874,19 @@ class PostPage extends StatelessWidget {
               ),
             ),
             SectionTitle(text: c.s.recentPapers),
-            if (papers.isEmpty)
+            if (sets.isEmpty)
               Text(
                 c.s.noResults,
                 style: const TextStyle(color: PrepColors.muted, fontSize: 12.5),
               ),
-            for (final paper in papers) PaperRow(controller: c, paper: paper),
+            for (final set in sets) PaperRow(controller: c, paper: set),
           ],
         ),
       ),
     );
   }
 
-  Widget _door(
-    BuildContext context, {
+  Widget _door({
     required IconData icon,
     required Color color,
     required String title,
@@ -787,25 +929,27 @@ class PaperRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: PrepColors.greenBright,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  paper.service,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w900,
+              if (paper.service.isNotEmpty) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: PrepColors.greenBright,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    paper.service,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 12),
+                const SizedBox(width: 12),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -818,7 +962,11 @@ class PaperRow extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${paper.year} · ${c.s.questionsCount(paper.questionIds.length)}',
+                      [
+                        if (paper.year != null) '${paper.year}',
+                        if (paper.isSet) c.s.questionSet,
+                        c.s.questionsCount(paper.questionCount),
+                      ].join(' · '),
                       style: const TextStyle(
                         fontSize: 11.5,
                         color: PrepColors.muted,
@@ -836,7 +984,7 @@ class PaperRow extends StatelessWidget {
   }
 }
 
-/// Filtered paper list with chips + load more (design p8).
+/// Filtered paper/set list with chips + load more (design p8).
 class FilteredPapersScreen extends StatefulWidget {
   const FilteredPapersScreen({
     super.key,
@@ -858,7 +1006,6 @@ class _FilteredPapersScreenState extends State<FilteredPapersScreen> {
   String? service;
   int? year;
   String? post;
-  String? subjectId;
   int visible = 20;
 
   @override
@@ -872,21 +1019,21 @@ class _FilteredPapersScreenState extends State<FilteredPapersScreen> {
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
-    var papers = c.data.papers.where((p) {
-      if (service != null && p.service != service) return false;
-      if (year != null && p.year != year) return false;
-      if (post != null && p.post != post) return false;
-      if (subjectId != null) {
-        final has = c.data
-            .questionsByIds(p.questionIds)
-            .any((q) => q.subjectId == subjectId);
-        if (!has) return false;
-      }
-      return true;
-    }).toList()..sort((a, b) => b.year.compareTo(a.year));
+    final papers =
+        c.data.papers.where((p) {
+          if (service != null && p.service != service) return false;
+          if (year != null && p.year != year) return false;
+          if (post != null && p.post != post) return false;
+          return true;
+        }).toList()..sort((a, b) {
+          final byYear = (b.year ?? 0).compareTo(a.year ?? 0);
+          return byYear != 0
+              ? byYear
+              : b.questionCount.compareTo(a.questionCount);
+        });
 
     final services = c.data.services;
-    final years = c.data.papers.map((p) => p.year).toSet().toList()
+    final years = c.data.datedPapers.map((p) => p.year!).toSet().toList()
       ..sort((a, b) => b.compareTo(a));
     final posts = c.data.papers.map((p) => p.post).toSet().toList()..sort();
 
@@ -938,16 +1085,6 @@ class _FilteredPapersScreenState extends State<FilteredPapersScreen> {
                     visible = 20;
                   }),
                 ),
-                _filterChip<String>(
-                  label: c.s.subject,
-                  value: subjectId,
-                  options: c.data.subjects.map((s) => s.id).toList(),
-                  display: (v) => c.s.subjectName(c.data.subjectById[v]!),
-                  onChanged: (v) => setState(() {
-                    subjectId = v;
-                    visible = 20;
-                  }),
-                ),
               ],
             ),
             const SizedBox(height: 14),
@@ -991,7 +1128,7 @@ class _FilteredPapersScreenState extends State<FilteredPapersScreen> {
   }
 }
 
-/// 3-step paper finder (design p9).
+/// 3-step paper finder over dated papers (design p9).
 class PaperFinderScreen extends StatefulWidget {
   const PaperFinderScreen({super.key, required this.controller});
   final PrepController controller;
@@ -1008,20 +1145,20 @@ class _PaperFinderScreenState extends State<PaperFinderScreen> {
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
-    final services = c.data.services;
+    final dated = c.data.datedPapers;
+    final services = dated.map((p) => p.service).toSet().toList()..sort();
     final posts = service == null
         ? const <String>[]
-        : c.data.papers
+        : (dated
               .where((p) => p.service == service)
               .map((p) => p.post)
               .toSet()
-              .toList();
+              .toList()
+            ..sort());
     final years = (service == null || post == null)
         ? const <PrepPaper>[]
-        : (c.data.papers
-              .where((p) => p.service == service && p.post == post)
-              .toList()
-            ..sort((a, b) => b.year.compareTo(a.year)));
+        : (dated.where((p) => p.service == service && p.post == post).toList()
+            ..sort((a, b) => (b.year ?? 0).compareTo(a.year ?? 0)));
 
     return Scaffold(
       body: SafeArea(
@@ -1108,10 +1245,10 @@ class _PaperFinderScreenState extends State<PaperFinderScreen> {
                             : PrepColors.muted,
                       ),
                       title: Text(
-                        '${p.year}',
+                        '${p.year} · ${p.title}',
                         style: const TextStyle(fontWeight: FontWeight.w900),
                       ),
-                      subtitle: Text(c.s.questionsCount(p.questionIds.length)),
+                      subtitle: Text(c.s.questionsCount(p.questionCount)),
                       onTap: () => setState(() => paper = p),
                     ),
                 ],
@@ -1181,7 +1318,8 @@ class _PaperFinderScreenState extends State<PaperFinderScreen> {
   }
 }
 
-/// Global search results (kept from v1): subjects/topics/posts/papers.
+/// Global search: subjects/topics/departments/posts/papers + loaded
+/// question text (starter + downloaded packs).
 class SearchResults extends StatelessWidget {
   const SearchResults({
     super.key,
@@ -1201,6 +1339,10 @@ class SearchResults extends StatelessWidget {
         .toList();
     final topics = c.data.allTopics
         .where((r) => match(r.topic.titleEn) || match(r.topic.titleUr))
+        .take(30)
+        .toList();
+    final departments = c.data.departments
+        .where((d) => match(d.titleEn) || match(d.titleUr))
         .toList();
     final papers = c.data.papers
         .where(
@@ -1208,11 +1350,20 @@ class SearchResults extends StatelessWidget {
               match(p.title) ||
               match(p.post) ||
               match(p.service) ||
-              match('${p.year}'),
+              (p.year != null && match('${p.year}')),
         )
+        .take(30)
+        .toList();
+    final questions = c.data.questions
+        .where((question) => match(question.text))
+        .take(20)
         .toList();
 
-    if (subjects.isEmpty && topics.isEmpty && papers.isEmpty) {
+    if (subjects.isEmpty &&
+        topics.isEmpty &&
+        departments.isEmpty &&
+        papers.isEmpty &&
+        questions.isEmpty) {
       return EmptyState(icon: Icons.search_off, title: c.s.noResults);
     }
     return Column(
@@ -1234,8 +1385,26 @@ class SearchResults extends StatelessWidget {
                 ),
               ),
               title: Text(c.s.subjectName(s)),
-              subtitle: Text(c.s.topicsCount(s.topics.length)),
+              subtitle: Text(
+                '${c.s.topicsCount(s.topics.length)} · '
+                '${c.s.questionsCount(s.questionCount)}',
+              ),
               onTap: () => openSubject(context, c, s),
+            ),
+          ),
+        for (final d in departments)
+          Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+              leading: const Icon(Icons.apartment_outlined),
+              title: Text(c.s.ur ? d.titleUr : d.titleEn),
+              subtitle: Text(c.s.questionsCount(d.questionCount)),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) =>
+                      DepartmentScreen(controller: c, department: d),
+                ),
+              ),
             ),
           ),
         for (final r in topics)
@@ -1244,12 +1413,96 @@ class SearchResults extends StatelessWidget {
             child: ListTile(
               leading: const Icon(Icons.topic_outlined),
               title: Text(c.s.topicName(r.topic)),
-              subtitle: Text(c.s.subjectName(r.subject)),
+              subtitle: Text(
+                '${c.s.subjectName(r.subject)} · '
+                '${c.s.questionsCount(r.topic.questionCount)}',
+              ),
               onTap: () => openTopic(context, c, r),
             ),
           ),
         for (final p in papers) PaperRow(controller: c, paper: p),
+        for (final question in questions)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: ReadAllQuestionCard(
+              controller: c,
+              question: question,
+              index: 0,
+              total: 1,
+            ),
+          ),
       ],
+    );
+  }
+}
+
+/// Department → posts list.
+class DepartmentScreen extends StatelessWidget {
+  const DepartmentScreen({
+    super.key,
+    required this.controller,
+    required this.department,
+  });
+  final PrepController controller;
+  final PrepDepartment department;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    final posts = [...department.posts]
+      ..sort((a, b) => b.questionCount.compareTo(a.questionCount));
+    return Scaffold(
+      body: SafeArea(
+        child: ListView.builder(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          itemCount: posts.length + 1,
+          itemBuilder: (context, i) {
+            if (i == 0) {
+              return Column(
+                children: [
+                  PrepHeader(
+                    controller: c,
+                    title: c.s.ur ? department.titleUr : department.titleEn,
+                    subtitle: c.s.questionsCount(department.questionCount),
+                    showToggle: false,
+                    onBack: () => Navigator.of(context).maybePop(),
+                  ),
+                  const SizedBox(height: 10),
+                  DisclaimerStrip(controller: c),
+                  const SizedBox(height: 12),
+                ],
+              );
+            }
+            final post = posts[i - 1];
+            return Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                title: Text(
+                  post.titleEn,
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                subtitle: Text(
+                  '${post.sets.length} · ${c.s.questionsCount(post.questionCount)}',
+                  style: const TextStyle(fontSize: 11.5),
+                ),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => PostPage(
+                      controller: c,
+                      department: department,
+                      post: post,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }

@@ -147,7 +147,7 @@ class _SyllabusCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                if (c.data.sampleData) ...[
+                if (true) ...[
                   const SizedBox(width: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -189,7 +189,18 @@ class _SyllabusCard extends StatelessWidget {
                 onTap: sub.subjectId.isEmpty
                     ? null
                     : () {
-                        final subject = c.data.subjectById[sub.subjectId];
+                        var subject = c.data.subjectById[sub.subjectId];
+                        subject ??= c.data.subjects
+                            .where(
+                              (x) =>
+                                  x.nameEn.toLowerCase().contains(
+                                    sub.nameEn.toLowerCase(),
+                                  ) ||
+                                  sub.nameEn.toLowerCase().contains(
+                                    x.nameEn.toLowerCase(),
+                                  ),
+                            )
+                            .firstOrNull;
                         if (subject != null) openSubject(context, c, subject);
                       },
                 child: Padding(

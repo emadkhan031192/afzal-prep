@@ -95,7 +95,8 @@ class _HomeTabState extends State<HomeTab> {
   Widget build(BuildContext context) {
     final c = widget.controller;
     final daily = dailyMockQuestions(c.data, DateTime.now());
-    final recent = [...c.data.papers]..sort((a, b) => b.year.compareTo(a.year));
+    final recent = [...c.data.datedPapers]
+      ..sort((a, b) => (b.year ?? 0).compareTo(a.year ?? 0));
     final upcomingCount = c.data.syllabus.where((e) => e.upcoming).length;
 
     return ListView(
@@ -265,7 +266,7 @@ class _HomeTabState extends State<HomeTab> {
     final done = last?.done ?? 0;
     final total =
         last?.total ??
-        (c.data.papers.isNotEmpty ? c.data.papers.first.questionIds.length : 0);
+        (c.data.papers.isNotEmpty ? c.data.papers.first.questionCount : 0);
     return InkWell(
       borderRadius: BorderRadius.circular(16),
       onTap: () {

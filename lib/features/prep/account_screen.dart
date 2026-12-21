@@ -60,7 +60,7 @@ class SavedTab extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            BidiText(
                               q.text,
                               style: const TextStyle(
                                 fontSize: 14,
@@ -277,7 +277,67 @@ class AccountTab extends StatelessWidget {
                 onTap: () => copyText(context, c, '03161185662'),
               ),
             ),
-            SampleBanner(controller: c),
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      c.s.contentPacks,
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    Text(
+                      '${c.s.contentPacksSub} · '
+                      '${c.s.totalQuestionsLabel(c.data.totalQuestions)}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: PrepColors.muted,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    for (final pack in c.data.packs)
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          c.s.ur && pack.titleUr.isNotEmpty
+                              ? pack.titleUr
+                              : pack.titleEn,
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        subtitle: Text(
+                          '${c.s.questionsCount(pack.questionCount)} · '
+                          '${pack.sizeLabel}',
+                          style: const TextStyle(fontSize: 11.5),
+                        ),
+                        trailing: c.isPackDownloaded(pack.id)
+                            ? IconButton(
+                                tooltip: c.s.deletePack,
+                                icon: const Icon(
+                                  Icons.delete_outline,
+                                  color: PrepColors.red,
+                                ),
+                                onPressed: () => c.deletePack(pack.id),
+                              )
+                            : IconButton(
+                                tooltip: c.s.download,
+                                icon: const Icon(Icons.download_outlined),
+                                onPressed: () =>
+                                    ensurePackUi(context, c, pack.id),
+                              ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
           ],
         );
       },

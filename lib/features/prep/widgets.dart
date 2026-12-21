@@ -11,6 +11,38 @@ const optionLettersEn = ['A', 'B', 'C', 'D', 'E'];
 String optionLetter(PrepController c, int i) =>
     c.s.ur ? optionLettersUr[i] : optionLettersEn[i];
 
+/// Text with direction chosen from its own script, so Urdu questions/options
+/// render RTL and English LTR even inside the opposite UI language.
+/// Mixed Urdu/English/numbers rely on the Unicode bidi algorithm with the
+/// correct base direction.
+class BidiText extends StatelessWidget {
+  const BidiText(
+    this.text, {
+    super.key,
+    this.style,
+    this.textAlign,
+    this.maxLines,
+  });
+  final String text;
+  final TextStyle? style;
+  final TextAlign? textAlign;
+  final int? maxLines;
+
+  @override
+  Widget build(BuildContext context) {
+    final urdu = containsUrdu(text);
+    return Directionality(
+      textDirection: urdu ? TextDirection.rtl : TextDirection.ltr,
+      child: Text(
+        text,
+        style: style,
+        textAlign: textAlign ?? TextAlign.start,
+        maxLines: maxLines,
+      ),
+    );
+  }
+}
+
 Future<void> copyText(
   BuildContext context,
   PrepController c,
@@ -155,26 +187,7 @@ class SampleBanner extends StatelessWidget {
   final PrepController controller;
 
   @override
-  Widget build(BuildContext context) {
-    if (!controller.data.sampleData) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Row(
-        children: [
-          const Icon(Icons.info_outline, size: 14, color: PrepColors.muted),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Text(
-              controller.s.ur
-                  ? controller.data.sampleNoticeUr
-                  : controller.data.sampleNoticeEn,
-              style: const TextStyle(fontSize: 11, color: PrepColors.muted),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 class SectionTitle extends StatelessWidget {
@@ -306,9 +319,72 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-/// Read-all question card: options with letter chips, correct highlighted,
-/// star to save (design p10).
-class ReadAllQuestionCard extends StatelessWidget {
+/// اضافی معلومات — deliberately distinct visual treatment (navy-tinted
+/// card, icon header, accent border) so it never looks like a copied
+/// source explanation block. Content is reformatted short bullets with
+/// source links/mentions stripped at conversion.
+class InfoBullets extends StatelessWidget {
+  const InfoBullets({super.key, required this.controller, required this.info});
+  final PrepController controller;
+  final List<String> info;
+
+  @override
+  Widget build(BuildContext context) {
+    if (info.isEmpty) return const SizedBox.shrink();
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE8EEF7),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: PrepColors.navy.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: PrepColors.navy,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(
+                  Icons.lightbulb_outline,
+                  size: 15,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                controller.s.additionalInfo,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w900,
+                  color: PrepColors.navy,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          for (final bullet in info)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 3),
+              child: BidiText(
+                '• $bullet',
+                style: const TextStyle(fontSize: 12.5, height: 1.55),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Study read-all card: question + answer; tap answer expands all
+/// options + اضافی معلومات (user design 2026-12-21).
+class ReadAllQuestionCard extends StatefulWidget {
   const ReadAllQuestionCard({
     super.key,
     required this.controller,
@@ -322,8 +398,17 @@ class ReadAllQuestionCard extends StatelessWidget {
   final int total;
 
   @override
+  State<ReadAllQuestionCard> createState() => _ReadAllQuestionCardState();
+}
+
+class _ReadAllQuestionCardState extends State<ReadAllQuestionCard> {
+  bool expanded = false;
+
+  @override
   Widget build(BuildContext context) {
-    final saved = controller.isSaved(question.id);
+    final c = widget.controller;
+    final question = widget.question;
+    final saved = c.isSaved(question.id);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -333,7 +418,7 @@ class ReadAllQuestionCard extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  '${index + 1} / $total',
+                  '${widget.index + 1} / ${widget.total}',
                   style: const TextStyle(
                     fontSize: 11.5,
                     color: PrepColors.muted,
@@ -342,7 +427,7 @@ class ReadAllQuestionCard extends StatelessWidget {
                 ),
                 const Spacer(),
                 InkWell(
-                  onTap: () => controller.toggleSaved(question.id),
+                  onTap: () => c.toggleSaved(question.id),
                   child: Icon(
                     saved ? Icons.star : Icons.star_border,
                     size: 20,
@@ -352,7 +437,7 @@ class ReadAllQuestionCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            Text(
+            BidiText(
               question.text,
               style: const TextStyle(
                 fontSize: 15,
@@ -360,64 +445,123 @@ class ReadAllQuestionCard extends StatelessWidget {
                 height: 1.5,
               ),
             ),
+            if (question.urduText != null &&
+                question.urduText!.isNotEmpty &&
+                question.urduText != question.text)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: BidiText(
+                  question.urduText!,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: PrepColors.muted,
+                    height: 1.6,
+                  ),
+                ),
+              ),
             const SizedBox(height: 8),
-            for (var i = 0; i < question.options.length; i++)
-              Container(
-                margin: const EdgeInsets.only(bottom: 6),
+            InkWell(
+              key: Key('answer-expand-${question.id}'),
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => setState(() => expanded = !expanded),
+              child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
-                  vertical: 8,
+                  vertical: 9,
                 ),
                 decoration: BoxDecoration(
-                  color: i == question.correctIndex
-                      ? PrepColors.greenSoft
-                      : Colors.white,
+                  color: PrepColors.greenSoft,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: i == question.correctIndex
-                        ? PrepColors.greenBright
-                        : PrepColors.border,
-                  ),
+                  border: Border.all(color: PrepColors.greenBright),
                 ),
                 child: Row(
                   children: [
-                    CircleAvatar(
-                      radius: 12,
-                      backgroundColor: PrepColors.teal.withValues(alpha: 0.15),
-                      child: Text(
-                        optionLetter(controller, i),
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: PrepColors.teal,
-                        ),
-                      ),
+                    const Icon(
+                      Icons.check_circle,
+                      size: 17,
+                      color: PrepColors.greenBright,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text(
-                        question.options[i],
-                        style: const TextStyle(fontSize: 13.5),
+                      child: BidiText(
+                        '${c.s.answer}: ${question.correctAnswer}',
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
-                    if (i == question.correctIndex)
-                      const Icon(
-                        Icons.check,
-                        size: 16,
-                        color: PrepColors.greenBright,
-                      ),
+                    Icon(
+                      expanded ? Icons.expand_less : Icons.expand_more,
+                      size: 18,
+                      color: PrepColors.muted,
+                    ),
                   ],
                 ),
               ),
-            if (question.explanation.isNotEmpty)
-              Text(
-                question.explanation,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: PrepColors.muted,
-                  height: 1.5,
+            ),
+            if (!expanded)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  c.s.tapToExpand,
+                  style: const TextStyle(fontSize: 11, color: PrepColors.muted),
                 ),
               ),
+            if (expanded) ...[
+              const SizedBox(height: 8),
+              for (var i = 0; i < question.options.length; i++)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: i == question.correctIndex
+                        ? PrepColors.greenSoft
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: i == question.correctIndex
+                          ? PrepColors.greenBright
+                          : PrepColors.border,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 12,
+                        backgroundColor: PrepColors.teal.withValues(
+                          alpha: 0.15,
+                        ),
+                        child: Text(
+                          optionLetter(c, i),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: PrepColors.teal,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: BidiText(
+                          question.options[i],
+                          style: const TextStyle(fontSize: 13.5),
+                        ),
+                      ),
+                      if (i == question.correctIndex)
+                        const Icon(
+                          Icons.check,
+                          size: 16,
+                          color: PrepColors.greenBright,
+                        ),
+                    ],
+                  ),
+                ),
+              InfoBullets(controller: c, info: question.info),
+            ],
           ],
         ),
       ),
@@ -460,7 +604,7 @@ class _CoverSheetQuestionCardState extends State<CoverSheetQuestionCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
+            BidiText(
               q.text,
               style: const TextStyle(
                 fontSize: 14.5,
@@ -479,13 +623,22 @@ class _CoverSheetQuestionCardState extends State<CoverSheetQuestionCard> {
                   color: const Color(0xFFB9E7C3),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Text(
-                  '${widget.controller.s.answer}: ${q.correctAnswer}',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: PrepColors.green,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    BidiText(
+                      '${widget.controller.s.answer}: ${q.correctAnswer}',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: PrepColors.green,
+                      ),
+                    ),
+                    if (q.info.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      InfoBullets(controller: widget.controller, info: q.info),
+                    ],
+                  ],
                 ),
               )
             else

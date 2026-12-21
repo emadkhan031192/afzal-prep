@@ -10,12 +10,13 @@ import 'test_engine.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// تیاری tab: Test preps bar with موضوع · پرانے پرچے · پوسٹ (designs p2–p4, p7).
+/// تیاری tab: موضوع · موضوعات · پوسٹ · پرانے پرچے (fourth Topics section
+/// added 2026-12-21; By Post is department-based).
 class PrepsTab extends StatefulWidget {
   const PrepsTab({super.key, required this.controller, this.initialTab = 0});
   final PrepController controller;
 
-  /// 0 subject, 1 past papers, 2 by post.
+  /// 0 subject, 1 topics, 2 by post, 3 past papers.
   final int initialTab;
 
   @override
@@ -79,10 +80,12 @@ class _PrepsTabState extends State<PrepsTab> {
             Row(
               children: [
                 _tabButton(c.s.subjectTab, 0, const Color(0xFFC0392B)),
-                const SizedBox(width: 8),
-                _tabButton(c.s.pastPapersTab, 1, PrepColors.greenBright),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
+                _tabButton(c.s.topicsTab, 1, PrepColors.teal),
+                const SizedBox(width: 6),
                 _tabButton(c.s.byPostTab, 2, PrepColors.navy),
+                const SizedBox(width: 6),
+                _tabButton(c.s.pastPapersTab, 3, PrepColors.greenBright),
               ],
             ),
             const SizedBox(height: 12),
@@ -101,9 +104,11 @@ class _PrepsTabState extends State<PrepsTab> {
             else if (tab == 0)
               _subjectGrid(c)
             else if (tab == 1)
-              _pastPapers(c)
+              _popularTopics(c)
+            else if (tab == 2)
+              _byPost(c)
             else
-              _byPost(c),
+              _pastPapers(c),
             const SizedBox(height: 14),
             _mockBanner(c),
           ],
@@ -204,6 +209,13 @@ class _PrepsTabState extends State<PrepsTab> {
                 fontWeight: FontWeight.w700,
               ),
             ),
+            Text(
+              c.s.questionsCount(subject.questionCount),
+              style: TextStyle(
+                color: isGold ? PrepColors.ink : Colors.white70,
+                fontSize: 10.5,
+              ),
+            ),
           ],
         ),
       ),
@@ -211,16 +223,23 @@ class _PrepsTabState extends State<PrepsTab> {
   }
 
   Widget _pastPapers(PrepController c) {
-    // Service cards grid with real sample counts (design p4), then shelves.
-    const allServices = [
+    // Service cards grid with real counts (design p4), then shelves.
+    const preferred = [
       'ETEA',
-      'NTS',
+      'KPPSC',
       'FPSC',
       'PPSC',
-      'KPPSC',
+      'NTS',
       'SPSC',
       'BPSC',
       'PTS',
+    ];
+    final present = c.data.services.toSet();
+    final allServices = [
+      for (final s in preferred)
+        if (present.contains(s)) s,
+      for (final s in c.data.services)
+        if (!preferred.contains(s)) s,
     ];
     final counts = <String, int>{};
     for (final p in c.data.papers) {
@@ -301,8 +320,9 @@ class _PrepsTabState extends State<PrepsTab> {
           icon: const Icon(Icons.search, size: 18),
           label: Text(c.s.findPaper),
         ),
-        // Shelves: service sections with year cards (design p7).
-        for (final service in c.data.services) ...[
+        // Shelves: dated papers by service with year cards (design p7).
+        for (final service
+            in c.data.datedPapers.map((p) => p.service).toSet()) ...[
           SectionTitle(
             text: service,
             trailing: TextButton(
@@ -318,8 +338,10 @@ class _PrepsTabState extends State<PrepsTab> {
           Row(
             children: [
               for (final paper
-                  in (c.data.papers.where((p) => p.service == service).toList()
-                        ..sort((a, b) => b.year.compareTo(a.year)))
+                  in (c.data.datedPapers
+                          .where((p) => p.service == service)
+                          .toList()
+                        ..sort((a, b) => (b.year ?? 0).compareTo(a.year ?? 0)))
                       .take(3))
                 Expanded(
                   child: Padding(
@@ -350,7 +372,7 @@ class _PrepsTabState extends State<PrepsTab> {
                               ),
                             ),
                             Text(
-                              c.s.questionsCount(paper.questionIds.length),
+                              c.s.questionsCount(paper.questionCount),
                               style: const TextStyle(
                                 fontSize: 11,
                                 color: PrepColors.muted,
@@ -369,13 +391,58 @@ class _PrepsTabState extends State<PrepsTab> {
     );
   }
 
+  Widget _popularTopics(PrepController c) {
+    final popular = c.data.popularTopics;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          c.s.popularTopics,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
+        ),
+        const SizedBox(height: 10),
+        for (final ref in popular)
+          Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: colorFromHex(ref.subject.colorHex),
+                child: Text(
+                  ref.subject.code.substring(
+                    0,
+                    ref.subject.code.length > 2 ? 2 : ref.subject.code.length,
+                  ),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              title: Text(
+                c.s.topicName(ref.topic),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              subtitle: Text(
+                '${c.s.subjectName(ref.subject)} · '
+                '${c.s.questionsCount(ref.topic.questionCount)}',
+                style: const TextStyle(fontSize: 11.5),
+              ),
+              trailing: const Icon(Icons.chevron_left),
+              onTap: () => openTopic(context, c, ref),
+            ),
+          ),
+      ],
+    );
+  }
+
   Widget _byPost(PrepController c) {
     final services = c.data.services;
-    final types = <String, List<PrepPaper>>{};
-    for (final p in c.data.papers) {
-      types.putIfAbsent(p.postType, () => []).add(p);
-    }
-    final recent = [...c.data.papers]..sort((a, b) => b.year.compareTo(a.year));
+    final recent = [...c.data.datedPapers]
+      ..sort((a, b) => (b.year ?? 0).compareTo(a.year ?? 0));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -458,9 +525,40 @@ class _PrepsTabState extends State<PrepsTab> {
             ),
           ),
         ),
-        SectionTitle(text: c.s.testTypes),
-        for (final entry in types.entries)
-          ..._postTypeRows(c, entry.key, entry.value),
+        SectionTitle(text: c.s.departments),
+        for (final dept in c.data.departments)
+          Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+              leading: const CircleAvatar(
+                backgroundColor: PrepColors.navy,
+                child: Icon(
+                  Icons.apartment_outlined,
+                  color: Colors.white,
+                  size: 19,
+                ),
+              ),
+              title: Text(
+                c.s.ur ? dept.titleUr : dept.titleEn,
+                style: const TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              subtitle: Text(
+                '${dept.posts.length} ${c.s.post} · '
+                '${c.s.questionsCount(dept.questionCount)}',
+                style: const TextStyle(fontSize: 11.5),
+              ),
+              trailing: const Icon(Icons.chevron_left),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) =>
+                      DepartmentScreen(controller: c, department: dept),
+                ),
+              ),
+            ),
+          ),
         SectionTitle(text: c.s.recentPapers),
         for (final paper in recent.take(5))
           PaperRow(controller: c, paper: paper),
@@ -474,57 +572,6 @@ class _PrepsTabState extends State<PrepsTab> {
         ),
       ],
     );
-  }
-
-  List<Widget> _postTypeRows(
-    PrepController c,
-    String postType,
-    List<PrepPaper> papers,
-  ) {
-    final posts = papers.map((p) => p.post).toSet().toList()..sort();
-    final typeLabel = switch (postType) {
-      'Teaching' => c.s.t('تدریس', 'Teaching'),
-      'Medical' => c.s.t('طب', 'Medical'),
-      'Clerk' => c.s.t('کلرک', 'Clerk'),
-      'Police' => c.s.t('پولیس', 'Police'),
-      _ => postType,
-    };
-    return [
-      Padding(
-        padding: const EdgeInsets.only(top: 6, bottom: 2),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                '$typeLabel (${posts.join(', ')})',
-                style: const TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
-            Text(
-              '${papers.length}',
-              style: const TextStyle(color: PrepColors.muted),
-            ),
-          ],
-        ),
-      ),
-      for (final post in posts)
-        ListTile(
-          dense: true,
-          contentPadding: EdgeInsets.zero,
-          title: Text(post, style: const TextStyle(fontSize: 13.5)),
-          trailing: const Icon(Icons.chevron_left, size: 18),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) =>
-                  PostPage(controller: c, postType: postType, post: post),
-            ),
-          ),
-        ),
-      const Divider(height: 8),
-    ];
   }
 
   Widget _mockBanner(PrepController c) {

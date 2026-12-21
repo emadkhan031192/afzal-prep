@@ -14,9 +14,9 @@ void main() {
       await controller.setLanguage(AppLanguage.english);
       await controller.setTextSize(TextSizeChoice.large);
       await controller.setHintsEnabled(false);
-      await controller.markStudied(['mountains-01']);
-      await controller.toggleSaved('mountains-02');
-      await controller.toggleSavedPaper('sample-paper');
+      await controller.markStudied(['1']);
+      await controller.toggleSaved('2');
+      await controller.toggleSavedPaper('paper-1');
 
       final restored = await PrepController.load(
         data: fixtureData(),
@@ -26,9 +26,9 @@ void main() {
       expect(restored.language, AppLanguage.english);
       expect(restored.textSize, TextSizeChoice.large);
       expect(restored.hintsEnabled, isFalse);
-      expect(restored.studiedQuestionIds, contains('mountains-01'));
-      expect(restored.savedQuestionIds, contains('mountains-02'));
-      expect(restored.savedPaperIds, contains('sample-paper'));
+      expect(restored.studiedQuestionIds, contains('1'));
+      expect(restored.savedQuestionIds, contains('2'));
+      expect(restored.savedPaperIds, contains('paper-1'));
       expect(
         restored.studiedCountForTopic(
           restored.data.subjects.first.topics.first,
@@ -61,7 +61,7 @@ void main() {
       sourceLabel: 'KPPSC SST 2023',
     );
     expect(controller.wrongAnswers, hasLength(1));
-    expect(controller.wrongAnswers.first.questionId, 'mountains-01');
+    expect(controller.wrongAnswers.first.questionId, '1');
     expect(controller.wrongAnswers.first.chosenIndex, 2);
 
     // Re-practice and get it right: entry clears.
@@ -82,13 +82,13 @@ void main() {
       data: fixtureData(),
       store: store,
     );
-    expect(restored.wrongAnswers.single.questionId, 'mountains-02');
+    expect(restored.wrongAnswers.single.questionId, '2');
   });
 
   test('old v1 prefs (incl. prep_mode) load without crashing', () async {
     final store = InMemoryPrepStore()
       ..strings['prep_mode'] = 'assessment'
-      ..sets['prep_studied_question_ids'] = {'mountains-01'}
+      ..sets['prep_studied_question_ids'] = {'1'}
       ..bools['prep_hints_enabled'] = false;
     final restored = await PrepController.load(
       data: fixtureData(),
@@ -96,6 +96,6 @@ void main() {
     );
     expect(restored.language, AppLanguage.urdu);
     expect(restored.hintsEnabled, isFalse);
-    expect(restored.studiedQuestionIds, contains('mountains-01'));
+    expect(restored.studiedQuestionIds, contains('1'));
   });
 }

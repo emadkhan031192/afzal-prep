@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'content_screens.dart';
 import 'models.dart';
 import 'prep_controller.dart';
 import 'results_screen.dart';
@@ -37,7 +38,7 @@ TestConfig configFor(
 }) {
   return TestConfig(
     title: title,
-    subtitle: c.data.sampleData ? c.s.sampleLabel : title,
+    subtitle: title,
     questions: questions,
     style: style,
     sourceType: sourceType,
@@ -154,17 +155,28 @@ class MethodChooserScreen extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () => startTest(
-          context,
-          c,
-          configFor(
+        onTap: () {
+          // Real OMR sheet has 4 bubbles: OMR draws 4-option questions only.
+          final pool = style == TestStyle.omr
+              ? questions.where((q) => q.options.length == 4).toList()
+              : questions;
+          if (pool.isEmpty) {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(c.s.noResults)));
+            return;
+          }
+          startTest(
+            context,
             c,
-            title: title,
-            questions: questions,
-            style: style,
-            sourceType: sourceType,
-          ),
-        ),
+            configFor(
+              c,
+              title: title,
+              questions: pool,
+              style: style,
+              sourceType: sourceType,
+            ),
+          );
+        },
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Row(
@@ -472,11 +484,12 @@ class _CustomTestScreenState extends State<CustomTestScreen> {
       subjectIds: subjectIds,
       topicIds: topicIds,
     );
-    final topics = c.data.allTopics
-        .where(
-          (ref) => subjectIds.isEmpty || subjectIds.contains(ref.subject.id),
-        )
-        .toList();
+    final topics = subjectIds.isEmpty
+        ? const <TopicRef>[]
+        : c.data.allTopics
+              .where((ref) => subjectIds.contains(ref.subject.id))
+              .take(80)
+              .toList();
 
     return Scaffold(
       body: SafeArea(
@@ -570,24 +583,44 @@ class _CustomTestScreenState extends State<CustomTestScreen> {
             ),
             const SizedBox(height: 12),
             Text(
-              c.s.availableQuestions(pool.length),
+              c.s.availableQuestions(
+                subjectIds.isEmpty
+                    ? pool.length
+                    : c.data.subjects
+                          .where((x) => subjectIds.contains(x.id))
+                          .fold(0, (sum, x) => sum + x.questionCount),
+              ),
               style: const TextStyle(fontSize: 12.5, color: PrepColors.muted),
             ),
             const SizedBox(height: 16),
             FilledButton(
-              onPressed: pool.isEmpty
-                  ? null
-                  : () => showMethodChooser(
-                      context,
-                      c,
-                      title: c.s.customTest,
-                      questions: createTestQuestions(
-                        pool,
-                        count,
-                        seed: DateTime.now().millisecondsSinceEpoch,
-                      ),
-                      sourceType: ContentSourceType.custom,
-                    ),
+              onPressed: () async {
+                for (final subject in c.data.subjects.where(
+                  (x) => subjectIds.contains(x.id),
+                )) {
+                  if (!await ensurePackUi(context, c, subject.packId)) {
+                    return;
+                  }
+                }
+                if (!context.mounted) return;
+                final freshPool = customTestPool(
+                  c.data,
+                  subjectIds: subjectIds,
+                  topicIds: topicIds,
+                );
+                if (freshPool.isEmpty) return;
+                showMethodChooser(
+                  context,
+                  c,
+                  title: c.s.customTest,
+                  questions: createTestQuestions(
+                    freshPool,
+                    count,
+                    seed: DateTime.now().millisecondsSinceEpoch,
+                  ),
+                  sourceType: ContentSourceType.custom,
+                );
+              },
               child: Text(c.s.createTest),
             ),
           ],

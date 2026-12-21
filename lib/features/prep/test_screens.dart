@@ -231,7 +231,7 @@ class _TestScreenState extends State<TestScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: Text(
+                  child: BidiText(
                     q.text,
                     style: const TextStyle(
                       fontSize: 16,
@@ -278,7 +278,7 @@ class _TestScreenState extends State<TestScreen> {
                     child: Row(
                       children: [
                         Expanded(
-                          child: Text(
+                          child: BidiText(
                             q.options[i],
                             style: const TextStyle(fontSize: 14.5),
                           ),
@@ -516,7 +516,7 @@ class _TestScreenState extends State<TestScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            Text(
+            BidiText(
               q.text,
               style: const TextStyle(
                 fontSize: 16,
@@ -560,7 +560,7 @@ class _TestScreenState extends State<TestScreen> {
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(
+                          child: BidiText(
                             q.options[i],
                             style: const TextStyle(fontSize: 14.5),
                           ),
@@ -579,17 +579,10 @@ class _TestScreenState extends State<TestScreen> {
                   ),
                 ),
               ),
-            if (_instantShowAnswer && q.explanation.isNotEmpty)
+            if (_instantShowAnswer && q.info.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 4, bottom: 8),
-                child: Text(
-                  q.explanation,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: PrepColors.muted,
-                    height: 1.55,
-                  ),
-                ),
+                child: InfoBullets(controller: c, info: q.info),
               ),
             const SizedBox(height: 8),
             FilledButton(
@@ -856,7 +849,7 @@ class _TestScreenState extends State<TestScreen> {
                       padding: const EdgeInsets.all(16),
                       child: ListView(
                         children: [
-                          Text(
+                          BidiText(
                             q.text,
                             style: const TextStyle(
                               fontSize: 17,
@@ -897,15 +890,8 @@ class _TestScreenState extends State<TestScreen> {
                                 ),
                               ),
                             ),
-                          if (chosen != null && q.explanation.isNotEmpty)
-                            Text(
-                              q.explanation,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: PrepColors.muted,
-                                height: 1.55,
-                              ),
-                            ),
+                          if (chosen != null && q.info.isNotEmpty)
+                            InfoBullets(controller: c, info: q.info),
                         ],
                       ),
                     ),

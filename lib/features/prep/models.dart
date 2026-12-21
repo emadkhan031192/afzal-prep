@@ -30,20 +30,21 @@ class PrepQuestion {
     required this.text,
     required this.options,
     required this.correctIndex,
-    required this.explanation,
-    required this.hint,
+    this.urduText,
+    this.info = const [],
   });
 
-  factory PrepQuestion.fromJson(Map<String, dynamic> json) {
+  /// Pack/starter record: {i,q,u,o,a,info,s,t}
+  factory PrepQuestion.fromPackJson(Map<String, dynamic> json) {
     return PrepQuestion(
-      id: json['id'] as String,
-      subjectId: json['subjectId'] as String,
-      topicId: json['topicId'] as String,
-      text: json['text'] as String,
-      options: (json['options'] as List<dynamic>).cast<String>(),
-      correctIndex: json['correctIndex'] as int,
-      explanation: json['explanation'] as String? ?? '',
-      hint: json['hint'] as String? ?? '',
+      id: '${json['i']}',
+      subjectId: json['s'] as String? ?? 'general',
+      topicId: json['t'] as String? ?? '',
+      text: json['q'] as String? ?? '',
+      urduText: json['u'] as String?,
+      options: ((json['o'] as List<dynamic>?) ?? const []).cast<String>(),
+      correctIndex: json['a'] as int? ?? 0,
+      info: ((json['info'] as List<dynamic>?) ?? const []).cast<String>(),
     );
   }
 
@@ -51,39 +52,39 @@ class PrepQuestion {
   final String subjectId;
   final String topicId;
   final String text;
+  final String? urduText;
   final List<String> options;
   final int correctIndex;
-  final String explanation;
-  final String hint;
 
-  String get correctAnswer => options[correctIndex];
+  /// اضافی معلومات bullets (renamed/reformatted at conversion).
+  final List<String> info;
+
+  String get correctAnswer =>
+      options.isEmpty ? '' : options[correctIndex.clamp(0, options.length - 1)];
+  String get hint => info.isEmpty ? '' : info.first;
   bool get isUrdu => containsUrdu(text);
 }
 
 class PrepTopic {
-  const PrepTopic({
+  PrepTopic({
     required this.id,
     required this.titleEn,
     required this.titleUr,
-    required this.facts,
-    required this.questionIds,
-  });
-
-  factory PrepTopic.fromJson(Map<String, dynamic> json) {
-    return PrepTopic(
-      id: json['id'] as String,
-      titleEn: json['titleEn'] as String,
-      titleUr: json['titleUr'] as String,
-      facts: (json['facts'] as List<dynamic>).cast<String>(),
-      questionIds: (json['questionIds'] as List<dynamic>).cast<String>(),
-    );
-  }
+    required this.questionCount,
+    required this.packId,
+    this.facts = const [],
+    List<String>? questionIds,
+  }) : questionIds = questionIds ?? <String>[];
 
   final String id;
   final String titleEn;
   final String titleUr;
+  final int questionCount;
+  final String packId;
   final List<String> facts;
-  final List<String> questionIds;
+
+  /// Filled when the owning pack is loaded.
+  List<String> questionIds;
 }
 
 class PrepSubject {
@@ -93,31 +94,19 @@ class PrepSubject {
     required this.nameEn,
     required this.nameUr,
     required this.colorHex,
+    required this.questionCount,
+    required this.packId,
     required this.topics,
   });
-
-  factory PrepSubject.fromJson(Map<String, dynamic> json) {
-    return PrepSubject(
-      id: json['id'] as String,
-      code: json['code'] as String,
-      nameEn: json['nameEn'] as String,
-      nameUr: json['nameUr'] as String,
-      colorHex: json['color'] as String,
-      topics: (json['topics'] as List<dynamic>)
-          .map((item) => PrepTopic.fromJson(item as Map<String, dynamic>))
-          .toList(growable: false),
-    );
-  }
 
   final String id;
   final String code;
   final String nameEn;
   final String nameUr;
   final String colorHex;
+  final int questionCount;
+  final String packId;
   final List<PrepTopic> topics;
-
-  int get questionCount =>
-      topics.fold(0, (sum, topic) => sum + topic.questionIds.length);
 }
 
 class TopicRef {
@@ -126,39 +115,104 @@ class TopicRef {
   final PrepTopic topic;
 }
 
+/// A dated past paper OR an honestly-labelled compilation set.
 class PrepPaper {
-  const PrepPaper({
+  PrepPaper({
     required this.id,
     required this.title,
     required this.service,
     required this.post,
-    required this.postType,
+    required this.departmentId,
     required this.year,
-    required this.sourceLabel,
-    required this.questionIds,
-  });
-
-  factory PrepPaper.fromJson(Map<String, dynamic> json) {
-    return PrepPaper(
-      id: json['id'] as String,
-      title: json['title'] as String,
-      service: json['service'] as String,
-      post: json['post'] as String,
-      postType: json['postType'] as String,
-      year: json['year'] as int,
-      sourceLabel: json['sourceLabel'] as String,
-      questionIds: (json['questionIds'] as List<dynamic>).cast<String>(),
-    );
-  }
+    required this.questionCount,
+    required this.packId,
+    required this.isSet,
+    List<String>? questionIds,
+  }) : questionIds = questionIds ?? <String>[];
 
   final String id;
   final String title;
-  final String service;
+  final String service; // '' when unknown
   final String post;
-  final String postType;
-  final int year;
-  final String sourceLabel;
-  final List<String> questionIds;
+  final String departmentId;
+  final int? year; // null for compilations — never invented
+  final int questionCount;
+  final String packId;
+  final bool isSet;
+  List<String> questionIds;
+
+  String get sourceLabel =>
+      [if (service.isNotEmpty) service, if (year != null) '$year'].join(' · ');
+}
+
+class PrepPost {
+  const PrepPost({
+    required this.id,
+    required this.titleEn,
+    required this.questionCount,
+    required this.sets,
+  });
+  final String id;
+  final String titleEn;
+  final int questionCount;
+  final List<PrepPaper> sets;
+}
+
+class PrepDepartment {
+  const PrepDepartment({
+    required this.id,
+    required this.titleEn,
+    required this.titleUr,
+    required this.questionCount,
+    required this.packId,
+    required this.posts,
+  });
+  final String id;
+  final String titleEn;
+  final String titleUr;
+  final int questionCount;
+  final String packId;
+  final List<PrepPost> posts;
+}
+
+class PackInfo {
+  const PackInfo({
+    required this.id,
+    required this.kind,
+    required this.titleEn,
+    required this.titleUr,
+    required this.questionCount,
+    required this.file,
+    required this.gzipBytes,
+    required this.sha256,
+  });
+
+  factory PackInfo.fromJson(Map<String, dynamic> json) => PackInfo(
+    id: json['id'] as String,
+    kind: json['kind'] as String? ?? '',
+    titleEn: json['titleEn'] as String? ?? '',
+    titleUr: json['titleUr'] as String? ?? '',
+    questionCount: json['questionCount'] as int? ?? 0,
+    file: json['file'] as String? ?? '',
+    gzipBytes: json['gzipBytes'] as int? ?? 0,
+    sha256: json['sha256'] as String? ?? '',
+  );
+
+  final String id;
+  final String kind;
+  final String titleEn;
+  final String titleUr;
+  final int questionCount;
+  final String file;
+  final int gzipBytes;
+  final String sha256;
+
+  String get sizeLabel {
+    if (gzipBytes >= 1024 * 1024) {
+      return '${(gzipBytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    }
+    return '${(gzipBytes / 1024).ceil()} KB';
+  }
 }
 
 class SyllabusSubject {
@@ -229,48 +283,188 @@ class SyllabusEntry {
   int get totalQuestions => subjects.fold(0, (s, e) => s + e.questions);
 }
 
+/// Catalog (bundled index) + loaded question pool (starter + packs).
 class PrepData {
   PrepData({
-    required this.sampleData,
-    required this.sampleNoticeEn,
-    required this.sampleNoticeUr,
+    required this.totalQuestions,
     required this.subjects,
-    required this.questions,
+    required this.departments,
     required this.papers,
+    required this.popularTopics,
+    required this.packs,
     this.syllabus = const [],
-  }) : questionById = {for (final q in questions) q.id: q},
-       subjectById = {for (final s in subjects) s.id: s};
+  }) : subjectById = {for (final s in subjects) s.id: s},
+       packById = {for (final p in packs) p.id: p};
 
-  factory PrepData.fromJsonString(String source) {
-    final json = jsonDecode(source) as Map<String, dynamic>;
+  factory PrepData.fromCatalogJson(
+    String catalogSource, {
+    List<SyllabusEntry> syllabus = const [],
+  }) {
+    final json = jsonDecode(catalogSource) as Map<String, dynamic>;
+    final subjects = <PrepSubject>[];
+    for (final raw in (json['subjects'] as List<dynamic>? ?? const [])) {
+      final s = raw as Map<String, dynamic>;
+      subjects.add(
+        PrepSubject(
+          id: s['id'] as String,
+          code: s['code'] as String? ?? '',
+          nameEn: s['titleEn'] as String? ?? '',
+          nameUr: s['titleUr'] as String? ?? (s['titleEn'] as String? ?? ''),
+          colorHex: s['color'] as String? ?? '#1E7A46',
+          questionCount: s['questionCount'] as int? ?? 0,
+          packId: s['packId'] as String? ?? '',
+          topics: [
+            for (final traw in (s['topics'] as List<dynamic>? ?? const []))
+              PrepTopic(
+                id: (traw as Map<String, dynamic>)['id'] as String,
+                titleEn: traw['titleEn'] as String? ?? '',
+                titleUr:
+                    traw['titleUr'] as String? ??
+                    (traw['titleEn'] as String? ?? ''),
+                questionCount: traw['questionCount'] as int? ?? 0,
+                packId: s['packId'] as String? ?? '',
+              ),
+          ],
+        ),
+      );
+    }
+
+    PrepPaper paperFrom(Map<String, dynamic> p, {required bool isSet}) {
+      return PrepPaper(
+        id: p['id'] as String,
+        title: p['titleEn'] as String? ?? '',
+        service: p['service'] as String? ?? '',
+        post: p['postTitle'] as String? ?? (p['post'] as String? ?? ''),
+        departmentId: p['departmentId'] as String? ?? 'other',
+        year: p['year'] as int?,
+        questionCount: p['questionCount'] as int? ?? 0,
+        packId: p['packId'] as String? ?? '',
+        isSet: isSet,
+      );
+    }
+
+    final departments = <PrepDepartment>[];
+    final allSets = <PrepPaper>[];
+    for (final raw in (json['departments'] as List<dynamic>? ?? const [])) {
+      final d = raw as Map<String, dynamic>;
+      final posts = <PrepPost>[];
+      for (final praw in (d['posts'] as List<dynamic>? ?? const [])) {
+        final post = praw as Map<String, dynamic>;
+        final sets = <PrepPaper>[];
+        for (final sraw in (post['sets'] as List<dynamic>? ?? const [])) {
+          final setMap = Map<String, dynamic>.from(
+            sraw as Map<String, dynamic>,
+          );
+          setMap['departmentId'] ??= d['id'];
+          setMap['postTitle'] ??= post['titleEn'];
+          setMap['packId'] ??= d['packId'];
+          final set = paperFrom(setMap, isSet: setMap['year'] == null);
+          sets.add(set);
+          allSets.add(set);
+        }
+        posts.add(
+          PrepPost(
+            id: post['id'] as String,
+            titleEn: post['titleEn'] as String? ?? '',
+            questionCount: post['questionCount'] as int? ?? 0,
+            sets: sets,
+          ),
+        );
+      }
+      departments.add(
+        PrepDepartment(
+          id: d['id'] as String,
+          titleEn: d['titleEn'] as String? ?? '',
+          titleUr: d['titleUr'] as String? ?? (d['titleEn'] as String? ?? ''),
+          questionCount: d['questionCount'] as int? ?? 0,
+          packId: d['packId'] as String? ?? '',
+          posts: posts,
+        ),
+      );
+    }
+
+    final papers = <PrepPaper>[
+      for (final raw in (json['papers'] as List<dynamic>? ?? const []))
+        paperFrom(raw as Map<String, dynamic>, isSet: false),
+    ];
+    // Sets also reachable via paperById for saved/continue.
+    final paperIds = papers.map((p) => p.id).toSet();
+    for (final set in allSets) {
+      if (paperIds.add(set.id)) papers.add(set);
+    }
+
+    final popular = <TopicRef>[];
+    final subjectMap = {for (final s in subjects) s.id: s};
+    for (final raw in (json['popularTopics'] as List<dynamic>? ?? const [])) {
+      final p = raw as Map<String, dynamic>;
+      final subject = subjectMap[p['subjectId']];
+      if (subject == null) continue;
+      for (final topic in subject.topics) {
+        if (topic.id == p['topicId']) {
+          popular.add(TopicRef(subject: subject, topic: topic));
+          break;
+        }
+      }
+    }
+
     return PrepData(
-      sampleData: json['sampleData'] as bool? ?? false,
-      sampleNoticeEn: json['sampleNoticeEn'] as String? ?? '',
-      sampleNoticeUr: json['sampleNoticeUr'] as String? ?? '',
-      subjects: (json['subjects'] as List<dynamic>)
-          .map((item) => PrepSubject.fromJson(item as Map<String, dynamic>))
-          .toList(growable: false),
-      questions: (json['questions'] as List<dynamic>)
-          .map((item) => PrepQuestion.fromJson(item as Map<String, dynamic>))
-          .toList(growable: false),
-      papers: (json['papers'] as List<dynamic>)
-          .map((item) => PrepPaper.fromJson(item as Map<String, dynamic>))
-          .toList(growable: false),
-      syllabus: ((json['syllabus'] as List<dynamic>?) ?? const [])
-          .map((item) => SyllabusEntry.fromJson(item as Map<String, dynamic>))
-          .toList(growable: false),
+      totalQuestions: json['totalQuestions'] as int? ?? 0,
+      subjects: subjects,
+      departments: departments,
+      papers: papers,
+      popularTopics: popular,
+      packs: [
+        for (final raw in (json['packs'] as List<dynamic>? ?? const []))
+          PackInfo.fromJson(raw as Map<String, dynamic>),
+      ],
+      syllabus: syllabus,
     );
   }
 
-  final bool sampleData;
-  final String sampleNoticeEn;
-  final String sampleNoticeUr;
+  final int totalQuestions;
   final List<PrepSubject> subjects;
-  final List<PrepQuestion> questions;
+  final List<PrepDepartment> departments;
+
+  /// Dated papers first, then compilation sets.
   final List<PrepPaper> papers;
+  final List<TopicRef> popularTopics;
+  final List<PackInfo> packs;
   final List<SyllabusEntry> syllabus;
-  final Map<String, PrepQuestion> questionById;
   final Map<String, PrepSubject> subjectById;
+  final Map<String, PackInfo> packById;
+
+  /// Loaded questions (starter + downloaded packs), keyed by id.
+  final Map<String, PrepQuestion> questionById = {};
+  final Set<String> loadedPackIds = {};
+
+  List<PrepQuestion> get questions => questionById.values.toList();
+
+  /// Merges a pack/starter JSON payload into the pool and wires set ids.
+  void ingestPackJson(Map<String, dynamic> json) {
+    final packId = json['packId'] as String? ?? '';
+    for (final raw in (json['questions'] as List<dynamic>? ?? const [])) {
+      final q = PrepQuestion.fromPackJson(raw as Map<String, dynamic>);
+      questionById[q.id] = q;
+    }
+    final setIds = <String, List<String>>{};
+    for (final raw in (json['sets'] as List<dynamic>? ?? const [])) {
+      final set = raw as Map<String, dynamic>;
+      setIds[set['id'] as String] = [
+        for (final id in (set['q'] as List<dynamic>? ?? const [])) '$id',
+      ];
+    }
+    for (final subject in subjects) {
+      for (final topic in subject.topics) {
+        final ids = setIds[topic.id];
+        if (ids != null) topic.questionIds = ids;
+      }
+    }
+    for (final paper in papers) {
+      final ids = setIds[paper.id];
+      if (ids != null) paper.questionIds = ids;
+    }
+    if (packId.isNotEmpty) loadedPackIds.add(packId);
+  }
 
   List<PrepQuestion> questionsByIds(Iterable<String> ids) {
     return ids
@@ -299,13 +493,23 @@ class PrepData {
     return null;
   }
 
+  PrepDepartment? departmentById(String id) {
+    for (final d in departments) {
+      if (d.id == id) return d;
+    }
+    return null;
+  }
+
   List<String> get services {
     final seen = <String>{};
     return [
       for (final p in papers)
-        if (seen.add(p.service)) p.service,
+        if (p.service.isNotEmpty && seen.add(p.service)) p.service,
     ];
   }
+
+  List<PrepPaper> get datedPapers =>
+      papers.where((p) => !p.isSet && p.year != null).toList();
 }
 
 class TestConfig {

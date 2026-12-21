@@ -6,69 +6,140 @@ PrepQuestion fixtureQuestion(
   String subjectId = 'gk',
   String topicId = 'mountains',
   int correctIndex = 0,
+  int optionCount = 4,
 }) {
   return PrepQuestion(
     id: id,
     subjectId: subjectId,
     topicId: topicId,
     text: 'پاکستان کی سب سے بلند چوٹی کون سی ہے؟',
-    options: const ['کے ٹو', 'نانگا پربت', 'ترچ میر', 'راکاپوشی'],
+    options: const [
+      'کے ٹو',
+      'نانگا پربت',
+      'ترچ میر',
+      'راکاپوشی',
+      'ان میں سے کوئی نہیں',
+    ].take(optionCount).toList(),
     correctIndex: correctIndex,
-    explanation: 'کے ٹو پاکستان کی بلند ترین چوٹی ہے۔',
-    hint: 'یہ دنیا کی دوسری بلند ترین چوٹی ہے۔',
+    info: const ['کے ٹو پاکستان کی بلند ترین چوٹی ہے۔'],
   );
 }
 
 PrepData fixtureData() {
-  final questions = [
-    fixtureQuestion('mountains-01'),
-    fixtureQuestion('mountains-02', correctIndex: 1),
-    fixtureQuestion(
-      'synonyms-01',
-      subjectId: 'english',
-      topicId: 'synonyms',
-      correctIndex: 1,
-    ),
-  ];
-  return PrepData(
-    sampleData: true,
-    sampleNoticeEn: 'Sample data',
-    sampleNoticeUr: 'نمونہ ڈیٹا',
-    subjects: const [
-      PrepSubject(
-        id: 'gk',
-        code: 'GK',
-        nameEn: 'General Knowledge',
-        nameUr: 'جنرل نالج',
-        colorHex: '#D97706',
-        topics: [
-          PrepTopic(
-            id: 'mountains',
-            titleEn: 'Mountains',
-            titleUr: 'پہاڑ',
-            facts: ['کے ٹو کی بلندی 8,611 میٹر ہے۔'],
-            questionIds: ['mountains-01', 'mountains-02'],
+  final mountains = PrepTopic(
+    id: 'mountains',
+    titleEn: 'Mountains',
+    titleUr: 'پہاڑ',
+    questionCount: 2,
+    packId: 'subject-gk',
+    questionIds: ['1', '2'],
+  );
+  final synonyms = PrepTopic(
+    id: 'synonyms',
+    titleEn: 'Synonyms',
+    titleUr: 'مترادف',
+    questionCount: 1,
+    packId: 'subject-english',
+    questionIds: ['3'],
+  );
+  final gk = PrepSubject(
+    id: 'gk',
+    code: 'GK',
+    nameEn: 'General Knowledge',
+    nameUr: 'جنرل نالج',
+    colorHex: '#D97706',
+    questionCount: 2,
+    packId: 'subject-gk',
+    topics: [mountains],
+  );
+  final english = PrepSubject(
+    id: 'english',
+    code: 'ENG',
+    nameEn: 'English',
+    nameUr: 'انگریزی',
+    colorHex: '#2563EB',
+    questionCount: 1,
+    packId: 'subject-english',
+    topics: [synonyms],
+  );
+  final paper = PrepPaper(
+    id: 'paper-1',
+    title: 'KPPSC SST 2023',
+    service: 'KPPSC',
+    post: 'SST',
+    departmentId: 'education',
+    year: 2023,
+    questionCount: 2,
+    packId: 'papers',
+    isSet: false,
+    questionIds: ['1', '3'],
+  );
+  final set = PrepPaper(
+    id: 'set-1',
+    title: 'Police Constable Questions',
+    service: '',
+    post: 'Police Constable',
+    departmentId: 'police',
+    year: null,
+    questionCount: 2,
+    packId: 'dept-police',
+    isSet: true,
+    questionIds: ['1', '2'],
+  );
+  final data = PrepData(
+    totalQuestions: 3,
+    subjects: [gk, english],
+    departments: [
+      PrepDepartment(
+        id: 'police',
+        titleEn: 'Police',
+        titleUr: 'پولیس',
+        questionCount: 2,
+        packId: 'dept-police',
+        posts: [
+          PrepPost(
+            id: 'police-constable',
+            titleEn: 'Police Constable',
+            questionCount: 2,
+            sets: [set],
           ),
         ],
       ),
-      PrepSubject(
-        id: 'english',
-        code: 'ENG',
-        nameEn: 'English',
-        nameUr: 'انگریزی',
-        colorHex: '#2563EB',
-        topics: [
-          PrepTopic(
-            id: 'synonyms',
-            titleEn: 'Synonyms',
-            titleUr: 'مترادف',
-            facts: ['Synonyms have similar meanings.'],
-            questionIds: ['synonyms-01'],
-          ),
+      PrepDepartment(
+        id: 'education',
+        titleEn: 'Education',
+        titleUr: 'تعلیم',
+        questionCount: 2,
+        packId: 'dept-education',
+        posts: [
+          PrepPost(id: 'sst', titleEn: 'SST', questionCount: 2, sets: [paper]),
         ],
       ),
     ],
-    questions: questions,
+    papers: [paper, set],
+    popularTopics: [TopicRef(subject: gk, topic: mountains)],
+    packs: const [
+      PackInfo(
+        id: 'subject-gk',
+        kind: 'subject',
+        titleEn: 'General Knowledge',
+        titleUr: 'جنرل نالج',
+        questionCount: 2,
+        file: 'packs/subject-gk.json.gz',
+        gzipBytes: 1024,
+        sha256: 'abc',
+      ),
+      PackInfo(
+        id: 'dept-police',
+        kind: 'department',
+        titleEn: 'Police',
+        titleUr: 'پولیس',
+        questionCount: 2,
+        file: 'packs/dept-police.json.gz',
+        gzipBytes: 2048,
+        sha256: 'def',
+      ),
+    ],
     syllabus: const [
       SyllabusEntry(
         id: 'sample-syllabus',
@@ -90,19 +161,21 @@ PrepData fixtureData() {
         ],
       ),
     ],
-    papers: const [
-      PrepPaper(
-        id: 'sample-paper',
-        title: 'KPPSC SST 2023',
-        service: 'KPPSC',
-        post: 'SST',
-        postType: 'Teaching',
-        year: 2023,
-        sourceLabel: 'Sample paper',
-        questionIds: ['mountains-01', 'synonyms-01'],
-      ),
-    ],
   );
+  for (final q in [
+    fixtureQuestion('1'),
+    fixtureQuestion('2', correctIndex: 1),
+    fixtureQuestion(
+      '3',
+      subjectId: 'english',
+      topicId: 'synonyms',
+      correctIndex: 1,
+    ),
+  ]) {
+    data.questionById[q.id] = q;
+  }
+  data.loadedPackIds.addAll(['starter', 'subject-gk', 'papers', 'dept-police']);
+  return data;
 }
 
 PrepController fixtureController({

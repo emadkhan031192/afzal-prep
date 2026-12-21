@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models.dart';
+import 'pack_manager.dart';
 import 'strings.dart';
 
 abstract class PrepStore {
@@ -106,7 +107,11 @@ class PrepController extends ChangeNotifier {
     List<WrongAnswer>? wrongAnswers,
     List<ResultRecord>? results,
     this.lastActivity,
-  }) : studiedQuestionIds = studiedQuestionIds ?? <String>{},
+    PackManager? packManager,
+    Set<String>? downloadedPackIds,
+  }) : packManager = packManager ?? PackManager(),
+       downloadedPackIds = downloadedPackIds ?? <String>{},
+       studiedQuestionIds = studiedQuestionIds ?? <String>{},
        savedQuestionIds = savedQuestionIds ?? <String>{},
        savedPaperIds = savedPaperIds ?? <String>{},
        wrongAnswers = wrongAnswers ?? <WrongAnswer>[],
@@ -123,6 +128,7 @@ class PrepController extends ChangeNotifier {
   static const wrongKey = 'prep_wrong_answers';
   static const resultsKey = 'prep_results';
   static const lastActivityKey = 'prep_last_activity';
+  static const downloadedPacksKey = 'prep_downloaded_pack_ids';
 
   final PrepData data;
   final PrepStore store;
@@ -135,6 +141,8 @@ class PrepController extends ChangeNotifier {
   final List<WrongAnswer> wrongAnswers;
   final List<ResultRecord> results;
   LastActivity? lastActivity;
+  final PackManager packManager;
+  final Set<String> downloadedPackIds;
 
   S get s => S(language);
 
@@ -188,6 +196,7 @@ class PrepController extends ChangeNotifier {
         ResultRecord.fromJson,
       ),
       lastActivity: last,
+      downloadedPackIds: await store.loadStringSet(downloadedPacksKey),
     );
   }
 
@@ -291,8 +300,52 @@ class PrepController extends ChangeNotifier {
   }
 
   double progressForTopic(PrepTopic topic) {
-    if (topic.questionIds.isEmpty) return 0;
-    return studiedCountForTopic(topic) / topic.questionIds.length;
+    if (topic.questionCount == 0) return 0;
+    return studiedCountForTopic(topic) / topic.questionCount;
+  }
+
+  bool isPackDownloaded(String packId) =>
+      downloadedPackIds.contains(packId) || data.loadedPackIds.contains(packId);
+
+  /// Ensures a pack's questions are in memory: cached file first, then
+  /// download with progress. Returns false on failure (offline etc).
+  Future<bool> ensurePack(
+    String packId, {
+    void Function(double progress)? onProgress,
+  }) async {
+    if (data.loadedPackIds.contains(packId)) return true;
+    if (await packManager.loadCached(data, packId)) {
+      downloadedPackIds.add(packId);
+      notifyListeners();
+      return true;
+    }
+    final pack = data.packById[packId];
+    if (pack == null) return false;
+    try {
+      await packManager.download(data, pack, onProgress: onProgress);
+    } catch (_) {
+      return false;
+    }
+    downloadedPackIds.add(packId);
+    notifyListeners();
+    await store.saveStringSet(downloadedPacksKey, downloadedPackIds);
+    return true;
+  }
+
+  Future<void> deletePack(String packId) async {
+    await packManager.delete(packId);
+    downloadedPackIds.remove(packId);
+    data.loadedPackIds.remove(packId);
+    notifyListeners();
+    await store.saveStringSet(downloadedPacksKey, downloadedPackIds);
+  }
+
+  /// Loads every previously downloaded pack from cache (startup).
+  Future<void> restoreDownloadedPacks() async {
+    for (final packId in downloadedPackIds.toList()) {
+      await packManager.loadCached(data, packId);
+    }
+    notifyListeners();
   }
 
   int studiedCountForPaper(PrepPaper paper) {

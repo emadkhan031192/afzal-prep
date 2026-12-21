@@ -41,6 +41,32 @@ class S {
   String get noResults => t('کوئی نتیجہ نہیں ملا', 'No results found');
 
   String get subjectTab => t('موضوع', 'Subject');
+  String get topicsTab => t('موضوعات', 'Topics');
+  String get popularTopics => t('مقبول موضوعات', 'Popular topics');
+  String get study => t('مطالعہ', 'Study');
+  String get test => t('ٹیسٹ', 'Test');
+  String get studySub =>
+      t('جوابات سمیت پڑھیں، دہرائیں', 'Read with answers, revise');
+  String get testSub =>
+      t('OMR، فوری مشق یا کاغذی شیٹ', 'OMR, instant or paper sheet');
+  String get additionalInfo => t('اضافی معلومات', 'Additional Info');
+  String get tapToExpand =>
+      t('جواب پر ٹیپ کریں — تمام آپشنز', 'Tap the answer — all options');
+  String get download => t('ڈاؤن لوڈ کریں', 'Download');
+  String get downloaded => t('ڈاؤن لوڈ شدہ', 'Downloaded');
+  String get downloading => t('ڈاؤن لوڈ ہو رہا ہے…', 'Downloading…');
+  String get downloadFailed => t(
+    'ڈاؤن لوڈ ناکام — انٹرنیٹ چیک کر کے دوبارہ کوشش کریں',
+    'Download failed — check internet and try again',
+  );
+  String get deletePack => t('پیک حذف کریں', 'Delete pack');
+  String get contentPacks => t('مواد کے پیک', 'Content packs');
+  String get contentPacksSub =>
+      t('ایک بار ڈاؤن لوڈ، پھر آف لائن', 'Download once, then offline');
+  String get departments => t('محکمے', 'Departments');
+  String get questionSet => t('سوالات کا سیٹ', 'Question set');
+  String totalQuestionsLabel(int n) =>
+      t('کل $n سوالات', '$n questions in total');
   String get pastPapersTab => t('پرانے پرچے', 'Past Papers');
   String get byPostTab => t('پوسٹ', 'By Post');
   String get seeAll => t('سب دیکھیں', 'See all');
@@ -62,8 +88,8 @@ class S {
   String doneOf(int done, int total) =>
       t('$done / $total سوال مکمل', '$done / $total questions done');
   String get newBadge => t('نیا', 'New');
-  String nextTopic(String name, int facts) =>
-      t('اگلا: $name · $facts نئے حقائق', 'Next: $name · $facts new facts');
+  String nextTopic(String name, int count) =>
+      t('اگلا: $name · $count سوال', 'Next: $name · $count questions');
   String get topicQuiz => t('اس موضوع کا کوئز', 'Quiz on this topic');
   String learnedOf(int done, int total) =>
       t('سیکھے $done / $total', 'Learned $done / $total');
@@ -285,8 +311,8 @@ class S {
   );
   String get offline => t('آف لائن', 'Offline');
   String get offlineNote => t(
-    'تمام پرچے اور سوال فون میں محفوظ ہیں۔ انٹرنیٹ کے بغیر بھی چلتا ہے، سائن اِن کی ضرورت نہیں۔',
-    'All papers and questions are stored on the phone. Works without internet, no sign-in needed.',
+    'اسٹارٹر سوالات ایپ میں شامل ہیں۔ مضمون/محکمہ پیک ایک بار ڈاؤن لوڈ ہو کر فون میں محفوظ ہو جاتا ہے، پھر آف لائن چلتا ہے۔ سائن اِن کی ضرورت نہیں، کوئی ذاتی ڈیٹا جمع نہیں ہوتا۔',
+    'Starter questions are built in. Subject/department packs download once, stay on the phone, then work offline. No sign-in, no personal data collected.',
   );
   String get important => t('اہم بات', 'Important');
   String get importantNote => t(

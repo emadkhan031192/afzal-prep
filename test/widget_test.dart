@@ -57,7 +57,7 @@ void main() {
     expect(find.text('Account'), findsOneWidget);
   });
 
-  testWidgets('preps tab shows the three sections', (tester) async {
+  testWidgets('preps tab shows the four sections', (tester) async {
     _phoneSize(tester);
     await tester.pumpWidget(AfzalPrepApp(controller: fixtureController()));
     await tester.pumpAndSettle();
@@ -66,6 +66,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('موضوع'), findsOneWidget);
+    expect(find.text('موضوعات'), findsOneWidget);
     expect(find.text('پرانے پرچے'), findsOneWidget);
     expect(find.text('پوسٹ'), findsOneWidget);
     expect(find.text('GK'), findsOneWidget);
@@ -97,7 +98,7 @@ void main() {
   ) async {
     var revealed = false;
     final controller = fixtureController();
-    final question = fixtureQuestion('mountains-01');
+    final question = fixtureQuestion('1');
 
     await tester.pumpWidget(
       MaterialApp(
@@ -117,7 +118,7 @@ void main() {
     );
 
     expect(find.textContaining('جواب: کے ٹو'), findsNothing);
-    await tester.tap(find.byKey(const Key('cover-strip-mountains-01')));
+    await tester.tap(find.byKey(const Key('cover-strip-1')));
     await tester.pumpAndSettle();
 
     expect(revealed, isTrue);
@@ -128,8 +129,8 @@ void main() {
     _phoneSize(tester);
     final controller = fixtureController();
     final questions = [
-      fixtureQuestion('mountains-01'),
-      fixtureQuestion('mountains-02', correctIndex: 1),
+      fixtureQuestion('1'),
+      fixtureQuestion('2', correctIndex: 1),
     ];
 
     await tester.pumpWidget(
@@ -170,5 +171,72 @@ void main() {
     expect(find.text('2/2'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('topic tap shows Study/Test doors, study opens tap-expand', (
+    tester,
+  ) async {
+    _phoneSize(tester);
+    await tester.pumpWidget(AfzalPrepApp(controller: fixtureController()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('تیاری'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('موضوعات'));
+    await tester.pumpAndSettle();
+    expect(find.text('مقبول موضوعات'), findsOneWidget);
+    await tester.tap(find.text('پہاڑ'));
+    await tester.pumpAndSettle();
+
+    // Two doors popup.
+    expect(find.text('مطالعہ'), findsOneWidget);
+    expect(find.text('ٹیسٹ'), findsOneWidget);
+    await tester.tap(find.text('مطالعہ'));
+    await tester.pumpAndSettle();
+
+    // Answer visible, options collapsed until answer tapped.
+    expect(find.textContaining('جواب: کے ٹو'), findsWidgets);
+    expect(find.text('نانگا پربت'), findsNothing);
+    await tester.tap(find.byKey(const Key('answer-expand-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('نانگا پربت'), findsOneWidget);
+    expect(find.text('اضافی معلومات'), findsOneWidget);
+  });
+
+  testWidgets('by post shows departments', (tester) async {
+    _phoneSize(tester);
+    await tester.pumpWidget(AfzalPrepApp(controller: fixtureController()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('تیاری'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('پوسٹ'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('محکمے'), findsOneWidget);
+    expect(find.text('پولیس'), findsOneWidget);
+    expect(find.text('تعلیم'), findsOneWidget);
+  });
+
+  testWidgets('Urdu mixed text renders RTL, English LTR', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              BidiText('پاکستان کا دارالحکومت Islamabad ہے، آبادی 2,000,000'),
+              BidiText('Capital of Pakistan is Islamabad (1947)'),
+            ],
+          ),
+        ),
+      ),
+    );
+    final dirs = tester
+        .widgetList<Directionality>(find.byType(Directionality))
+        .map((d) => d.textDirection)
+        .toList();
+    expect(dirs, contains(TextDirection.rtl));
+    expect(dirs, contains(TextDirection.ltr));
+    expect(find.textContaining('Islamabad'), findsNWidgets(2));
   });
 }
