@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'content_screens.dart';
 import 'models.dart';
+import 'most_repeated_screen.dart';
 import 'prep_controller.dart';
 import 'results_screen.dart';
 import 'test_engine.dart';
@@ -462,6 +463,8 @@ class PracticeTab extends StatelessWidget {
               style: const TextStyle(fontSize: 12, color: PrepColors.muted),
             ),
             const SizedBox(height: 14),
+            MostRepeatedCard(controller: c),
+            const SizedBox(height: 12),
             if (c.inProgressTest != null) ...[
               Card(
                 key: const Key('resume-test-card'),

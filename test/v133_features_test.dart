@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:afzal_prep/features/prep/calc_logic.dart';
 import 'package:afzal_prep/features/prep/home_screen.dart';
 import 'package:afzal_prep/features/prep/models.dart';
+import 'package:afzal_prep/features/prep/most_repeated_screen.dart';
 import 'package:afzal_prep/features/prep/preps_screen.dart';
 import 'package:afzal_prep/features/prep/theme.dart';
 import 'package:flutter/material.dart';
@@ -220,5 +221,52 @@ void main() {
       (qari['subjects'] as List).first['nameEn'],
       'Tajveed / Hifz, Islamiyat',
     );
+  });
+
+  test('most_repeated.json: top 1000 sorted, honest counts', () {
+    final payload = jsonDecode(
+      File('assets/data/most_repeated.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    final items = (payload['items'] as List).cast<Map<String, dynamic>>();
+    expect(items.length, 1000);
+    expect(payload['topCount'], 1000);
+    expect(payload['collectionsCounted'], 934);
+    expect(payload['uniqueQuestions'], 99396);
+    var prev = 1 << 30;
+    final ids = <String>{};
+    for (final item in items) {
+      final repeats = item['repeats'] as int;
+      expect(repeats, lessThanOrEqualTo(prev));
+      prev = repeats;
+      expect(ids.add('${(item['question'] as Map)['i']}'), isTrue);
+    }
+    expect(items.first['repeats'], payload['maxRepeats']);
+  });
+
+  testWidgets('most repeated screen: badge, filter, study/test doors', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    final c = fixtureController(language: AppLanguage.english);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: prepTheme(),
+        home: MostRepeatedScreen(controller: c),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Most Repeated MCQs'), findsWidgets);
+    expect(find.text('Repeated 40 times'), findsOneWidget);
+    expect(find.byKey(const Key('most-repeated-study')), findsOneWidget);
+    expect(find.byKey(const Key('most-repeated-test')), findsOneWidget);
+    await tester.ensureVisible(
+      find.byKey(const Key('most-repeated-filter-english')),
+    );
+    await tester.tap(find.byKey(const Key('most-repeated-filter-english')));
+    await tester.pump();
+    expect(find.text('Repeated 40 times'), findsNothing);
+    expect(find.text('Repeated 25 times'), findsOneWidget);
   });
 }

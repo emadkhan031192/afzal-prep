@@ -414,6 +414,14 @@ const popularSyllabusDepartments = <(String, String, String)>[
   ('forest', 'Forest & Wildlife', 'جنگلات و جنگلی حیات'),
 ];
 
+/// One Most Repeated MCQ: unique question + how many arranged
+/// collections (papers/sets) it appears in.
+class MostRepeatedItem {
+  const MostRepeatedItem({required this.question, required this.repeats});
+  final PrepQuestion question;
+  final int repeats;
+}
+
 /// Catalog (bundled index) + loaded question pool (starter + packs).
 class PrepData {
   PrepData({
@@ -427,12 +435,16 @@ class PrepData {
     this.idMigration = const {},
     this.arrangedQuestions = 0,
     this.pins = const PinsConfig(),
+    this.mostRepeated = const [],
+    this.mostRepeatedCollections = 0,
   }) : subjectById = {for (final s in subjects) s.id: s},
        packById = {for (final p in packs) p.id: p};
 
   factory PrepData.fromCatalogJson(
     String catalogSource, {
     List<SyllabusEntry> syllabus = const [],
+    List<MostRepeatedItem> mostRepeated = const [],
+    int mostRepeatedCollections = 0,
   }) {
     final json = jsonDecode(catalogSource) as Map<String, dynamic>;
     PrepTopic topicFrom(
@@ -601,6 +613,8 @@ class PrepData {
           PackInfo.fromJson(raw as Map<String, dynamic>),
       ],
       syllabus: syllabus,
+      mostRepeated: mostRepeated,
+      mostRepeatedCollections: mostRepeatedCollections,
       arrangedQuestions: json['arrangedQuestions'] as int? ?? 0,
       idMigration: ((json['idMigration'] as Map<String, dynamic>?) ?? const {})
           .map((k, v) => MapEntry(k, '$v')),
@@ -625,6 +639,8 @@ class PrepData {
 
   /// Remote pins/upcoming config (admin-updatable, cached offline).
   PinsConfig pins;
+  final List<MostRepeatedItem> mostRepeated;
+  final int mostRepeatedCollections;
   final Map<String, String> idMigration;
   final Map<String, PrepSubject> subjectById;
   final Map<String, PackInfo> packById;

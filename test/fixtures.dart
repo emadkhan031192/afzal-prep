@@ -184,6 +184,19 @@ PrepData fixtureData() {
         sha256: 'def',
       ),
     ],
+    mostRepeated: [
+      MostRepeatedItem(question: fixtureQuestion('1'), repeats: 40),
+      MostRepeatedItem(
+        question: fixtureQuestion(
+          '3',
+          subjectId: 'english',
+          topicId: 'synonyms',
+          correctIndex: 1,
+        ),
+        repeats: 25,
+      ),
+    ],
+    mostRepeatedCollections: 934,
     syllabus: const [
       SyllabusEntry(
         id: 'sample-syllabus',

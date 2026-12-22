@@ -10,12 +10,14 @@ class PrepDataRepository {
     this.starterPath = 'assets/data/starter.json',
     this.syllabusPath = 'assets/data/syllabus.json',
     this.pinsPath = 'assets/data/pins.json',
+    this.mostRepeatedPath = 'assets/data/most_repeated.json',
   });
 
   final String catalogPath;
   final String starterPath;
   final String syllabusPath;
   final String pinsPath;
+  final String mostRepeatedPath;
 
   Future<PrepData> load() async {
     final catalogSource = await rootBundle.loadString(catalogPath);
@@ -26,7 +28,28 @@ class PrepDataRepository {
     } catch (_) {
       syllabus = const [];
     }
-    final data = PrepData.fromCatalogJson(catalogSource, syllabus: syllabus);
+    var mostRepeated = const <MostRepeatedItem>[];
+    var mostRepeatedCollections = 0;
+    try {
+      final raw = await rootBundle.loadString(mostRepeatedPath);
+      final json = jsonDecode(raw) as Map<String, dynamic>;
+      mostRepeatedCollections = json['collectionsCounted'] as int? ?? 0;
+      mostRepeated = [
+        for (final item in (json['items'] as List<dynamic>? ?? const []))
+          MostRepeatedItem(
+            repeats: (item as Map<String, dynamic>)['repeats'] as int? ?? 0,
+            question: PrepQuestion.fromPackJson(
+              item['question'] as Map<String, dynamic>,
+            ),
+          ),
+      ];
+    } catch (_) {}
+    final data = PrepData.fromCatalogJson(
+      catalogSource,
+      syllabus: syllabus,
+      mostRepeated: mostRepeated,
+      mostRepeatedCollections: mostRepeatedCollections,
+    );
     try {
       final raw = await rootBundle.loadString(pinsPath);
       data.pins = PinsConfig.fromJson(jsonDecode(raw) as Map<String, dynamic>);

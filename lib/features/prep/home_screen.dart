@@ -4,6 +4,7 @@ import 'account_screen.dart';
 import 'calculators_screen.dart';
 import 'content_screens.dart';
 import 'models.dart';
+import 'most_repeated_screen.dart';
 import 'practice_screen.dart';
 import 'prep_controller.dart';
 import 'preps_screen.dart';
@@ -216,6 +217,8 @@ class _HomeTabState extends State<HomeTab> {
               ),
             ],
           ),
+          const SizedBox(height: 10),
+          MostRepeatedCard(controller: c),
           const SizedBox(height: 10),
           InkWell(
             key: const Key('home-today-practice'),

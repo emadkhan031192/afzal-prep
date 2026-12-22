@@ -229,6 +229,13 @@ class S {
   String todayPracticeSub(int n, int streak) =>
       t('$n سوال · $streak دن کا سلسلہ', '$n questions · $streak-day streak');
   String get popularPosts => t('مقبول پوسٹیں', 'Popular Posts');
+  String get mostRepeated =>
+      t('سب سے زیادہ دہرائے گئے سوالات', 'Most Repeated MCQs');
+  String mostRepeatedSub(int n, int collections) => t(
+    'ٹاپ $n سوال · $collections پرچوں/سیٹوں میں تکرار کے حساب سے',
+    'Top $n questions · by repeats across $collections papers/sets',
+  );
+  String repeatsBadge(int n) => t('$n دفعہ آیا', 'Repeated $n times');
   String get practiceEntries =>
       t('مشقی سیٹ (پوسٹ نہیں)', 'Practice sets (not positions)');
   String get positionsLabel => t('پوسٹیں', 'Positions');
