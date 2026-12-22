@@ -390,6 +390,24 @@ class SyllabusEntry {
   final String unit;
 
   int get totalQuestions => subjects.fold(0, (s, e) => s + e.questions);
+
+  /// True when the advertisement/OCR did not name a real department
+  /// (v1.3.4 clarity: never show a vague label as if it were one).
+  bool get departmentUnknown {
+    final d = department.trim().toLowerCase();
+    return d.isEmpty ||
+        d == 'other departments' ||
+        d.startsWith('public sector');
+  }
+
+  /// Compact subject split, e.g. "Computer / IT 70 · GK 10 · …" —
+  /// distinguishes same-post/same-department rows whose OCR post
+  /// names were truncated identically.
+  String get subjectSplitSummary => subjects
+      .where((s) => s.questions > 0)
+      .take(4)
+      .map((s) => '${s.nameEn} ${s.questions}${unit == '%' ? '%' : ''}')
+      .join(' · ');
 }
 
 /// Removes URLs from display text (no official links in the app).
@@ -422,6 +440,40 @@ class MostRepeatedItem {
   final int repeats;
 }
 
+/// Subject-wise Most Repeated set (v1.3.4): built from the subject
+/// most-repeated source files, matched to the shipped bank, deduped
+/// within the set, capped at 1000. Counts are honest shipped counts.
+class SubjectRepeatedSet {
+  const SubjectRepeatedSet({
+    required this.id,
+    required this.subjectId,
+    required this.titleEn,
+    required this.titleUr,
+    required this.questions,
+  });
+
+  factory SubjectRepeatedSet.fromJson(Map<String, dynamic> json) {
+    return SubjectRepeatedSet(
+      id: json['id'] as String? ?? '',
+      subjectId: json['subjectId'] as String? ?? '',
+      titleEn: json['titleEn'] as String? ?? '',
+      titleUr: json['titleUr'] as String? ?? '',
+      questions: [
+        for (final raw in (json['questions'] as List<dynamic>? ?? const []))
+          PrepQuestion.fromPackJson(raw as Map<String, dynamic>),
+      ],
+    );
+  }
+
+  final String id;
+  final String subjectId;
+  final String titleEn;
+  final String titleUr;
+  final List<PrepQuestion> questions;
+
+  String title(bool urdu) => urdu && titleUr.isNotEmpty ? titleUr : titleEn;
+}
+
 /// Catalog (bundled index) + loaded question pool (starter + packs).
 class PrepData {
   PrepData({
@@ -437,6 +489,7 @@ class PrepData {
     this.pins = const PinsConfig(),
     this.mostRepeated = const [],
     this.mostRepeatedCollections = 0,
+    this.mostRepeatedSubjectSets = const [],
   }) : subjectById = {for (final s in subjects) s.id: s},
        packById = {for (final p in packs) p.id: p};
 
@@ -445,6 +498,7 @@ class PrepData {
     List<SyllabusEntry> syllabus = const [],
     List<MostRepeatedItem> mostRepeated = const [],
     int mostRepeatedCollections = 0,
+    List<SubjectRepeatedSet> mostRepeatedSubjectSets = const [],
   }) {
     final json = jsonDecode(catalogSource) as Map<String, dynamic>;
     PrepTopic topicFrom(
@@ -615,6 +669,7 @@ class PrepData {
       syllabus: syllabus,
       mostRepeated: mostRepeated,
       mostRepeatedCollections: mostRepeatedCollections,
+      mostRepeatedSubjectSets: mostRepeatedSubjectSets,
       arrangedQuestions: json['arrangedQuestions'] as int? ?? 0,
       idMigration: ((json['idMigration'] as Map<String, dynamic>?) ?? const {})
           .map((k, v) => MapEntry(k, '$v')),
@@ -641,6 +696,7 @@ class PrepData {
   PinsConfig pins;
   final List<MostRepeatedItem> mostRepeated;
   final int mostRepeatedCollections;
+  final List<SubjectRepeatedSet> mostRepeatedSubjectSets;
   final Map<String, String> idMigration;
   final Map<String, PrepSubject> subjectById;
   final Map<String, PackInfo> packById;

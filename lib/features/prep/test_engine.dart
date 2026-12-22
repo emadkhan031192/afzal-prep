@@ -97,6 +97,75 @@ List<PrepQuestion> prepareTestQuestions(
 int cappedQuestionCount(int available, int requested) =>
     requested <= 0 ? available : min(available, requested);
 
+/// Syllabus-weighted preset pool (v1.3.4 ready tests): [weights] maps
+/// subjectId -> syllabus marks/percent. Picks [total] unique questions
+/// in the same proportion (largest-remainder rounding), shuffled
+/// within each subject and overall. Subjects with too few loaded
+/// questions give their shortfall to the others; never invents
+/// questions. Deterministic for a given [seed].
+List<PrepQuestion> weightedPresetQuestions(
+  List<PrepQuestion> pool, {
+  required Map<String, int> weights,
+  required int total,
+  int? seed,
+}) {
+  if (pool.isEmpty || total <= 0 || weights.isEmpty) return const [];
+  final bySubject = <String, List<PrepQuestion>>{};
+  final seen = <String>{};
+  for (final q in pool) {
+    if (!weights.containsKey(q.subjectId) || !seen.add(q.id)) continue;
+    bySubject.putIfAbsent(q.subjectId, () => []).add(q);
+  }
+  final weightSum = weights.values.fold(0, (a, b) => a + b);
+  if (weightSum <= 0) return const [];
+  final random = Random(seed);
+  for (final list in bySubject.values) {
+    list.shuffle(random);
+  }
+  // Largest-remainder allocation, capped by availability, then
+  // redistribute any shortfall to subjects with questions left.
+  final want = <String, int>{};
+  final remainders = <(double, String)>[];
+  var allocated = 0;
+  for (final entry in weights.entries) {
+    final exact = total * entry.value / weightSum;
+    want[entry.key] = exact.floor();
+    allocated += exact.floor();
+    remainders.add((exact - exact.floor(), entry.key));
+  }
+  remainders.sort((a, b) => b.$1.compareTo(a.$1));
+  for (final r in remainders) {
+    if (allocated >= total) break;
+    want[r.$2] = want[r.$2]! + 1;
+    allocated++;
+  }
+  final picked = <PrepQuestion>[];
+  final pickedIds = <String>{};
+  void take(String subjectId, int n) {
+    for (final q in bySubject[subjectId] ?? const <PrepQuestion>[]) {
+      if (n <= 0) break;
+      if (pickedIds.add(q.id)) {
+        picked.add(q);
+        n--;
+      }
+    }
+  }
+
+  for (final entry in want.entries) {
+    take(entry.key, entry.value);
+  }
+  if (picked.length < total) {
+    final rest = [
+      for (final list in bySubject.values)
+        for (final q in list)
+          if (!pickedIds.contains(q.id)) q,
+    ]..shuffle(random);
+    picked.addAll(rest.take(total - picked.length));
+  }
+  picked.shuffle(random);
+  return picked;
+}
+
 List<PrepQuestion> customTestPool(
   PrepData data, {
   required Set<String> subjectIds,

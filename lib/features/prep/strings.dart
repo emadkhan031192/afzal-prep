@@ -427,10 +427,6 @@ class S {
       : n == 0
       ? t('آج آخری دن ہے', 'Last day today')
       : t('$n دن باقی', '$n days left');
-  String arrangedLabel(int arranged, int unique) => t(
-    'کل ترتیب شدہ سوالات: $arranged · منفرد سوالات: $unique',
-    'Arranged questions: $arranged · Unique questions: $unique',
-  );
   String get searchTopicsHint => t('موضوع تلاش کریں', 'Search topics');
   String get sortMoreQuestions => t('زیادہ سوالات', 'More questions');
   String get sortAZ => t('A–Z', 'A–Z');
@@ -449,11 +445,6 @@ class S {
     'Search papers, posts, topics or questions',
   );
   String get filterAll => t('سب', 'Sab');
-  String get aboutCounts => t('سوالات کی گنتی', 'About the counts');
-  String aboutCountsNote(int arranged, int unique) => t(
-    'ہر پرچہ اور سیٹ اپنی مکمل اصل فہرست کے ساتھ ہے۔ تمام مجموعوں میں کل $arranged ترتیب شدہ سوالات ہیں؛ منفرد سوالات $unique ہیں۔ ایک فہرست کے اندر کوئی سوال دہرایا نہیں جاتا۔',
-    'Every paper and set keeps its full original list. Across all collections there are $arranged arranged questions; $unique are unique. No question repeats inside one list.',
-  );
 
   // v1.3.2 additions.
   String get popularPositions => t('مقبول آسامیاں', 'Popular Positions');
@@ -489,6 +480,46 @@ class S {
     'No syllabus added for this post yet',
   );
   String get yearWise => t('سال کے مطابق', 'Year-wise');
+
+  // v1.3.4 additions.
+  String get readyPresets => t('تیار ٹیسٹ', 'Ready tests');
+  String get ownTest => t('اپنا ٹیسٹ بنائیں', 'Make your own test');
+  String get policePreset => t('پولیس ٹیسٹ', 'Police Test');
+  String policePresetSub(int n) =>
+      t('$n سوال · OMR · ٹائمر', '$n questions · OMR · Timer');
+  String get pstPreset => t('PST ٹیسٹ', 'PST Test');
+  String get pstPresetSub =>
+      t('سلیبس % کے مطابق · OMR · ٹائمر', 'Syllabus-% based · OMR · Timer');
+  String get gkPreset => t('GK فوری 25', 'GK Quick 25');
+  String get gkPresetSub => t('فوری مشق', 'Instant practice');
+  String get englishPreset => t('English 50', 'English 50');
+  String get englishPresetSub =>
+      t('Most Repeated سے · فوری مشق', 'From Most Repeated · Instant');
+  String moreCategories(int n) => t('+$n اور', '+$n more');
+  String get fewerCategories => t('کم دکھائیں', 'Show less');
+  String get allTopicsShort => t('تمام موضوعات', 'All topics');
+  String get searchCategoryHint => t('زمرہ تلاش کریں', 'Search category');
+  String createTestSummary(int n, String what) =>
+      t('ٹیسٹ بنائیں · $n سوال · $what', 'Create Test · $n questions · $what');
+  String get timerLabel => t('ٹائمر', 'Timer');
+  String get methodLabel => t('طریقہ', 'Method');
+  String get omrShort => t('OMR', 'OMR');
+  String get instantShort => t('فوری', 'Instant');
+  String get paperShort => t('کاغذی', 'Paper');
+  String get mostRepeatedTabFrequency =>
+      t('سب سے زیادہ تکرار', 'Most repeated');
+  String get mostRepeatedTabSubjects => t('مضمون وار سیٹ', 'Subject-wise Sets');
+  String subjectSetSub(int n) =>
+      t('$n سب سے زیادہ دہرائے گئے سوال', '$n most repeated questions');
+  String get departmentLabel => t('محکمہ', 'Department');
+  String departmentUnknownLabel(String projectCode) => projectCode.isEmpty
+      ? t('محکمہ اشتہار میں درج نہیں', 'Department not named in advertisement')
+      : t(
+          'محکمہ اشتہار میں درج نہیں · ETEA پراجیکٹ $projectCode',
+          'Department not named in advertisement · ETEA Project $projectCode',
+        );
+  String eteaProject(String code) =>
+      t('ETEA پراجیکٹ $code', 'ETEA Project $code');
 
   String subjectName(PrepSubject s) => ur ? s.nameUr : s.nameEn;
   String topicName(PrepTopic topic) => ur ? topic.titleUr : topic.titleEn;

@@ -696,7 +696,10 @@ class PracticeTab extends StatelessWidget {
   }
 }
 
-/// Create Custom Test (kept from v1): subject/topic + count.
+/// Create Custom Test (v1.3.4, Layout B+D merged): ready preset
+/// tiles on top (one tap starts), below a one-screen compact custom
+/// builder — search, popular category chips + expand, topics, count,
+/// method, timer, sticky Create button with summary. No chip wall.
 class CustomTestScreen extends StatefulWidget {
   const CustomTestScreen({super.key, required this.controller});
   final PrepController controller;
@@ -709,174 +712,556 @@ class _CustomTestScreenState extends State<CustomTestScreen> {
   final Set<String> subjectIds = {};
   final Set<String> topicIds = {};
   int count = 25;
+  TestStyle method = TestStyle.omr;
+  bool timer = true;
+  bool expanded = false;
+  String query = '';
+
+  static const _popularIds = [
+    'english_language',
+    'pakistan_studies',
+    'islamic_studies',
+    'mathematics',
+    'computer_it',
+    'world_knowledge',
+    'urdu_language',
+    'general_everyday_science',
+  ];
+
+  PrepController get c => widget.controller;
+
+  /// Loaded pool + embedded Most Repeated questions (offline).
+  List<PrepQuestion> get _pool => [
+    ...c.data.questions,
+    for (final item in c.data.mostRepeated) item.question,
+    for (final set in c.data.mostRepeatedSubjectSets) ...set.questions,
+  ];
+
+  Future<void> _startPreset({
+    required String title,
+    required List<PrepQuestion> questions,
+    required TestStyle style,
+    required bool withTimer,
+  }) async {
+    if (questions.isEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(c.s.noResults)));
+      return;
+    }
+    final settings = c.testSettings.copyWith(
+      questionCount: questions.length,
+      timerMode: withTimer ? TimerMode.on : TimerMode.off,
+      shuffleQuestions: true,
+    );
+    await c.setTestSettings(settings);
+    if (!mounted) return;
+    startTest(
+      context,
+      c,
+      configFor(
+        c,
+        title: title,
+        questions: questions,
+        style: style,
+        sourceType: ContentSourceType.custom,
+        settings: settings,
+      ),
+    );
+  }
+
+  List<PrepQuestion> _weighted(Map<String, int> weights, int total) =>
+      weightedPresetQuestions(
+        _pool,
+        weights: weights,
+        total: total,
+        seed: DateTime.now().millisecondsSinceEpoch,
+      );
+
+  List<PrepQuestion> _englishMostRepeated() {
+    for (final set in c.data.mostRepeatedSubjectSets) {
+      if (set.subjectId == 'english_language' && set.questions.isNotEmpty) {
+        return createTestQuestions(
+          set.questions,
+          50,
+          seed: DateTime.now().millisecondsSinceEpoch,
+        );
+      }
+    }
+    final fromTop = [
+      for (final item in c.data.mostRepeated)
+        if (item.question.subjectId == 'english_language') item.question,
+    ];
+    if (fromTop.isNotEmpty) {
+      return createTestQuestions(
+        fromTop,
+        50,
+        seed: DateTime.now().millisecondsSinceEpoch,
+      );
+    }
+    return _weighted(const {'english_language': 100}, 50);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final c = widget.controller;
-    final pool = customTestPool(
-      c.data,
-      subjectIds: subjectIds,
-      topicIds: topicIds,
-    );
+    final subjects = c.data.subjects;
+    final popular = [
+      for (final id in _popularIds) ...subjects.where((s) => s.id == id),
+    ];
+    final popularShown = popular.length >= 4
+        ? popular
+        : ([...subjects]
+                ..sort((a, b) => b.questionCount.compareTo(a.questionCount)))
+              .take(8)
+              .toList();
+    final q = query.trim().toLowerCase();
+    final List<PrepSubject> shownSubjects;
+    if (q.isNotEmpty) {
+      shownSubjects = subjects
+          .where(
+            (s) =>
+                s.nameEn.toLowerCase().contains(q) ||
+                s.nameUr.contains(query.trim()),
+          )
+          .toList();
+    } else if (expanded) {
+      shownSubjects = subjects;
+    } else {
+      final ids = {for (final s in popularShown) s.id, ...subjectIds};
+      shownSubjects = subjects.where((s) => ids.contains(s.id)).toList();
+    }
+    final hiddenCount = subjects.length - popularShown.length;
     final topics = subjectIds.isEmpty
         ? const <TopicRef>[]
         : c.data.allTopics
               .where((ref) => subjectIds.contains(ref.subject.id))
-              .take(80)
+              .take(40)
               .toList();
+    final selectedNames = [
+      for (final s in subjects.where((s) => subjectIds.contains(s.id)))
+        c.s.subjectName(s),
+    ];
+    final summaryWhat = selectedNames.isEmpty
+        ? c.s.allSyllabus
+        : selectedNames.length <= 2
+        ? selectedNames.join(' + ')
+        : '${selectedNames.length} ${c.s.chooseSubjects}';
 
     return Scaffold(
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          c.s.customTest,
+                          style: const TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        icon: const Icon(Icons.chevron_right),
+                      ),
+                    ],
+                  ),
+                  SectionTitle(text: c.s.readyPresets),
+                  GridView.count(
+                    crossAxisCount: 2,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: 9,
+                    crossAxisSpacing: 9,
+                    mainAxisExtent: 74,
+                    children: [
+                      _presetTile(
+                        key: const Key('preset-police'),
+                        color: PrepColors.omrNavy,
+                        icon: Icons.local_police_outlined,
+                        title: c.s.policePreset,
+                        subtitle: c.s.policePresetSub(50),
+                        onTap: () => _startPreset(
+                          title: c.s.policePreset,
+                          // Constable syllabus MCQ split: Eng 20, Urdu 15,
+                          // Islamiyat 20, GK incl. Pak Studies 25.
+                          questions: _weighted(const {
+                            'english_language': 20,
+                            'urdu_language': 15,
+                            'islamic_studies': 20,
+                            'pakistan_studies': 25,
+                          }, 50),
+                          style: TestStyle.omr,
+                          withTimer: true,
+                        ),
+                      ),
+                      _presetTile(
+                        key: const Key('preset-pst'),
+                        color: PrepColors.greenBright,
+                        icon: Icons.school_outlined,
+                        title: c.s.pstPreset,
+                        subtitle: c.s.pstPresetSub,
+                        onTap: () => _startPreset(
+                          title: c.s.pstPreset,
+                          // PST syllabus: Eng 25, Maths 25, Gen Science 20,
+                          // Social 10 + GK 10, Pedagogy 10.
+                          questions: _weighted(const {
+                            'english_language': 25,
+                            'mathematics': 25,
+                            'general_everyday_science': 20,
+                            'pakistan_studies': 20,
+                            'education_teaching': 10,
+                          }, 50),
+                          style: TestStyle.omr,
+                          withTimer: true,
+                        ),
+                      ),
+                      _presetTile(
+                        key: const Key('preset-gk'),
+                        color: const Color(0xFFB45309),
+                        icon: Icons.public_outlined,
+                        title: c.s.gkPreset,
+                        subtitle: c.s.gkPresetSub,
+                        onTap: () => _startPreset(
+                          title: c.s.gkPreset,
+                          questions: _weighted(const {
+                            'world_knowledge': 60,
+                            'pakistan_studies': 25,
+                            'current_affairs': 15,
+                          }, 25),
+                          style: TestStyle.instant,
+                          withTimer: false,
+                        ),
+                      ),
+                      _presetTile(
+                        key: const Key('preset-english'),
+                        color: PrepColors.purple,
+                        icon: Icons.translate_outlined,
+                        title: c.s.englishPreset,
+                        subtitle: c.s.englishPresetSub,
+                        onTap: () => _startPreset(
+                          title: c.s.englishPreset,
+                          questions: _englishMostRepeated(),
+                          style: TestStyle.instant,
+                          withTimer: false,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SectionTitle(text: c.s.ownTest),
+                  SearchField(
+                    key: const Key('custom-category-search'),
+                    hint: c.s.searchCategoryHint,
+                    onChanged: (v) => setState(() => query = v),
+                  ),
+                  const SizedBox(height: 9),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final subject in shownSubjects)
+                        FilterChip(
+                          key: Key('custom-category-${subject.id}'),
+                          label: Text(
+                            c.s.subjectName(subject),
+                            style: const TextStyle(
+                              color: PrepColors.ink,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
+                          ),
+                          backgroundColor: Colors.white,
+                          selectedColor: PrepColors.greenSoft,
+                          checkmarkColor: PrepColors.green,
+                          visualDensity: VisualDensity.compact,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                          selected: subjectIds.contains(subject.id),
+                          onSelected: (selected) => setState(() {
+                            if (selected) {
+                              subjectIds.add(subject.id);
+                            } else {
+                              subjectIds.remove(subject.id);
+                              topicIds.removeWhere(
+                                (id) => subject.topics.any((t) => t.id == id),
+                              );
+                            }
+                          }),
+                        ),
+                      if (q.isEmpty && hiddenCount > 0)
+                        ActionChip(
+                          key: const Key('custom-categories-expand'),
+                          label: Text(
+                            expanded
+                                ? c.s.fewerCategories
+                                : c.s.moreCategories(hiddenCount),
+                            style: const TextStyle(
+                              color: PrepColors.green,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 12,
+                            ),
+                          ),
+                          backgroundColor: PrepColors.greenSoft,
+                          side: const BorderSide(color: PrepColors.green),
+                          visualDensity: VisualDensity.compact,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                          onPressed: () => setState(() => expanded = !expanded),
+                        ),
+                    ],
+                  ),
+                  if (topics.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      c.s.chooseTopics,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        PrepChoiceChip(
+                          label: c.s.allTopicsShort,
+                          selected: topicIds.isEmpty,
+                          onSelected: (_) => setState(topicIds.clear),
+                        ),
+                        for (final ref in topics)
+                          FilterChip(
+                            label: Text(
+                              c.s.topicName(ref.topic),
+                              style: const TextStyle(
+                                color: PrepColors.ink,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12,
+                              ),
+                            ),
+                            backgroundColor: Colors.white,
+                            selectedColor: PrepColors.greenSoft,
+                            checkmarkColor: PrepColors.green,
+                            visualDensity: VisualDensity.compact,
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
+                            selected: topicIds.contains(ref.topic.id),
+                            onSelected: (selected) => setState(() {
+                              if (selected) {
+                                topicIds.add(ref.topic.id);
+                              } else {
+                                topicIds.remove(ref.topic.id);
+                              }
+                            }),
+                          ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  Card(
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _settingRow(c.s.questionCount, [
+                            for (final n in [10, 25, 50, 100])
+                              PrepChoiceChip(
+                                label: '$n',
+                                selected: count == n,
+                                onSelected: (_) => setState(() => count = n),
+                              ),
+                          ]),
+                          _settingRow(c.s.methodLabel, [
+                            PrepChoiceChip(
+                              label: c.s.omrShort,
+                              selected: method == TestStyle.omr,
+                              onSelected: (_) =>
+                                  setState(() => method = TestStyle.omr),
+                            ),
+                            PrepChoiceChip(
+                              label: c.s.instantShort,
+                              selected: method == TestStyle.instant,
+                              onSelected: (_) =>
+                                  setState(() => method = TestStyle.instant),
+                            ),
+                            PrepChoiceChip(
+                              label: c.s.paperShort,
+                              selected: method == TestStyle.fullPaper,
+                              onSelected: (_) =>
+                                  setState(() => method = TestStyle.fullPaper),
+                            ),
+                          ]),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  c.s.timerLabel,
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                              Switch(
+                                key: const Key('custom-timer-toggle'),
+                                value: timer,
+                                onChanged: (v) => setState(() => timer = v),
+                                materialTapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+              child: FilledButton(
+                key: const Key('custom-create-button'),
+                onPressed: _createCustom,
+                child: Text(c.s.createTestSummary(count, summaryWhat)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _settingRow(String label, List<Widget> chips) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 92,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          ),
+          Expanded(child: Wrap(spacing: 6, runSpacing: 6, children: chips)),
+        ],
+      ),
+    );
+  }
+
+  Widget _presetTile({
+    required Key key,
+    required Color color,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      key: key,
+      borderRadius: BorderRadius.circular(16),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Row(
               children: [
+                Icon(icon, color: Colors.white, size: 18),
+                const SizedBox(width: 7),
                 Expanded(
                   child: Text(
-                    c.s.customTest,
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 20,
+                      color: Colors.white,
+                      fontSize: 14.5,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
                 ),
-                IconButton(
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  icon: const Icon(Icons.chevron_right),
-                ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 3),
             Text(
-              c.s.chooseSubjects,
-              style: const TextStyle(fontWeight: FontWeight.w900),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final subject in c.data.subjects)
-                  FilterChip(
-                    label: Text(
-                      c.s.subjectName(subject),
-                      style: const TextStyle(
-                        color: PrepColors.ink,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    backgroundColor: Colors.white,
-                    selectedColor: PrepColors.greenSoft,
-                    checkmarkColor: PrepColors.green,
-                    selected: subjectIds.contains(subject.id),
-                    onSelected: (selected) => setState(() {
-                      if (selected) {
-                        subjectIds.add(subject.id);
-                      } else {
-                        subjectIds.remove(subject.id);
-                        topicIds.removeWhere(
-                          (id) => subject.topics.any((t) => t.id == id),
-                        );
-                      }
-                    }),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Text(
-              c.s.chooseTopics,
-              style: const TextStyle(fontWeight: FontWeight.w900),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final ref in topics)
-                  FilterChip(
-                    label: Text(
-                      c.s.topicName(ref.topic),
-                      style: const TextStyle(
-                        color: PrepColors.ink,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    backgroundColor: Colors.white,
-                    selectedColor: PrepColors.greenSoft,
-                    checkmarkColor: PrepColors.green,
-                    selected: topicIds.contains(ref.topic.id),
-                    onSelected: (selected) => setState(() {
-                      if (selected) {
-                        topicIds.add(ref.topic.id);
-                      } else {
-                        topicIds.remove(ref.topic.id);
-                      }
-                    }),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Text(
-              c.s.questionCount,
-              style: const TextStyle(fontWeight: FontWeight.w900),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final n in [10, 25, 50, 100])
-                  PrepChoiceChip(
-                    label: '$n',
-                    selected: count == n,
-                    onSelected: (_) => setState(() => count = n),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              c.s.availableQuestions(
-                subjectIds.isEmpty
-                    ? pool.length
-                    : c.data.subjects
-                          .where((x) => subjectIds.contains(x.id))
-                          .fold(0, (sum, x) => sum + x.questionCount),
-              ),
-              style: const TextStyle(fontSize: 12.5, color: PrepColors.muted),
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: () async {
-                for (final subject in c.data.subjects.where(
-                  (x) => subjectIds.contains(x.id),
-                )) {
-                  if (!await ensurePackUi(context, c, subject.packId)) {
-                    return;
-                  }
-                }
-                if (!context.mounted) return;
-                final freshPool = customTestPool(
-                  c.data,
-                  subjectIds: subjectIds,
-                  topicIds: topicIds,
-                );
-                if (freshPool.isEmpty) return;
-                await c.setTestSettings(
-                  c.testSettings.copyWith(questionCount: count),
-                );
-                if (!context.mounted) return;
-                showMethodChooser(
-                  context,
-                  c,
-                  title: c.s.customTest,
-                  questions: freshPool,
-                  sourceType: ContentSourceType.custom,
-                );
-              },
-              child: Text(c.s.createTest),
+              subtitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white70, fontSize: 11),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Future<void> _createCustom() async {
+    for (final subject in c.data.subjects.where(
+      (x) => subjectIds.contains(x.id),
+    )) {
+      if (!await ensurePackUi(context, c, subject.packId)) return;
+    }
+    if (!mounted) return;
+    var pool = customTestPool(
+      c.data,
+      subjectIds: subjectIds,
+      topicIds: topicIds,
+    );
+    if (pool.isEmpty) {
+      // Offline embedded questions still allow a test.
+      pool = _pool.where((question) {
+        final subjectMatches =
+            subjectIds.isEmpty || subjectIds.contains(question.subjectId);
+        final topicMatches =
+            topicIds.isEmpty || topicIds.contains(question.topicId);
+        return subjectMatches && topicMatches;
+      }).toList();
+    }
+    if (pool.isEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(c.s.noResults)));
+      return;
+    }
+    final settings = c.testSettings.copyWith(
+      questionCount: count,
+      timerMode: timer ? TimerMode.on : TimerMode.off,
+      shuffleQuestions: true,
+    );
+    await c.setTestSettings(settings);
+    if (!mounted) return;
+    startTest(
+      context,
+      c,
+      configFor(
+        c,
+        title: c.s.customTest,
+        questions: pool,
+        style: method,
+        sourceType: ContentSourceType.custom,
+        settings: settings,
       ),
     );
   }

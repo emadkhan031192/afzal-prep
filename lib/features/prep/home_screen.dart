@@ -135,18 +135,6 @@ class _HomeTabState extends State<HomeTab> {
         ),
         const SizedBox(height: 10),
         DisclaimerStrip(controller: c),
-        const SizedBox(height: 8),
-        Center(
-          child: Text(
-            c.s.arrangedLabel(c.data.arrangedQuestions, c.data.totalQuestions),
-            key: const Key('home-arranged-count'),
-            style: const TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w800,
-              color: PrepColors.green,
-            ),
-          ),
-        ),
         const SizedBox(height: 12),
         ...[
           _recentUpcomingSection(c),

@@ -84,12 +84,12 @@ class _SyllabusScreenState extends State<SyllabusScreen> {
                 _SyllabusRow(controller: c, entry: e),
             ],
             const SizedBox(height: 10),
-            Row(
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
               children: [
                 _whenChip(c.s.allSyllabus, SyllabusWhen.all),
-                const SizedBox(width: 6),
                 _whenChip(c.s.upcoming, SyllabusWhen.upcoming),
-                const SizedBox(width: 6),
                 _whenChip(c.s.previous, SyllabusWhen.previous),
               ],
             ),
@@ -104,8 +104,7 @@ class _SyllabusScreenState extends State<SyllabusScreen> {
               SectionTitle(text: c.s.syllabusCount(entries.length)),
               if (entries.isEmpty)
                 EmptyState(icon: Icons.search_off, title: c.s.noResults),
-              for (final e in _yearSorted(entries).take(60))
-                _SyllabusRow(controller: c, entry: e),
+              ..._groupedSearchRows(c, entries),
             ] else ...[
               SectionTitle(text: c.s.popularPosts),
               SizedBox(
@@ -195,7 +194,7 @@ class _SyllabusScreenState extends State<SyllabusScreen> {
         crossAxisCount: 2,
         mainAxisSpacing: 8,
         crossAxisSpacing: 8,
-        mainAxisExtent: 64,
+        mainAxisExtent: 82,
       ),
       itemCount: popularSyllabusDepartments.length,
       itemBuilder: (context, i) {
@@ -309,6 +308,65 @@ class _SyllabusScreenState extends State<SyllabusScreen> {
     ];
   }
 
+  /// Search results grouped under department headers so same-named
+  /// posts (Assistant, Assistant, …) are clearly told apart.
+  List<Widget> _groupedSearchRows(
+    PrepController c,
+    List<SyllabusEntry> entries,
+  ) {
+    final byDept = <String, List<SyllabusEntry>>{};
+    for (final e in _yearSorted(entries)) {
+      byDept.putIfAbsent(syllabusDeptLabel(c, e), () => []).add(e);
+    }
+    final groups = byDept.entries.toList()
+      ..sort((a, b) => b.value.length.compareTo(a.value.length));
+    var shown = 0;
+    final widgets = <Widget>[];
+    for (final group in groups) {
+      if (shown >= 60) break;
+      final first = group.value.first;
+      widgets.add(
+        Padding(
+          key: Key('syllabus-search-group-${first.departmentId}'),
+          padding: const EdgeInsets.only(top: 12, bottom: 7),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 13,
+                backgroundColor: syllabusDeptStyle(first.departmentId).$2,
+                child: Icon(
+                  syllabusDeptStyle(first.departmentId).$1,
+                  size: 14,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  group.key,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              Text(
+                c.s.syllabusCount(group.value.length),
+                style: const TextStyle(fontSize: 11, color: PrepColors.muted),
+              ),
+            ],
+          ),
+        ),
+      );
+      for (final e in group.value) {
+        if (shown >= 60) break;
+        widgets.add(_SyllabusRow(controller: c, entry: e));
+        shown++;
+      }
+    }
+    return widgets;
+  }
+
   void _openDepartment(PrepController c, String deptId, String name) {
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -375,6 +433,14 @@ List<SyllabusEntry> _yearSorted(List<SyllabusEntry> entries) {
   'forest' => (Icons.forest_outlined, const Color(0xFF166534)),
   _ => (Icons.apartment_outlined, PrepColors.navy),
 };
+
+/// Clear department label for a syllabus (v1.3.4): the real
+/// department name, or an honest "not named in advertisement ·
+/// ETEA Project N" when the source did not name one.
+String syllabusDeptLabel(PrepController c, SyllabusEntry e) =>
+    e.departmentUnknown
+    ? c.s.departmentUnknownLabel(e.projectCode)
+    : e.department;
 
 class SyllabusDepartmentScreen extends StatelessWidget {
   const SyllabusDepartmentScreen({
@@ -447,57 +513,131 @@ class _SyllabusRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = controller;
+    final (icon, color) = syllabusDeptStyle(entry.departmentId);
+    final meta = [
+      if (entry.year != null) '${entry.year}',
+      if (entry.projectCode.isNotEmpty) c.s.eteaProject(entry.projectCode),
+      if (entry.totalMarks > 0)
+        '${c.s.totalMarksLabel} ${entry.totalMarks}'
+            '${entry.unit == '%' ? '%' : ' ${c.s.marksUnit}'}',
+    ].join(' · ');
     return Card(
       key: Key('syllabus-${entry.id}'),
       margin: const EdgeInsets.only(bottom: 7),
-      child: ListTile(
-        dense: true,
-        visualDensity: VisualDensity.compact,
-        leading: CircleAvatar(
-          radius: 16,
-          backgroundColor: syllabusDeptStyle(entry.departmentId).$2,
-          child: Icon(
-            syllabusDeptStyle(entry.departmentId).$1,
-            size: 17,
-            color: Colors.white,
-          ),
-        ),
-        title: Text(
-          entry.post.isEmpty ? entry.title : entry.post,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
-        ),
-        subtitle: Text(
-          [
-            if (entry.department.isNotEmpty) entry.department,
-            if (entry.year != null) '${entry.year}',
-            if (entry.totalMarks > 0)
-              '${c.s.totalMarksLabel} ${entry.totalMarks}'
-                  '${entry.unit == '%' ? '%' : ' ${c.s.marksUnit}'}',
-          ].where((x) => x.isNotEmpty).join(' · '),
-          style: const TextStyle(fontSize: 11),
-        ),
-        trailing: entry.upcoming
-            ? Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: PrepColors.greenSoft,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  c.s.upcomingBadge,
-                  style: const TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
-                    color: PrepColors.green,
-                  ),
-                ),
-              )
-            : const Icon(Icons.chevron_left, size: 18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(
             builder: (_) => SyllabusDetailScreen(controller: c, entry: entry),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(11, 9, 11, 9),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CircleAvatar(
+                radius: 16,
+                backgroundColor: color,
+                child: Icon(icon, size: 17, color: Colors.white),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      entry.post.isEmpty ? entry.title : entry.post,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Container(
+                      key: Key('syllabus-dept-label-${entry.id}'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: color.withValues(alpha: 0.45),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(icon, size: 12, color: color),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              '${c.s.departmentLabel}: '
+                              '${syllabusDeptLabel(c, entry)}',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w900,
+                                color: color,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (meta.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        meta,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: PrepColors.muted,
+                        ),
+                      ),
+                    ],
+                    if (entry.subjectSplitSummary.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        entry.subjectSplitSummary,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: PrepColors.muted,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              if (entry.upcoming)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: PrepColors.greenSoft,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    c.s.upcomingBadge,
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: PrepColors.green,
+                    ),
+                  ),
+                )
+              else
+                const Icon(Icons.chevron_left, size: 18),
+            ],
           ),
         ),
       ),
@@ -524,10 +664,14 @@ class SyllabusDetailScreen extends StatelessWidget {
           children: [
             PrepHeader(
               controller: c,
-              title: entry.post.isEmpty ? entry.title : entry.post,
+              title:
+                  '${entry.post.isEmpty ? entry.title : entry.post}'
+                  '${entry.departmentUnknown ? '' : ' — ${entry.department}'}',
               subtitle: [
-                if (entry.department.isNotEmpty) entry.department,
+                '${c.s.departmentLabel}: ${syllabusDeptLabel(c, entry)}',
                 if (entry.year != null) '${entry.year}',
+                if (entry.projectCode.isNotEmpty)
+                  c.s.eteaProject(entry.projectCode),
                 if (entry.service.isNotEmpty) entry.service,
               ].join(' · '),
               showToggle: false,

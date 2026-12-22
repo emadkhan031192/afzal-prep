@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 
@@ -11,6 +12,8 @@ class PrepDataRepository {
     this.syllabusPath = 'assets/data/syllabus.json',
     this.pinsPath = 'assets/data/pins.json',
     this.mostRepeatedPath = 'assets/data/most_repeated.json',
+    this.mostRepeatedSubjectsPath =
+        'assets/data/most_repeated_subjects.json.gz',
   });
 
   final String catalogPath;
@@ -18,6 +21,7 @@ class PrepDataRepository {
   final String syllabusPath;
   final String pinsPath;
   final String mostRepeatedPath;
+  final String mostRepeatedSubjectsPath;
 
   Future<PrepData> load() async {
     final catalogSource = await rootBundle.loadString(catalogPath);
@@ -44,11 +48,22 @@ class PrepDataRepository {
           ),
       ];
     } catch (_) {}
+    var subjectSets = const <SubjectRepeatedSet>[];
+    try {
+      final bytes = await rootBundle.load(mostRepeatedSubjectsPath);
+      final raw = utf8.decode(gzip.decode(bytes.buffer.asUint8List()));
+      final json = jsonDecode(raw) as Map<String, dynamic>;
+      subjectSets = [
+        for (final item in (json['sets'] as List<dynamic>? ?? const []))
+          SubjectRepeatedSet.fromJson(item as Map<String, dynamic>),
+      ];
+    } catch (_) {}
     final data = PrepData.fromCatalogJson(
       catalogSource,
       syllabus: syllabus,
       mostRepeated: mostRepeated,
       mostRepeatedCollections: mostRepeatedCollections,
+      mostRepeatedSubjectSets: subjectSets,
     );
     try {
       final raw = await rootBundle.loadString(pinsPath);
