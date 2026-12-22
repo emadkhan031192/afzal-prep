@@ -98,6 +98,8 @@ class PrepTopic {
     this.facts = const [],
     this.subtopics = const [],
     this.parentTopicId,
+    this.group = '',
+    this.popular = false,
     List<String>? questionIds,
   }) : questionIds = questionIds ?? <String>[];
 
@@ -109,6 +111,11 @@ class PrepTopic {
   final List<String> facts;
   final List<PrepTopic> subtopics;
   final String? parentTopicId;
+
+  /// Topics-tab filter group: pakistan/islamic/english/science/
+  /// maths_iq/computer/medical/world/urdu.
+  final String group;
+  final bool popular;
 
   /// Filled when the owning pack is loaded.
   List<String> questionIds;
@@ -124,6 +131,8 @@ class PrepSubject {
     required this.questionCount,
     required this.packId,
     required this.topics,
+    this.group = '',
+    this.section = 'general',
   });
 
   final String id;
@@ -134,6 +143,10 @@ class PrepSubject {
   final int questionCount;
   final String packId;
   final List<PrepTopic> topics;
+
+  /// Own-category metadata (v4): filter group + general/medical/suggested.
+  final String group;
+  final String section;
 }
 
 class TopicRef {
@@ -308,6 +321,8 @@ class SyllabusEntry {
     required this.sourceLabel,
     required this.website,
     required this.subjects,
+    this.note = '',
+    this.sample = false,
   });
 
   factory SyllabusEntry.fromJson(Map<String, dynamic> json) {
@@ -324,6 +339,8 @@ class SyllabusEntry {
       subjects: ((json['subjects'] as List<dynamic>?) ?? const [])
           .map((e) => SyllabusSubject.fromJson(e as Map<String, dynamic>))
           .toList(growable: false),
+      note: json['note'] as String? ?? '',
+      sample: json['sample'] as bool? ?? false,
     );
   }
 
@@ -337,6 +354,10 @@ class SyllabusEntry {
   final String sourceLabel;
   final String website;
   final List<SyllabusSubject> subjects;
+  final String note;
+
+  /// True only for clearly-labelled sample entries (none shipped in v4).
+  final bool sample;
 
   int get totalQuestions => subjects.fold(0, (s, e) => s + e.questions);
 }
@@ -352,6 +373,8 @@ class PrepData {
     required this.packs,
     this.syllabus = const [],
     this.idMigration = const {},
+    this.arrangedQuestions = 0,
+    this.pins = const PinsConfig(),
   }) : subjectById = {for (final s in subjects) s.id: s},
        packById = {for (final p in packs) p.id: p};
 
@@ -373,6 +396,8 @@ class PrepData {
         questionCount: t['questionCount'] as int? ?? 0,
         packId: t['packId'] as String? ?? subjectPackId,
         parentTopicId: parentTopicId,
+        group: t['group'] as String? ?? '',
+        popular: t['popular'] as bool? ?? false,
         subtopics: [
           for (final raw in (t['subtopics'] as List<dynamic>? ?? const []))
             topicFrom(
@@ -396,6 +421,8 @@ class PrepData {
           colorHex: s['color'] as String? ?? '#1E7A46',
           questionCount: s['questionCount'] as int? ?? 0,
           packId: s['packId'] as String? ?? '',
+          group: s['group'] as String? ?? '',
+          section: s['section'] as String? ?? 'general',
           topics: [
             for (final traw in (s['topics'] as List<dynamic>? ?? const []))
               topicFrom(
@@ -522,6 +549,7 @@ class PrepData {
           PackInfo.fromJson(raw as Map<String, dynamic>),
       ],
       syllabus: syllabus,
+      arrangedQuestions: json['arrangedQuestions'] as int? ?? 0,
       idMigration: ((json['idMigration'] as Map<String, dynamic>?) ?? const {})
           .map((k, v) => MapEntry(k, '$v')),
     );
@@ -535,7 +563,16 @@ class PrepData {
   final List<PrepPaper> papers;
   final List<TopicRef> popularTopics;
   final List<PackInfo> packs;
-  final List<SyllabusEntry> syllabus;
+
+  /// Replaced when the remote syllabus.json loads (admin-updatable).
+  List<SyllabusEntry> syllabus;
+
+  /// Honest arranged total: sum of every shipped collection list
+  /// (department/paper sets + topic collections), each counted once.
+  final int arrangedQuestions;
+
+  /// Remote pins/upcoming config (admin-updatable, cached offline).
+  PinsConfig pins;
   final Map<String, String> idMigration;
   final Map<String, PrepSubject> subjectById;
   final Map<String, PackInfo> packById;
@@ -556,8 +593,11 @@ class PrepData {
     final setIds = <String, List<String>>{};
     for (final raw in (json['sets'] as List<dynamic>? ?? const [])) {
       final set = raw as Map<String, dynamic>;
+      // Complete original list, but never a repeat inside one list.
+      final seen = <String>{};
       setIds[set['id'] as String] = [
-        for (final id in (set['q'] as List<dynamic>? ?? const [])) '$id',
+        for (final id in (set['q'] as List<dynamic>? ?? const []))
+          if (seen.add('$id')) '$id',
       ];
     }
     void wireTopics(List<PrepTopic> topics) {
@@ -579,10 +619,23 @@ class PrepData {
   }
 
   List<PrepQuestion> questionsByIds(Iterable<String> ids) {
-    return ids
-        .map((id) => questionById[id])
-        .whereType<PrepQuestion>()
-        .toList(growable: false);
+    final seen = <String>{};
+    return [
+      for (final id in ids)
+        if (seen.add(id) && questionById[id] != null) questionById[id]!,
+    ];
+  }
+
+  /// Own categories (v4 name for the subject list).
+  List<PrepSubject> get categories => subjects;
+
+  (PrepDepartment, PrepPost)? postById(String postId) {
+    for (final dept in departments) {
+      for (final post in dept.posts) {
+        if (post.id == postId) return (dept, post);
+      }
+    }
+    return null;
   }
 
   List<TopicRef> get allTopics {
@@ -646,6 +699,136 @@ class PrepData {
 
   List<PrepPaper> get datedPapers =>
       papers.where((p) => p.isDatedPaper && p.year != null).toList();
+}
+
+/// Remote pins config (docs/packs/pins.json on Pages, admin page edits
+/// it). Cached on device; bundled fallback ships in assets.
+class PinItem {
+  const PinItem({
+    required this.id,
+    required this.kind,
+    required this.refId,
+    required this.titleEn,
+    required this.titleUr,
+    this.order = 0,
+    this.expires,
+  });
+
+  factory PinItem.fromJson(Map<String, dynamic> json) => PinItem(
+    id: json['id'] as String? ?? '',
+    kind: json['kind'] as String? ?? '',
+    refId: json['refId'] as String? ?? '',
+    titleEn: json['titleEn'] as String? ?? '',
+    titleUr: json['titleUr'] as String? ?? '',
+    order: json['order'] as int? ?? 0,
+    expires: json['expires'] as String?,
+  );
+
+  final String id;
+
+  /// paper | topic | post | category
+  final String kind;
+  final String refId;
+  final String titleEn;
+  final String titleUr;
+  final int order;
+  final String? expires;
+
+  bool isLive(DateTime now) {
+    if (expires == null || expires!.isEmpty) return true;
+    final end = DateTime.tryParse(expires!);
+    if (end == null) return true;
+    return !now.isAfter(DateTime(end.year, end.month, end.day, 23, 59, 59));
+  }
+
+  String title(bool urdu) => urdu && titleUr.isNotEmpty ? titleUr : titleEn;
+}
+
+class UpcomingTest {
+  const UpcomingTest({
+    required this.id,
+    required this.titleEn,
+    required this.titleUr,
+    this.applyLastDate,
+    this.testDate,
+    this.linkKind = '',
+    this.linkRefId = '',
+    this.syllabusId = '',
+    this.sourceUrl = '',
+    this.noteEn = '',
+    this.noteUr = '',
+  });
+
+  factory UpcomingTest.fromJson(Map<String, dynamic> json) => UpcomingTest(
+    id: json['id'] as String? ?? '',
+    titleEn: json['titleEn'] as String? ?? '',
+    titleUr: json['titleUr'] as String? ?? '',
+    applyLastDate: json['applyLastDate'] as String?,
+    testDate: json['testDate'] as String?,
+    linkKind: json['linkKind'] as String? ?? '',
+    linkRefId: json['linkRefId'] as String? ?? '',
+    syllabusId: json['syllabusId'] as String? ?? '',
+    sourceUrl: json['sourceUrl'] as String? ?? '',
+    noteEn: json['noteEn'] as String? ?? '',
+    noteUr: json['noteUr'] as String? ?? '',
+  );
+
+  final String id;
+  final String titleEn;
+  final String titleUr;
+
+  /// ISO yyyy-mm-dd. Labelled apply-last-date, never a test date.
+  final String? applyLastDate;
+
+  /// ISO yyyy-mm-dd, only when officially announced; null otherwise.
+  final String? testDate;
+  final String linkKind;
+  final String linkRefId;
+  final String syllabusId;
+  final String sourceUrl;
+  final String noteEn;
+  final String noteUr;
+
+  String title(bool urdu) => urdu && titleUr.isNotEmpty ? titleUr : titleEn;
+  String note(bool urdu) => urdu && noteUr.isNotEmpty ? noteUr : noteEn;
+
+  /// Whole days from [now]'s date to the apply last date (negative =
+  /// passed). Null when no date is set.
+  int? daysToApplyLastDate(DateTime now) => _daysTo(applyLastDate, now);
+  int? daysToTest(DateTime now) => _daysTo(testDate, now);
+
+  int? _daysTo(String? iso, DateTime now) {
+    if (iso == null || iso.isEmpty) return null;
+    final target = DateTime.tryParse(iso);
+    if (target == null) return null;
+    final today = DateTime(now.year, now.month, now.day);
+    return DateTime(
+      target.year,
+      target.month,
+      target.day,
+    ).difference(today).inDays;
+  }
+}
+
+class PinsConfig {
+  const PinsConfig({this.pins = const [], this.upcoming = const []});
+
+  factory PinsConfig.fromJson(Map<String, dynamic> json) => PinsConfig(
+    pins: [
+      for (final raw in (json['pins'] as List<dynamic>? ?? const []))
+        PinItem.fromJson(raw as Map<String, dynamic>),
+    ]..sort((a, b) => a.order.compareTo(b.order)),
+    upcoming: [
+      for (final raw in (json['upcoming'] as List<dynamic>? ?? const []))
+        UpcomingTest.fromJson(raw as Map<String, dynamic>),
+    ],
+  );
+
+  final List<PinItem> pins;
+  final List<UpcomingTest> upcoming;
+
+  List<PinItem> livePins(DateTime now) =>
+      pins.where((p) => p.isLive(now)).toList(growable: false);
 }
 
 enum TimerMode { auto, on, off }

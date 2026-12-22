@@ -147,7 +147,7 @@ class _SyllabusCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                if (true) ...[
+                if (entry.sample) ...[
                   const SizedBox(width: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -170,10 +170,17 @@ class _SyllabusCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            Text(
-              '${c.s.testDate(entry.testDateLabel)} · ${c.s.lastDate(entry.lastDateLabel)}',
-              style: const TextStyle(fontSize: 12, color: PrepColors.muted),
-            ),
+            if (entry.testDateLabel.isNotEmpty ||
+                entry.lastDateLabel.isNotEmpty)
+              Text(
+                [
+                  if (entry.testDateLabel.isNotEmpty)
+                    c.s.testDate(entry.testDateLabel),
+                  if (entry.lastDateLabel.isNotEmpty)
+                    c.s.lastDate(entry.lastDateLabel),
+                ].join(' · '),
+                style: const TextStyle(fontSize: 12, color: PrepColors.muted),
+              ),
             const Divider(height: 22),
             Text(
               c.s.syllabusSummary,
@@ -220,7 +227,9 @@ class _SyllabusCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        c.s.questionsCount(sub.questions),
+                        sub.questions == 0
+                            ? '—'
+                            : c.s.questionsCount(sub.questions),
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
@@ -250,6 +259,23 @@ class _SyllabusCard extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 11.5,
                 color: PrepColors.muted,
+                height: 1.55,
+              ),
+            ),
+            if (entry.note.isNotEmpty)
+              Text(
+                entry.note,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  color: PrepColors.muted,
+                  height: 1.55,
+                ),
+              ),
+            SelectableText(
+              entry.website,
+              style: const TextStyle(
+                fontSize: 11,
+                color: PrepColors.navy,
                 height: 1.55,
               ),
             ),

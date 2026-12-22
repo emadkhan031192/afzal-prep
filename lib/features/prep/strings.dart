@@ -40,7 +40,7 @@ class S {
   String get searchPapers => t('پرچہ تلاش کریں', 'Search papers');
   String get noResults => t('کوئی نتیجہ نہیں ملا', 'No results found');
 
-  String get subjectTab => t('موضوع', 'Subject');
+  String get subjectTab => t('زمرے', 'Categories');
   String get topicsTab => t('موضوعات', 'Topics');
   String get popularTopics => t('مقبول موضوعات', 'Popular topics');
   String get study => t('مطالعہ', 'Study');
@@ -223,10 +223,10 @@ class S {
       t('$min منٹ · سب ایک ساتھ', '$min min · all together');
   String get customTest => t('اپنا ٹیسٹ بنائیں', 'Create Custom Test');
   String get customTestSub => t(
-    'مضمون / موضوع اور سوالات کی تعداد چنیں',
-    'Choose subject / topic and number of questions',
+    'زمرہ / موضوع اور سوالات کی تعداد چنیں',
+    'Choose category / topic and number of questions',
   );
-  String get chooseSubjects => t('مضامین چنیں', 'Choose subjects');
+  String get chooseSubjects => t('زمرے چنیں', 'Choose categories');
   String get chooseTopics => t('موضوعات چنیں', 'Choose topics');
   String get questionCount => t('سوالات کی تعداد', 'Number of questions');
   String availableQuestions(int n) =>
@@ -261,9 +261,9 @@ class S {
     'غلط جوابات دیکھ کر اگلی بار اسکور بہتر کریں۔',
     'Review wrong answers to improve next time.',
   );
-  String get bySubject => t('مضمون کے مطابق', 'By subject');
+  String get bySubject => t('زمرے کے مطابق', 'By category');
   String weakestSubject(String name) =>
-      t('سب سے کمزور مضمون: $name', 'Weakest subject: $name');
+      t('سب سے کمزور زمرہ: $name', 'Weakest category: $name');
   String get seeWrong => t('غلط جوابات دیکھیں', 'See wrong answers');
   String get retry => t('دوبارہ کوشش کریں', 'Try again');
   String get backToPreps => t('تیاری پر واپس', 'Back to Preps');
@@ -357,6 +357,52 @@ class S {
   String formatMarks(double value) => value == value.roundToDouble()
       ? '${value.toInt()}'
       : value.toStringAsFixed(2);
+
+  String get searchTab => t('تلاش', 'Search');
+  String get progressTab => t('میرا ریکارڈ', 'Progress');
+  String get settings => t('ترتیبات', 'Settings');
+  String get categories => t('زمرے', 'Categories');
+  String get generalCategories => t('عام زمرے', 'General');
+  String get medicalCategories => t('میڈیکل زمرے', 'Medical');
+  String get suggestedCategories => t('مزید زمرے', 'More categories');
+  String get recentUpcoming =>
+      t('حالیہ و آنے والے ٹیسٹ', 'Recent & Upcoming Tests');
+  String get pinned => t('نمایاں', 'Pinned');
+  String get applyLastDate => t('درخواست کی آخری تاریخ', 'Apply last date');
+  String get testDateNotAnnounced =>
+      t('ٹیسٹ کی تاریخ ابھی اعلان نہیں ہوئی', 'Test date not announced yet');
+  String daysLeft(int n) => n < 0
+      ? t('تاریخ گزر چکی', 'Date passed')
+      : n == 0
+      ? t('آج آخری دن ہے', 'Last day today')
+      : t('$n دن باقی', '$n days left');
+  String arrangedLabel(int arranged, int unique) => t(
+    'کل ترتیب شدہ سوالات: $arranged · منفرد سوالات: $unique',
+    'Arranged questions: $arranged · Unique questions: $unique',
+  );
+  String get searchTopicsHint => t('موضوع تلاش کریں', 'Search topics');
+  String get sortMoreQuestions => t('زیادہ سوالات', 'More questions');
+  String get sortAZ => t('A–Z', 'A–Z');
+  String get popularStar => t('⭐ مقبول موضوعات', '⭐ Popular Topics');
+  String get allTopics => t('تمام موضوعات', 'All topics');
+  String get accuracy => t('درستگی', 'Accuracy');
+  String get resultsHistory => t('نتائج کی تاریخ', 'Results history');
+  String get weakTopics => t('کمزور موضوعات', 'Weak topics');
+  String get studiedTotal => t('مطالعہ شدہ سوالات', 'Studied questions');
+  String get streak => t('مسلسل دن', 'Day streak');
+  String streakDays(int n) => t('$n دن', '$n days');
+  String get progressSub =>
+      t('نتائج، غلطیاں اور محفوظ مواد', 'Results, mistakes and saved material');
+  String get searchAllHint => t(
+    'پرچہ، پوسٹ، موضوع یا سوال تلاش کریں',
+    'Search papers, posts, topics or questions',
+  );
+  String get filterAll => t('سب', 'Sab');
+  String get aboutCounts => t('سوالات کی گنتی', 'About the counts');
+  String aboutCountsNote(int arranged, int unique) => t(
+    'ہر پرچہ اور سیٹ اپنی مکمل اصل فہرست کے ساتھ ہے۔ تمام مجموعوں میں کل $arranged ترتیب شدہ سوالات ہیں؛ منفرد سوالات $unique ہیں۔ ایک فہرست کے اندر کوئی سوال دہرایا نہیں جاتا۔',
+    'Every paper and set keeps its full original list. Across all collections there are $arranged arranged questions; $unique are unique. No question repeats inside one list.',
+  );
 
   String subjectName(PrepSubject s) => ur ? s.nameUr : s.nameEn;
   String topicName(PrepTopic topic) => ur ? topic.titleUr : topic.titleEn;

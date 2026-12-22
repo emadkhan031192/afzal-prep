@@ -91,6 +91,39 @@ class PackManager {
     }
   }
 
+  /// Fetches a small remote JSON config (pins.json / syllabus.json)
+  /// from the packs host and caches it. Returns null on any failure so
+  /// the caller keeps its cached/bundled copy (offline fallback).
+  Future<Map<String, dynamic>?> fetchRemoteJson(String fileName) async {
+    final client = HttpClient();
+    try {
+      final request = await client.getUrl(Uri.parse('$baseUrl$fileName'));
+      final response = await request.close();
+      if (response.statusCode != 200) return null;
+      final text = await response.transform(utf8.decoder).join();
+      final json = jsonDecode(text) as Map<String, dynamic>;
+      final dir = await _cacheDir();
+      await File('${dir.path}/$fileName').writeAsString(text, flush: true);
+      return json;
+    } catch (_) {
+      return null;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  /// Last cached remote JSON config, if any.
+  Future<Map<String, dynamic>?> cachedRemoteJson(String fileName) async {
+    try {
+      final dir = await _cacheDir();
+      final file = File('${dir.path}/$fileName');
+      if (!await file.exists()) return null;
+      return jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Deletes every cached version of [packId] (current + stale).
   Future<void> delete(String packId) async {
     final dir = await _cacheDir();

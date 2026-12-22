@@ -20,7 +20,7 @@ abstract final class PrepColors {
   // Exact OMR reference palette (user flowchart D2 جوابی شیٹ).
   static const omrNavy = Color(0xFF252B8F);
   static const omrNavyDark = Color(0xFF1E2478);
-  static const omrBackground = Color(0xFFEEF0F7);
+  static const omrBackground = Color(0xFFE7E9F6);
   static const omrBorder = Color(0xFFB9BEE6);
   static const omrGold = Color(0xFFE3A008);
 }

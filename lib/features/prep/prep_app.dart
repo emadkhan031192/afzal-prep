@@ -49,6 +49,9 @@ class _PrepBootstrapState extends State<_PrepBootstrap> {
       store: SharedPreferencesPrepStore(),
     );
     await controller.restoreDownloadedPacks();
+    // Pins/syllabus refresh in the background; bundled/cached copies
+    // already show, so the app never waits on the network.
+    controller.refreshRemoteConfig();
     return controller;
   }
 

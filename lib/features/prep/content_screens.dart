@@ -1428,10 +1428,14 @@ class SearchResults extends StatefulWidget {
     required this.controller,
     required this.query,
     this.scope = SearchScope.global,
+    this.typeFilter = 'all',
   });
   final PrepController controller;
   final String query;
   final SearchScope scope;
+
+  /// all | papers | posts | topics | questions (Search tab chips).
+  final String typeFilter;
 
   @override
   State<SearchResults> createState() => _SearchResultsState();
@@ -1448,37 +1452,41 @@ class _SearchResultsState extends State<SearchResults> {
     final q = widget.query.trim().toLowerCase();
     bool match(String s) => s.toLowerCase().contains(q);
     final byPostOnly = widget.scope == SearchScope.byPost;
-    final subjects = byPostOnly
+    bool show(String type) =>
+        widget.typeFilter == 'all' || widget.typeFilter == type;
+    final subjects = byPostOnly || !show('topics')
         ? const <PrepSubject>[]
         : c.data.subjects
               .where((s) => match(s.nameEn) || match(s.nameUr) || match(s.code))
               .toList();
-    final topics = byPostOnly
+    final topics = byPostOnly || !show('topics')
         ? const <TopicRef>[]
         : c.data.allTopics
               .where((r) => match(r.topic.titleEn) || match(r.topic.titleUr))
               .take(30)
               .toList();
-    final departments = c.data.departments
-        .where(
-          (d) =>
-              (match(d.titleEn) || match(d.titleUr)) &&
-              (departmentId == null || d.id == departmentId),
-        )
-        .toList();
+    final departments =
+        (!show('posts') ? const <PrepDepartment>[] : c.data.departments)
+            .where(
+              (d) =>
+                  (match(d.titleEn) || match(d.titleUr)) &&
+                  (departmentId == null || d.id == departmentId),
+            )
+            .toList();
     final positions = <(PrepDepartment, PrepPost)>[
       for (final d in c.data.departments)
-        if (departmentId == null || d.id == departmentId)
-          for (final post in d.posts)
-            if ((match(post.titleEn) ||
-                    (post.titleUr != null && match(post.titleUr!)) ||
-                    match(d.titleEn) ||
-                    match(d.titleUr)) &&
-                (service == null || post.services.contains(service)))
-              (d, post),
+        if (show('posts'))
+          if (departmentId == null || d.id == departmentId)
+            for (final post in d.posts)
+              if ((match(post.titleEn) ||
+                      (post.titleUr != null && match(post.titleUr!)) ||
+                      match(d.titleEn) ||
+                      match(d.titleUr)) &&
+                  (service == null || post.services.contains(service)))
+                (d, post),
     ].take(40).toList();
     final papers =
-        c.data.papers
+        (show('papers') ? c.data.papers : const <PrepPaper>[])
             .where(
               (p) =>
                   (match(p.title) ||
@@ -1496,7 +1504,7 @@ class _SearchResultsState extends State<SearchResults> {
               a.dateValue ?? DateTime(a.year ?? 0),
             ),
           );
-    final questions = byPostOnly
+    final questions = byPostOnly || !show('questions')
         ? const <PrepQuestion>[]
         : c.data.questions
               .where((question) => match(question.text))

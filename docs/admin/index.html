@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Afzal Preps Admin — Pins & Upcoming Tests</title>
+<style>
+ body{font-family:system-ui,sans-serif;background:#f6f1e3;color:#1c2420;margin:0;padding:14px}
+ h1{font-size:20px} h2{font-size:16px;margin-top:22px}
+ .card{background:#fff;border:1px solid #e4dcc4;border-radius:14px;padding:14px;margin:10px 0}
+ label{display:block;font-size:13px;font-weight:700;margin:8px 0 3px}
+ input,select,textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:10px;font-size:14px}
+ button{background:#14532d;color:#fff;border:0;border-radius:10px;padding:11px 16px;font-weight:800;margin:6px 4px 6px 0;cursor:pointer}
+ button.alt{background:#fff;color:#14532d;border:1.5px solid #14532d}
+ button.danger{background:#c0392b}
+ .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+ .item{border:1px solid #e4dcc4;border-radius:12px;padding:10px;margin:8px 0;background:#fffdf5}
+ .muted{color:#6b7268;font-size:12.5px;line-height:1.7}
+ #status{white-space:pre-wrap;font-weight:700}
+ [dir=ltr]{text-align:left}
+</style>
+</head>
+<body>
+<h1>Afzal Preps — Admin</h1>
+<p class="muted">یہ صفحہ صرف آپ کے لیے ہے۔ یہاں سے Home پر نظر آنے والے <b>Pinned</b> اور
+<b>Recent &amp; Upcoming Tests</b> بدلیں۔ Publish کرنے سے pins.json سیدھا GitHub پر
+اپڈیٹ ہو جائے گا اور ایپ اگلی بار کھلنے پر نیا ڈیٹا لے لے گی (انٹرنیٹ ہو تو)۔<br>
+<span dir="ltr">Control the Home pins and upcoming tests. Publishing updates
+pins.json on GitHub; the app fetches it on next launch (cache/offline fallback included).</span></p>
+
+<div class="card">
+ <h2>1) GitHub Token (ایک بار)</h2>
+ <p class="muted">GitHub → Settings → Developer settings → Fine-grained tokens →
+ صرف <b>afzal-prep</b> repo، اجازت <b>Contents: Read and write</b>۔ Token یہاں paste کریں؛
+ یہ صرف آپ کے براؤزر میں محفوظ رہتا ہے (localStorage)، repo یا ایپ میں کبھی نہیں جاتا۔
+ کسی اور کو نہ دیں۔<br><span dir="ltr">Create a fine-grained token for the afzal-prep
+ repo only, Contents read/write. It stays in this browser only.</span></p>
+ <input id="token" type="password" placeholder="github_pat_..." dir="ltr">
+ <button onclick="saveToken()">Token محفوظ کریں / Save token</button>
+ <button class="alt" onclick="loadAll()">موجودہ ڈیٹا لوڈ کریں / Load current</button>
+</div>
+
+<h2>2) Upcoming Tests (آنے والے ٹیسٹ)</h2>
+<div id="upcoming"></div>
+<button class="alt" onclick="addUpcoming()">+ نیا Upcoming Test</button>
+
+<h2>3) Pins (Home پر اوپر دکھائیں)</h2>
+<p class="muted">kind: paper / topic / post / category — refId ایپ کے catalog والا id۔
+مثال: post = police-constable-kpk-police، topic = topic-synonyms-antonyms۔
+expires خالی چھوڑیں تو pin ہمیشہ رہے گا۔</p>
+<div id="pins"></div>
+<button class="alt" onclick="addPin()">+ نیا Pin</button>
+
+<div class="card">
+ <h2>4) Publish کریں</h2>
+ <button onclick="publish('docs/packs/pins.json', collectPins())">Publish pins.json</button>
+ <button class="alt" onclick="downloadJson('pins.json', collectPins())">pins.json ڈاؤن لوڈ (بغیر token)</button>
+ <p class="muted">Token نہ ہو تو: فائل ڈاؤن لوڈ کریں، پھر GitHub repo میں
+ <span dir="ltr">docs/packs/pins.json</span> کھول کر پرانا مواد مٹا کر نیا paste کر کے Commit کریں — بس یہی 2 قدم ہیں۔</p>
+ <p id="status"></p>
+</div>
+
+<div class="card">
+ <h2>Syllabus (syllabus.json)</h2>
+ <p class="muted">سلیبس بھی اسی طرح اپڈیٹ ہوتا ہے، ایپ ریلیز کی ضرورت نہیں۔
+ ہمیشہ سرکاری اشتہار کا source link لکھیں؛ نمبر خود سے نہ بنائیں۔</p>
+ <textarea id="syllabus" rows="12" dir="ltr"></textarea>
+ <button onclick="publishText('docs/packs/syllabus.json', document.getElementById('syllabus').value)">Publish syllabus.json</button>
+ <button class="alt" onclick="downloadText('syllabus.json', document.getElementById('syllabus').value)">syllabus.json ڈاؤن لوڈ</button>
+</div>
+
+<script>
+const REPO='emadkhan031192/afzal-prep', BRANCH='main';
+const PAGES='https://emadkhan031192.github.io/afzal-prep/';
+let data={version:1,updated:'',pins:[],upcoming:[]};
+const $=id=>document.getElementById(id);
+function status(m){$('status').textContent=m;}
+function saveToken(){localStorage.setItem('afzal_preps_gh_token',$('token').value.trim());status('Token saved in this browser only.');}
+$('token').value=localStorage.getItem('afzal_preps_gh_token')||'';
+async function loadAll(){
+ try{
+  data=await (await fetch(PAGES+'packs/pins.json?ts='+Date.now())).json();
+  render();
+  $('syllabus').value=JSON.stringify(await (await fetch(PAGES+'packs/syllabus.json?ts='+Date.now())).json(),null,1);
+  status('Loaded current pins + syllabus.');
+ }catch(e){status('Load failed: '+e);}
+}
+function field(label,value,oninput,dir){return `<label>${label}</label><input ${dir?'dir=ltr':''} value="${(value??'').toString().replace(/"/g,'&quot;')}" oninput="${oninput}">`;}
+function render(){
+ $('upcoming').innerHTML=data.upcoming.map((u,i)=>`<div class="item">
+  ${field('Title EN',u.titleEn,`data.upcoming[${i}].titleEn=this.value`,'ltr')}
+  ${field('Title UR',u.titleUr,`data.upcoming[${i}].titleUr=this.value`)}
+  <div class="row"><div>${field('Apply last date (YYYY-MM-DD)',u.applyLastDate,`data.upcoming[${i}].applyLastDate=this.value`,'ltr')}</div>
+  <div>${field('Test date (خالی = اعلان نہیں)',u.testDate,`data.upcoming[${i}].testDate=this.value||null`,'ltr')}</div></div>
+  <div class="row"><div>${field('Link kind (post/paper/topic/category)',u.linkKind,`data.upcoming[${i}].linkKind=this.value`,'ltr')}</div>
+  <div>${field('Link refId',u.linkRefId,`data.upcoming[${i}].linkRefId=this.value`,'ltr')}</div></div>
+  ${field('Syllabus id',u.syllabusId,`data.upcoming[${i}].syllabusId=this.value`,'ltr')}
+  ${field('Source URL (سرکاری)',u.sourceUrl,`data.upcoming[${i}].sourceUrl=this.value`,'ltr')}
+  ${field('Note EN',u.noteEn,`data.upcoming[${i}].noteEn=this.value`,'ltr')}
+  ${field('Note UR',u.noteUr,`data.upcoming[${i}].noteUr=this.value`)}
+  <button class="alt" onclick="move(data.upcoming,${i},-1)">↑ اوپر</button>
+  <button class="alt" onclick="move(data.upcoming,${i},1)">↓ نیچے</button>
+  <button class="danger" onclick="data.upcoming.splice(${i},1);render()">حذف / Remove</button></div>`).join('');
+ $('pins').innerHTML=data.pins.map((p,i)=>`<div class="item">
+  <div class="row"><div>${field('Kind',p.kind,`data.pins[${i}].kind=this.value`,'ltr')}</div>
+  <div>${field('refId',p.refId,`data.pins[${i}].refId=this.value`,'ltr')}</div></div>
+  ${field('Title EN',p.titleEn,`data.pins[${i}].titleEn=this.value`,'ltr')}
+  ${field('Title UR',p.titleUr,`data.pins[${i}].titleUr=this.value`)}
+  ${field('Expires (YYYY-MM-DD یا خالی)',p.expires,`data.pins[${i}].expires=this.value||null`,'ltr')}
+  <button class="alt" onclick="move(data.pins,${i},-1)">↑ اوپر</button>
+  <button class="alt" onclick="move(data.pins,${i},1)">↓ نیچے</button>
+  <button class="danger" onclick="data.pins.splice(${i},1);render()">حذف / Remove</button></div>`).join('');
+}
+function move(arr,i,d){const j=i+d;if(j<0||j>=arr.length)return;[arr[i],arr[j]]=[arr[j],arr[i]];render();}
+function addUpcoming(){data.upcoming.push({id:'upcoming-'+Date.now(),titleEn:'',titleUr:'',applyLastDate:'',testDate:null,linkKind:'post',linkRefId:'',syllabusId:'',sourceUrl:'',noteEn:'',noteUr:''});render();}
+function addPin(){data.pins.push({id:'pin-'+Date.now(),kind:'topic',refId:'',titleEn:'',titleUr:'',order:data.pins.length+1,expires:null});render();}
+function collectPins(){
+ data.updated=new Date().toISOString().slice(0,10);
+ data.pins.forEach((p,i)=>p.order=i+1);
+ return data;
+}
+function downloadText(name,text){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));
+ a.download=name;a.click();
+}
+function downloadJson(name,obj){downloadText(name,JSON.stringify(obj,null,1));}
+async function publish(path,obj){return publishText(path,JSON.stringify(obj,null,1));}
+async function publishText(path,text){
+ const token=localStorage.getItem('afzal_preps_gh_token')||$('token').value.trim();
+ if(!token){status('پہلے token محفوظ کریں، یا فائل ڈاؤن لوڈ کر کے خود commit کریں۔');return;}
+ try{JSON.parse(text);}catch(e){status('JSON غلط ہے: '+e);return;}
+ status('Publishing '+path+' …');
+ const api=`https://api.github.com/repos/${REPO}/contents/${path}`;
+ const headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json'};
+ let sha=null;
+ const cur=await fetch(api+'?ref='+BRANCH,{headers});
+ if(cur.ok){sha=(await cur.json()).sha;}
+ const body={message:'admin: update '+path,branch:BRANCH,
+   content:btoa(unescape(encodeURIComponent(text)))};
+ if(sha)body.sha=sha;
+ const res=await fetch(api,{method:'PUT',headers,body:JSON.stringify(body)});
+ if(res.ok){status('✅ Publish ہو گیا: '+path+'\nایپ اگلی بار کھلنے پر نیا ڈیٹا لے گی۔');}
+ else{status('❌ Publish ناکام ('+res.status+'): '+(await res.text()).slice(0,300));}
+}
+loadAll();
+</script>
+</body>
+</html>

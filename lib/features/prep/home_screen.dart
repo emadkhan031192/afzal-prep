@@ -8,12 +8,14 @@ import 'practice_screen.dart';
 import 'prep_controller.dart';
 import 'preps_screen.dart';
 import 'syllabus_screen.dart';
+import 'tabs_screens.dart';
 import 'test_engine.dart';
 import 'test_screens.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// 5 bottom tabs from the designs: ہوم · تیاری · پریکٹس · محفوظ · اکاؤنٹ
+/// Bottom tabs: Home · Preps · Practice · Search · Progress
+/// (ہوم · تیاری · پریکٹس · تلاش · میرا ریکارڈ). Settings via Home gear.
 class PrepShell extends StatefulWidget {
   const PrepShell({super.key, required this.controller});
   final PrepController controller;
@@ -35,8 +37,8 @@ class _PrepShellState extends State<PrepShell> {
           HomeTab(controller: c, goToTab: (i) => setState(() => index = i)),
           PrepsTab(controller: c),
           PracticeTab(controller: c),
-          SavedTab(controller: c),
-          AccountTab(controller: c),
+          SearchTab(controller: c),
+          ProgressTab(controller: c),
         ];
         return Scaffold(
           body: SafeArea(
@@ -62,14 +64,14 @@ class _PrepShellState extends State<PrepShell> {
                 label: c.s.practice,
               ),
               NavigationDestination(
-                icon: const Icon(Icons.bookmark_border),
-                selectedIcon: const Icon(Icons.bookmark),
-                label: c.s.saved,
+                icon: const Icon(Icons.search_outlined),
+                selectedIcon: const Icon(Icons.search),
+                label: c.s.searchTab,
               ),
               NavigationDestination(
-                icon: const Icon(Icons.person_outline),
-                selectedIcon: const Icon(Icons.person),
-                label: c.s.account,
+                icon: const Icon(Icons.bar_chart_outlined),
+                selectedIcon: const Icon(Icons.bar_chart),
+                label: c.s.progressTab,
               ),
             ],
           ),
@@ -90,8 +92,6 @@ class HomeTab extends StatefulWidget {
 }
 
 class _HomeTabState extends State<HomeTab> {
-  String query = '';
-
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
@@ -115,19 +115,40 @@ class _HomeTabState extends State<HomeTab> {
           ),
         ),
         const SizedBox(height: 4),
-        PrepHeader(controller: c, title: c.s.appTitle),
+        Row(
+          children: [
+            Expanded(
+              child: PrepHeader(controller: c, title: c.s.appTitle),
+            ),
+            IconButton(
+              key: const Key('home-settings-gear'),
+              tooltip: c.s.settings,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => SettingsScreen(controller: c),
+                ),
+              ),
+              icon: const Icon(Icons.settings_outlined),
+            ),
+          ],
+        ),
         const SizedBox(height: 10),
         DisclaimerStrip(controller: c),
-        SampleBanner(controller: c),
-        const SizedBox(height: 12),
-        SearchField(
-          hint: c.s.searchHint,
-          onChanged: (v) => setState(() => query = v),
+        const SizedBox(height: 8),
+        Center(
+          child: Text(
+            c.s.arrangedLabel(c.data.arrangedQuestions, c.data.totalQuestions),
+            key: const Key('home-arranged-count'),
+            style: const TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+              color: PrepColors.green,
+            ),
+          ),
         ),
-        const SizedBox(height: 14),
-        if (query.trim().isNotEmpty)
-          SearchResults(controller: c, query: query)
-        else ...[
+        const SizedBox(height: 12),
+        ...[
+          _recentUpcomingSection(c),
           _continueCard(c),
           if (c.inProgressTest != null) ...[
             const SizedBox(height: 12),
@@ -297,6 +318,37 @@ class _HomeTabState extends State<HomeTab> {
           for (final paper in recent.take(5))
             PaperRow(controller: c, paper: paper),
         ],
+      ],
+    );
+  }
+
+  /// Recent & Upcoming Tests: admin-pinned items first, then upcoming
+  /// test cards with apply-last-date countdown (pins.json, cached).
+  Widget _recentUpcomingSection(PrepController c) {
+    final pins = c.data.pins.livePins(DateTime.now());
+    final upcoming = c.data.pins.upcoming;
+    if (pins.isEmpty && upcoming.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionTitle(text: c.s.recentUpcoming),
+        for (final u in upcoming) UpcomingTestCard(controller: c, upcoming: u),
+        for (final pin in pins)
+          Card(
+            key: Key('pin-${pin.id}'),
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+              leading: const Icon(Icons.push_pin, color: PrepColors.gold),
+              title: Text(
+                pin.title(c.s.ur),
+                style: const TextStyle(fontWeight: FontWeight.w900),
+              ),
+              subtitle: Text(c.s.pinned),
+              trailing: const Icon(Icons.chevron_left),
+              onTap: () => openPinLink(context, c, pin.kind, pin.refId),
+            ),
+          ),
+        const SizedBox(height: 4),
       ],
     );
   }

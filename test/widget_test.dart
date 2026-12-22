@@ -38,8 +38,9 @@ void main() {
     expect(find.text('ہوم'), findsOneWidget);
     expect(find.text('تیاری'), findsOneWidget);
     expect(find.text('پریکٹس'), findsOneWidget);
-    expect(find.text('محفوظ'), findsOneWidget);
-    expect(find.text('اکاؤنٹ'), findsOneWidget);
+    expect(find.text('تلاش'), findsOneWidget);
+    expect(find.text('میرا ریکارڈ'), findsOneWidget);
+    expect(find.byKey(const Key('home-settings-gear')), findsOneWidget);
     // No mode switch anymore.
     expect(find.text('Preparation'), findsNothing);
     expect(find.text('Assessment'), findsNothing);
@@ -60,8 +61,8 @@ void main() {
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Preps'), findsOneWidget);
     expect(find.text('Practice'), findsOneWidget);
-    expect(find.text('Saved'), findsOneWidget);
-    expect(find.text('Account'), findsOneWidget);
+    expect(find.text('Search'), findsOneWidget);
+    expect(find.text('Progress'), findsOneWidget);
   });
 
   testWidgets('preps tab shows the four sections', (tester) async {
@@ -72,7 +73,7 @@ void main() {
     await tester.tap(find.text('تیاری'));
     await tester.pumpAndSettle();
 
-    expect(find.text('موضوع'), findsOneWidget);
+    expect(find.text('زمرے'), findsOneWidget);
     expect(find.text('موضوعات'), findsOneWidget);
     expect(find.text('پرانے پرچے'), findsOneWidget);
     expect(find.text('پوسٹ'), findsOneWidget);
@@ -241,7 +242,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('موضوعات'));
     await tester.pumpAndSettle();
-    expect(find.text('مقبول موضوعات'), findsOneWidget);
+    expect(find.text('⭐ مقبول موضوعات'), findsOneWidget);
     await tester.tap(find.text('پہاڑ'));
     await tester.pumpAndSettle();
 
@@ -581,76 +582,85 @@ void main() {
     expect(controller.testSettings.questionCount, 50);
   });
 
-  test(
-    'bundled catalog v3: professional taxonomy, no fake positions',
-    () async {
-      TestWidgetsFlutterBinding.ensureInitialized();
-      final raw = await rootBundle.loadString('assets/data/catalog.json');
-      final catalog = jsonDecode(raw) as Map<String, dynamic>;
-      expect(catalog['version'], 3);
-      expect((catalog['subjects'] as List).length, 14);
-      expect((catalog['departments'] as List).length, 8);
-      expect((catalog['packs'] as List).length, greaterThan(23));
+  test('bundled catalog v4: own categories, complete arranged data', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final raw = await rootBundle.loadString('assets/data/catalog.json');
+    final catalog = jsonDecode(raw) as Map<String, dynamic>;
+    expect(catalog['version'], 4);
+    expect((catalog['subjects'] as List).length, 47);
+    expect(catalog['totalQuestions'], 99396);
+    expect(catalog['arrangedQuestions'], 412133);
+    expect((catalog['departments'] as List).length, 8);
+    expect((catalog['packs'] as List).length, greaterThan(23));
 
-      var topicCount = 0;
-      var subtopicCount = 0;
-      final titles = <String>[];
-      for (final s in catalog['subjects'] as List) {
-        final subject = s as Map;
-        final seenInSubject = <String>{};
-        for (final t in subject['topics'] as List) {
-          final topic = t as Map;
-          topicCount++;
-          titles.add(topic['titleEn'] as String);
-          expect(
-            seenInSubject.add((topic['titleEn'] as String).toLowerCase()),
-            isTrue,
-            reason: 'duplicate topic in ${subject['id']}',
-          );
-          for (final sub in (topic['subtopics'] as List? ?? const [])) {
-            subtopicCount++;
-            titles.add((sub as Map)['titleEn'] as String);
-          }
+    var topicCount = 0;
+    var subtopicCount = 0;
+    final titles = <String>[];
+    for (final s in catalog['subjects'] as List) {
+      final subject = s as Map;
+      final seenInSubject = <String>{};
+      for (final t in subject['topics'] as List) {
+        final topic = t as Map;
+        topicCount++;
+        titles.add(topic['titleEn'] as String);
+        expect(
+          seenInSubject.add((topic['titleEn'] as String).toLowerCase()),
+          isTrue,
+          reason: 'duplicate topic in ${subject['id']}',
+        );
+        for (final sub in (topic['subtopics'] as List? ?? const [])) {
+          subtopicCount++;
+          titles.add((sub as Map)['titleEn'] as String);
         }
       }
-      expect(topicCount, greaterThan(50));
-      expect(subtopicCount, greaterThan(200));
-      expect(titles.where((t) => t.endsWith(' Questions')), isEmpty);
-      expect(titles.where((t) => t.contains(' for CSS')), isEmpty);
-      expect(titles, isNot(contains('Vocabulary, Idioms & Phrases for CSS')));
+    }
+    expect(topicCount, greaterThan(400));
+    expect(subtopicCount, 0);
+    expect(titles.where((t) => t.contains('(General)')), isEmpty);
+    expect(titles.where((t) => t.contains('(Urdu)')), isEmpty);
+    expect(titles.where((t) => t.endsWith(' Questions')), isEmpty);
+    expect(titles.where((t) => t.contains(' for CSS')), isEmpty);
+    expect(titles, isNot(contains('Vocabulary, Idioms & Phrases for CSS')));
 
-      var practiceSets = 0;
-      for (final d in catalog['departments'] as List) {
-        final dept = d as Map;
-        final seenPosts = <String>{};
-        for (final p in dept['posts'] as List) {
-          final post = p as Map;
-          final title = post['titleEn'] as String;
-          expect(title.contains('All Posts'), isFalse);
-          expect(
-            seenPosts.add(title.toLowerCase()),
-            isTrue,
-            reason: 'duplicate position $title in ${dept['id']}',
-          );
-          expect(post['titleUr'], isNotNull);
-          expect((post['titleUr'] as String).contains(' and '), isFalse);
-        }
-        practiceSets += (dept['practiceSets'] as List? ?? const []).length;
+    var practiceSets = 0;
+    for (final d in catalog['departments'] as List) {
+      final dept = d as Map;
+      final seenPosts = <String>{};
+      for (final p in dept['posts'] as List) {
+        final post = p as Map;
+        final title = post['titleEn'] as String;
+        expect(title.contains('All Posts'), isFalse);
+        expect(
+          seenPosts.add(title.toLowerCase()),
+          isTrue,
+          reason: 'duplicate position $title in ${dept['id']}',
+        );
+        expect(post['titleUr'], isNotNull);
+        expect((post['titleUr'] as String).contains(' and '), isFalse);
       }
-      expect(practiceSets, greaterThan(0));
+      practiceSets += (dept['practiceSets'] as List? ?? const []).length;
+    }
+    expect(practiceSets, greaterThan(0));
 
-      final packIds = [
-        for (final pack in catalog['packs'] as List)
-          (pack as Map)['id'] as String,
-      ];
-      expect(packIds, isNot(contains('dept-other')));
-      expect(
-        packIds.where((id) => id.startsWith('dept-other-')).length,
-        greaterThan(5),
-      );
-      for (final pack in catalog['packs'] as List) {
-        expect((pack as Map)['version'], 3);
-      }
-    },
-  );
+    final packIds = [
+      for (final pack in catalog['packs'] as List)
+        (pack as Map)['id'] as String,
+    ];
+    expect(packIds, isNot(contains('dept-other')));
+    expect(
+      packIds.where((id) => id.startsWith('dept-other-')).length,
+      greaterThan(5),
+    );
+    for (final pack in catalog['packs'] as List) {
+      expect((pack as Map)['version'], 4);
+    }
+    // Every category non-empty with EN+UR name, badge and colour.
+    for (final s in catalog['subjects'] as List) {
+      final subject = s as Map;
+      expect(subject['questionCount'] as int, greaterThan(0));
+      expect((subject['titleUr'] as String).isNotEmpty, isTrue);
+      expect((subject['code'] as String).isNotEmpty, isTrue);
+      expect((subject['color'] as String).startsWith('#'), isTrue);
+    }
+  });
 }

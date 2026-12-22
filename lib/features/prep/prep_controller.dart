@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'data_repository.dart';
 import 'models.dart';
 import 'pack_manager.dart';
 import 'strings.dart';
@@ -111,7 +112,9 @@ class PrepController extends ChangeNotifier {
     this.inProgressTest,
     PackManager? packManager,
     Set<String>? downloadedPackIds,
-  }) : packManager = packManager ?? PackManager(),
+    Set<String>? activityDays,
+  }) : activityDays = activityDays ?? <String>{},
+       packManager = packManager ?? PackManager(),
        downloadedPackIds = downloadedPackIds ?? <String>{},
        studiedQuestionIds = studiedQuestionIds ?? <String>{},
        savedQuestionIds = savedQuestionIds ?? <String>{},
@@ -133,6 +136,7 @@ class PrepController extends ChangeNotifier {
   static const downloadedPacksKey = 'prep_downloaded_pack_ids';
   static const testSettingsKey = 'prep_test_settings';
   static const inProgressTestKey = 'prep_in_progress_test';
+  static const activityDaysKey = 'prep_activity_days';
 
   final PrepData data;
   final PrepStore store;
@@ -149,6 +153,9 @@ class PrepController extends ChangeNotifier {
   InProgressTest? inProgressTest;
   final PackManager packManager;
   final Set<String> downloadedPackIds;
+
+  /// Local dates (yyyy-mm-dd) with study/test activity, for the streak.
+  final Set<String> activityDays;
 
   S get s => S(language);
 
@@ -246,6 +253,7 @@ class PrepController extends ChangeNotifier {
       testSettings: settings,
       inProgressTest: inProgress,
       downloadedPackIds: await store.loadStringSet(downloadedPacksKey),
+      activityDays: await store.loadStringSet(activityDaysKey),
     );
   }
 
@@ -292,9 +300,101 @@ class PrepController extends ChangeNotifier {
   Future<void> markStudied(Iterable<String> questionIds) async {
     final before = studiedQuestionIds.length;
     studiedQuestionIds.addAll(questionIds);
+    await _touchActivityDay();
     if (studiedQuestionIds.length == before) return;
     notifyListeners();
     await store.saveStringSet(studiedKey, studiedQuestionIds);
+  }
+
+  Future<void> _touchActivityDay() async {
+    final now = DateTime.now();
+    final key =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-'
+        '${now.day.toString().padLeft(2, '0')}';
+    if (activityDays.add(key)) {
+      await store.saveStringSet(activityDaysKey, activityDays);
+    }
+  }
+
+  /// Consecutive activity days ending today (or yesterday, so the
+  /// streak does not read 0 before today's first study).
+  int get streakDays {
+    String keyOf(DateTime d) =>
+        '${d.year}-${d.month.toString().padLeft(2, '0')}-'
+        '${d.day.toString().padLeft(2, '0')}';
+    final days = {...activityDays};
+    for (final r in results) {
+      days.add(keyOf(DateTime.fromMillisecondsSinceEpoch(r.atMillis)));
+    }
+    var cursor = DateTime.now();
+    if (!days.contains(keyOf(cursor))) {
+      cursor = cursor.subtract(const Duration(days: 1));
+      if (!days.contains(keyOf(cursor))) return 0;
+    }
+    var streak = 0;
+    while (days.contains(keyOf(cursor))) {
+      streak++;
+      cursor = cursor.subtract(const Duration(days: 1));
+    }
+    return streak;
+  }
+
+  /// Overall accuracy across recorded results (0 when none).
+  double get accuracy {
+    var correct = 0;
+    var total = 0;
+    for (final r in results) {
+      correct += r.correct;
+      total += r.total;
+    }
+    return total == 0 ? 0 : correct / total;
+  }
+
+  /// Topics with the most collected wrong answers (loaded questions
+  /// only; honest about what is on the device).
+  List<(TopicRef, int)> get weakTopics {
+    final counts = <String, int>{};
+    for (final w in wrongAnswers) {
+      final q = data.questionById[w.questionId];
+      if (q == null || q.topicId.isEmpty) continue;
+      counts[q.topicId] = (counts[q.topicId] ?? 0) + 1;
+    }
+    final refs = <(TopicRef, int)>[];
+    for (final entry in counts.entries) {
+      final ref = data.topicRefById(entry.key);
+      if (ref != null) refs.add((ref, entry.value));
+    }
+    refs.sort((a, b) => b.$2.compareTo(a.$2));
+    return refs.take(8).toList(growable: false);
+  }
+
+  /// Refresh pins + syllabus from the packs host (admin-updatable
+  /// without an app release). Cached copy first, then network; any
+  /// failure keeps the bundled/cached data (offline fallback).
+  Future<void> refreshRemoteConfig() async {
+    for (final file in ['pins.json', 'syllabus.json']) {
+      final cached = await packManager.cachedRemoteJson(file);
+      if (cached != null) _applyRemoteConfig(file, cached);
+    }
+    notifyListeners();
+    for (final file in ['pins.json', 'syllabus.json']) {
+      final remote = await packManager.fetchRemoteJson(file);
+      if (remote != null) {
+        _applyRemoteConfig(file, remote);
+        notifyListeners();
+      }
+    }
+  }
+
+  void _applyRemoteConfig(String file, Map<String, dynamic> json) {
+    try {
+      if (file == 'pins.json') {
+        data.pins = PinsConfig.fromJson(json);
+      } else {
+        final entries = PrepDataRepository.parseSyllabusJson(jsonEncode(json));
+        if (entries.isNotEmpty) data.syllabus = entries;
+      }
+    } catch (_) {}
   }
 
   Future<void> toggleSaved(String questionId) async {
@@ -349,6 +449,7 @@ class PrepController extends ChangeNotifier {
 
   Future<void> recordResult(ResultRecord record) async {
     results.insert(0, record);
+    await _touchActivityDay();
     if (results.length > 20) results.removeRange(20, results.length);
     notifyListeners();
     await store.saveString(

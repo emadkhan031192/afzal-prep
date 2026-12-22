@@ -43,6 +43,8 @@ PrepData fixtureData() {
     packId: 'subject-gk',
     questionIds: ['1', '2'],
     subtopics: [peaks],
+    group: 'pakistan',
+    popular: true,
   );
   final synonyms = PrepTopic(
     id: 'synonyms',
@@ -51,6 +53,7 @@ PrepData fixtureData() {
     questionCount: 1,
     packId: 'subject-english',
     questionIds: ['3'],
+    group: 'english',
   );
   final gk = PrepSubject(
     id: 'gk',

@@ -4,6 +4,7 @@ import 'content_screens.dart';
 import 'models.dart';
 import 'practice_screen.dart';
 import 'prep_controller.dart';
+import 'tabs_screens.dart';
 import 'test_engine.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -24,6 +25,9 @@ class PrepsTab extends StatefulWidget {
 class _PrepsTabState extends State<PrepsTab> {
   late int tab = widget.initialTab;
   String query = '';
+  String topicQuery = '';
+  String topicGroup = 'all';
+  String topicSort = 'more';
 
   @override
   Widget build(BuildContext context) {
@@ -87,17 +91,18 @@ class _PrepsTabState extends State<PrepsTab> {
               ],
             ),
             const SizedBox(height: 12),
-            SearchField(
-              hint: tab == 2
-                  ? c.s.t(
-                      'خدمت، پوسٹ یا سال تلاش کریں',
-                      'Search service, post or year',
-                    )
-                  : c.s.searchPapers,
-              onChanged: (v) => setState(() => query = v),
-            ),
+            if (tab != 1)
+              SearchField(
+                hint: tab == 2
+                    ? c.s.t(
+                        'خدمت، پوسٹ یا سال تلاش کریں',
+                        'Search service, post or year',
+                      )
+                    : c.s.searchPapers,
+                onChanged: (v) => setState(() => query = v),
+              ),
             const SizedBox(height: 14),
-            if (query.trim().isNotEmpty)
+            if (tab != 1 && query.trim().isNotEmpty)
               SearchResults(
                 controller: c,
                 query: query,
@@ -106,7 +111,7 @@ class _PrepsTabState extends State<PrepsTab> {
             else if (tab == 0)
               _subjectGrid(c)
             else if (tab == 1)
-              _popularTopics(c)
+              _topicsTab(c)
             else if (tab == 2)
               _byPost(c)
             else
@@ -146,19 +151,33 @@ class _PrepsTabState extends State<PrepsTab> {
     );
   }
 
+  /// Own categories grouped General / Medical / More. Empty
+  /// categories never reach the catalog, so nothing empty shows.
   Widget _subjectGrid(PrepController c) {
-    final subjects = c.data.subjects;
+    final sections = <(String, String)>[
+      ('general', c.s.generalCategories),
+      ('medical', c.s.medicalCategories),
+      ('suggested', c.s.suggestedCategories),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (section, label) in sections)
+          if (c.data.subjects.any((s) => s.section == section)) ...[
+            SectionTitle(text: label),
+            _categoryRows(
+              c,
+              c.data.subjects.where((s) => s.section == section).toList(),
+            ),
+          ],
+      ],
+    );
+  }
+
+  Widget _categoryRows(PrepController c, List<PrepSubject> subjects) {
     return Column(
       children: [
         for (var row = 0; row * 3 < subjects.length; row++) ...[
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: Text(
-              c.s.seeAll,
-              style: const TextStyle(fontSize: 11, color: PrepColors.muted),
-            ),
-          ),
-          const SizedBox(height: 4),
           Row(
             children: [
               for (var col = 0; col < 3; col++)
@@ -180,13 +199,13 @@ class _PrepsTabState extends State<PrepsTab> {
 
   Widget _subjectTile(PrepController c, PrepSubject subject) {
     final color = colorFromHex(subject.colorHex);
-    final isGold = subject.code == 'GK';
     return InkWell(
+      key: Key('category-${subject.id}'),
       onTap: () => openSubject(context, c, subject),
       borderRadius: BorderRadius.circular(14),
       child: Container(
-        height: 92,
-        padding: const EdgeInsets.all(10),
+        height: 96,
+        padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
           color: color,
           borderRadius: BorderRadius.circular(14),
@@ -196,27 +215,26 @@ class _PrepsTabState extends State<PrepsTab> {
           children: [
             Text(
               subject.code,
-              style: TextStyle(
-                color: isGold ? PrepColors.ink : Colors.white,
-                fontSize: 19,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 18,
                 fontWeight: FontWeight.w900,
               ),
             ),
             Text(
               c.s.subjectName(subject),
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: isGold ? PrepColors.ink : Colors.white,
-                fontSize: 12,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11.5,
                 fontWeight: FontWeight.w700,
               ),
             ),
             Text(
               c.s.questionsCount(subject.questionCount),
-              style: TextStyle(
-                color: isGold ? PrepColors.ink : Colors.white70,
-                fontSize: 10.5,
-              ),
+              style: const TextStyle(color: Colors.white70, fontSize: 10.5),
             ),
           ],
         ),
@@ -393,50 +411,134 @@ class _PrepsTabState extends State<PrepsTab> {
     );
   }
 
-  Widget _popularTopics(PrepController c) {
-    final popular = c.data.popularTopics;
+  /// Topics tab: search box, filter chips, sort, ⭐ Popular Topics
+  /// first, then group headings with topic cards.
+  Widget _topicsTab(PrepController c) {
+    final groups = <(String, String)>[
+      ('all', c.s.filterAll),
+      ('pakistan', 'Pakistan'),
+      ('islamic', 'Islamic'),
+      ('english', 'English'),
+      ('science', 'Science'),
+      ('maths_iq', 'Maths & IQ'),
+      ('computer', 'Computer'),
+      ('medical', 'Medical'),
+      ('world', 'World'),
+      ('urdu', 'Urdu'),
+    ];
+    final q = topicQuery.trim().toLowerCase();
+    bool matches(TopicRef r) =>
+        (topicGroup == 'all' || r.topic.group == topicGroup) &&
+        (q.isEmpty ||
+            r.topic.titleEn.toLowerCase().contains(q) ||
+            r.topic.titleUr.contains(topicQuery.trim()) ||
+            r.subject.nameEn.toLowerCase().contains(q));
+    int compare(TopicRef a, TopicRef b) => topicSort == 'az'
+        ? a.topic.titleEn.compareTo(b.topic.titleEn)
+        : b.topic.questionCount.compareTo(a.topic.questionCount);
+    final all = c.data.allTopics.where(matches).toList()..sort(compare);
+    final popular = all.where((r) => r.topic.popular).toList();
+    final rest = all.where((r) => !r.topic.popular).toList();
+    final groupLabels = {for (final (v, l) in groups) v: l};
+    final restGroups = <String>[];
+    for (final r in rest) {
+      if (!restGroups.contains(r.topic.group)) restGroups.add(r.topic.group);
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          c.s.popularTopics,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
+        SearchField(
+          key: const Key('topics-search'),
+          hint: c.s.searchTopicsHint,
+          onChanged: (v) => setState(() => topicQuery = v),
         ),
         const SizedBox(height: 10),
-        for (final ref in popular)
-          Card(
-            margin: const EdgeInsets.only(bottom: 8),
-            child: ListTile(
-              leading: CircleAvatar(
-                backgroundColor: colorFromHex(ref.subject.colorHex),
-                child: Text(
-                  ref.subject.code.substring(
-                    0,
-                    ref.subject.code.length > 2 ? 2 : ref.subject.code.length,
-                  ),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w900,
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final (value, label) in groups)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    key: Key('topic-filter-$value'),
+                    label: Text(
+                      label,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: topicGroup == value
+                            ? Colors.white
+                            : PrepColors.ink,
+                      ),
+                    ),
+                    selected: topicGroup == value,
+                    selectedColor: PrepColors.teal,
+                    backgroundColor: Colors.white,
+                    side: const BorderSide(color: PrepColors.border),
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => topicGroup = value),
                   ),
                 ),
-              ),
-              title: Text(
-                c.s.topicName(ref.topic),
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              subtitle: Text(
-                '${c.s.subjectName(ref.subject)} · '
-                '${c.s.questionsCount(ref.topic.questionCount)}',
-                style: const TextStyle(fontSize: 11.5),
-              ),
-              trailing: const Icon(Icons.chevron_left),
-              onTap: () => openTopic(context, c, ref),
-            ),
+            ],
           ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Text(
+              c.s.t('ترتیب:', 'Sort:'),
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(width: 8),
+            ChoiceChip(
+              key: const Key('topic-sort-more'),
+              label: Text(
+                c.s.sortMoreQuestions,
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: topicSort == 'more' ? Colors.white : PrepColors.ink,
+                ),
+              ),
+              selected: topicSort == 'more',
+              selectedColor: PrepColors.greenBright,
+              backgroundColor: Colors.white,
+              side: const BorderSide(color: PrepColors.border),
+              showCheckmark: false,
+              onSelected: (_) => setState(() => topicSort = 'more'),
+            ),
+            const SizedBox(width: 8),
+            ChoiceChip(
+              key: const Key('topic-sort-az'),
+              label: Text(
+                c.s.sortAZ,
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: topicSort == 'az' ? Colors.white : PrepColors.ink,
+                ),
+              ),
+              selected: topicSort == 'az',
+              selectedColor: PrepColors.greenBright,
+              backgroundColor: Colors.white,
+              side: const BorderSide(color: PrepColors.border),
+              showCheckmark: false,
+              onSelected: (_) => setState(() => topicSort = 'az'),
+            ),
+          ],
+        ),
+        if (all.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 24),
+            child: EmptyState(icon: Icons.search_off, title: c.s.noResults),
+          ),
+        if (popular.isNotEmpty) ...[
+          SectionTitle(text: c.s.popularStar),
+          for (final ref in popular) TopicCard(controller: c, ref: ref),
+        ],
+        for (final group in restGroups) ...[
+          SectionTitle(text: groupLabels[group] ?? group),
+          for (final ref in rest.where((r) => r.topic.group == group))
+            TopicCard(controller: c, ref: ref),
+        ],
       ],
     );
   }
