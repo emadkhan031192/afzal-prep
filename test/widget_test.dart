@@ -81,7 +81,9 @@ void main() {
     expect(find.text('ENG'), findsOneWidget);
   });
 
-  testWidgets('syllabus screen renders upcoming entry', (tester) async {
+  testWidgets('syllabus: popular departments, dept list, detail', (
+    tester,
+  ) async {
     _phoneSize(tester);
     final controller = fixtureController();
     await tester.pumpWidget(
@@ -96,7 +98,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('سلیبس'), findsOneWidget);
-    expect(find.text('KPPSC SST'), findsOneWidget);
+    expect(find.text('مقبول محکمے'), findsOneWidget);
+    // Popular order: Police first, then Education.
+    final policeY = tester
+        .getTopLeft(find.byKey(const Key('syllabus-dept-police')))
+        .dy;
+    final educationY = tester
+        .getTopLeft(find.byKey(const Key('syllabus-dept-education')))
+        .dy;
+    expect(policeY, lessThanOrEqualTo(educationY));
+    await tester.tap(find.byKey(const Key('syllabus-dept-education')));
+    await tester.pumpAndSettle();
+    expect(find.text('SST'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('syllabus-sample-syllabus')));
+    await tester.pumpAndSettle();
     expect(find.text('نصاب کا خلاصہ'), findsOneWidget);
     expect(find.text('عام معلومات'), findsOneWidget);
   });
@@ -155,7 +170,7 @@ void main() {
     expect(find.textContaining('جواب:'), findsNWidgets(2));
   });
 
-  testWidgets('OMR bubble grid is a slide-up panel; option fills bubble', (
+  testWidgets('OMR fixed bubble grid always visible; option fills bubble', (
     tester,
   ) async {
     _phoneSize(tester);
@@ -164,7 +179,6 @@ void main() {
       fixtureQuestion('1'),
       fixtureQuestion('2', correctIndex: 1),
     ];
-
     await tester.pumpWidget(
       MaterialApp(
         theme: prepTheme(),
@@ -186,29 +200,21 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('جوابی شیٹ'), findsWidgets);
-    expect(find.text('1/2'), findsOneWidget);
-    // Panel collapsed: handle visible, bubble grid hidden, question and
-    // options visible.
-    expect(find.byKey(const Key('omr-panel-handle')), findsOneWidget);
-    expect(find.byKey(const Key('omr-bubble-0-1')), findsNothing);
+    // Fixed grid (NOT slide-up): visible immediately with question.
+    expect(find.byKey(const Key('omr-grid')), findsOneWidget);
+    expect(find.byKey(const Key('omr-bubble-0-1')), findsOneWidget);
     expect(find.byKey(const Key('omr-option-1')), findsOneWidget);
+    expect(find.text('1/2'), findsOneWidget);
+    expect(find.byKey(const Key('disclaimer-full')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('omr-option-1')));
     await tester.pump();
-
-    // Tap handle: panel slides up, grid appears, bubble is filled, and
-    // the question/options are still visible above the panel.
-    await tester.tap(find.byKey(const Key('omr-panel-handle')));
-    await tester.pumpAndSettle();
     final bubble = tester.widget<Container>(
       find.byKey(const Key('omr-bubble-0-1')),
     );
-    final decoration = bubble.decoration! as BoxDecoration;
-    expect(decoration.color, PrepColors.omrNavy);
-    expect(find.byKey(const Key('omr-option-1')), findsOneWidget);
+    expect((bubble.decoration! as BoxDecoration).color, PrepColors.omrNavy);
 
-    // Filling a bubble in the panel sets that question's answer.
+    // Filling a bubble sets that question's answer.
     await tester.tap(find.byKey(const Key('omr-bubble-1-2')));
     await tester.pump();
     final bubble2 = tester.widget<Container>(
@@ -216,17 +222,19 @@ void main() {
     );
     expect((bubble2.decoration! as BoxDecoration).color, PrepColors.omrNavy);
 
-    // Drag handle down: panel hides again.
-    await tester.drag(
-      find.byKey(const Key('omr-panel-handle')),
-      const Offset(0, 700),
-    );
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('omr-bubble-0-1')), findsNothing);
+    // Grid toggle hides and re-shows the fixed grid.
+    await tester.tap(find.byKey(const Key('test-grid-toggle')));
+    await tester.pump();
+    expect(find.byKey(const Key('omr-grid')), findsNothing);
+    await tester.tap(find.byKey(const Key('test-grid-toggle')));
+    await tester.pump();
+    expect(find.byKey(const Key('omr-grid')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('omr-next')));
     await tester.pump();
     expect(find.text('2/2'), findsOneWidget);
+    // Disclaimer is one-line after the first question.
+    expect(find.byKey(const Key('disclaimer-compact')), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -389,7 +397,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('پیش کردہ آسامیاں'), findsOneWidget);
     expect(find.byKey(const Key('position-police-constable')), findsOneWidget);
-    expect(find.text('پولیس کانسٹیبل'), findsOneWidget);
+    expect(find.text('پولیس کانسٹیبل'), findsWidgets);
     // Practice sets are separate, never shown as a position.
     expect(find.text('مشقی سیٹ'), findsOneWidget);
     expect(find.text('پہاڑ'), findsNothing);
@@ -475,10 +483,11 @@ void main() {
     );
     await tester.pump();
     expect(find.byKey(const Key('omr-counter')), findsOneWidget);
-    expect(find.text('الف'), findsOneWidget);
-    expect(find.text('ب'), findsOneWidget);
-    expect(find.text('ج'), findsOneWidget);
-    expect(find.text('د'), findsOneWidget);
+    // Letters appear on options AND in the fixed grid bubbles.
+    expect(find.text('الف'), findsWidgets);
+    expect(find.text('ب'), findsWidgets);
+    expect(find.text('ج'), findsWidgets);
+    expect(find.text('د'), findsWidgets);
     expect(find.text('اگلا'), findsOneWidget);
     expect(find.text('پچھلا'), findsOneWidget);
     expect(find.byKey(const Key('omr-option-circle-0')), findsOneWidget);
@@ -544,12 +553,15 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.tap(find.byTooltip('Mark for review'));
+    await tester.tap(find.byKey(const Key('test-flag')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('omr-next')));
     await tester.pump();
     expect(find.text('2/2'), findsOneWidget);
-    await tester.tap(find.byTooltip('Review flagged'));
+    await tester.tap(find.byKey(const Key('test-submit')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('remaining'), findsOneWidget);
+    await tester.tap(find.textContaining('Review flagged'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('flagged-0')), findsOneWidget);
     await tester.tap(find.byKey(const Key('flagged-0')));

@@ -94,7 +94,8 @@ void main() {
       data: fixtureData(),
       store: store,
     );
-    expect(restored.language, AppLanguage.urdu);
+    // No saved language -> English first-launch default (v1.3.2).
+    expect(restored.language, AppLanguage.english);
     expect(restored.hintsEnabled, isFalse);
     expect(restored.studiedQuestionIds, contains('1'));
   });

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'content_screens.dart';
 import 'models.dart';
 import 'practice_screen.dart';
+import 'syllabus_screen.dart' show syllabusDeptStyle;
 import 'prep_controller.dart';
 import 'tabs_screens.dart';
 import 'test_engine.dart';
@@ -28,6 +29,11 @@ class _PrepsTabState extends State<PrepsTab> {
   String topicQuery = '';
   String topicGroup = 'all';
   String topicSort = 'more';
+  String? byPostService;
+  int? ppYear;
+  String? ppService;
+  String? ppDepartmentId;
+  int ppVisible = 30;
 
   @override
   Widget build(BuildContext context) {
@@ -242,172 +248,172 @@ class _PrepsTabState extends State<PrepsTab> {
     );
   }
 
+  /// Past Papers (v1.3.2): no big service tiles. Filter chips
+  /// Year/Service/Department, papers grouped by year newest first,
+  /// compact cards with Study/Test. Find a paper kept.
   Widget _pastPapers(PrepController c) {
-    // Service cards grid with real counts (design p4), then shelves.
-    const preferred = [
-      'ETEA',
-      'KPPSC',
-      'FPSC',
-      'PPSC',
-      'NTS',
-      'SPSC',
-      'BPSC',
-      'PTS',
-    ];
-    final present = c.data.services.toSet();
-    final allServices = [
-      for (final s in preferred)
-        if (present.contains(s)) s,
-      for (final s in c.data.services)
-        if (!preferred.contains(s)) s,
-    ];
-    final counts = <String, int>{};
-    for (final p in c.data.papers) {
-      counts[p.service] = (counts[p.service] ?? 0) + 1;
+    final years = c.data.datedPapers.map((p) => p.year!).toSet().toList()
+      ..sort((a, b) => b.compareTo(a));
+    final filtered =
+        c.data.papers.where((p) {
+          if (ppYear != null && p.year != ppYear) return false;
+          if (ppService != null && p.service != ppService) return false;
+          if (ppDepartmentId != null && p.departmentId != ppDepartmentId) {
+            return false;
+          }
+          return true;
+        }).toList()..sort((a, b) {
+          final byDate = (b.dateValue ?? DateTime(b.year ?? 0)).compareTo(
+            a.dateValue ?? DateTime(a.year ?? 0),
+          );
+          return byDate != 0
+              ? byDate
+              : b.questionCount.compareTo(a.questionCount);
+        });
+    final visible = filtered.take(ppVisible).toList();
+    final groups = <int?>[];
+    for (final p in visible) {
+      if (!groups.contains(p.year)) groups.add(p.year);
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 1.55,
-          ),
-          itemCount: allServices.length,
-          itemBuilder: (context, i) {
-            final service = allServices[i];
-            final count = counts[service] ?? 0;
-            return Card(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        FilteredPapersScreen(controller: c, service: service),
-                  ),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: PrepColors.teal,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        service,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      service,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    Text(
-                      c.s.papersCount(count),
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: PrepColors.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-        const SizedBox(height: 6),
-        OutlinedButton.icon(
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => PaperFinderScreen(controller: c)),
-          ),
-          icon: const Icon(Icons.search, size: 18),
-          label: Text(c.s.findPaper),
-        ),
-        // Shelves: dated papers by service with year cards (design p7).
-        for (final service
-            in c.data.datedPapers.map((p) => p.service).toSet()) ...[
-          SectionTitle(
-            text: service,
-            trailing: TextButton(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) =>
-                      FilteredPapersScreen(controller: c, service: service),
-                ),
-              ),
-              child: Text(c.s.seeAll, style: const TextStyle(fontSize: 12)),
-            ),
-          ),
-          Row(
+    Widget chipRow<T>(
+      String label,
+      List<T> options,
+      T? selected,
+      String Function(T) display,
+      ValueChanged<T?> onChanged,
+    ) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: SizedBox(
+          height: 32,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
             children: [
-              for (final paper
-                  in (c.data.datedPapers
-                          .where((p) => p.service == service)
-                          .toList()
-                        ..sort((a, b) => (b.year ?? 0).compareTo(a.year ?? 0)))
-                      .take(3))
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: InkWell(
-                      onTap: () => openPaper(context, c, paper),
-                      borderRadius: BorderRadius.circular(14),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        decoration: BoxDecoration(
-                          color: PrepColors.creamDark.withValues(alpha: 0.7),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Column(
-                          children: [
-                            Text(
-                              '${paper.year}',
-                              style: const TextStyle(
-                                fontSize: 19,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            Text(
-                              paper.post,
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            Text(
-                              c.s.questionsCount(paper.questionCount),
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: PrepColors.muted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+              Padding(
+                padding: const EdgeInsets.only(right: 6, top: 7),
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w900,
                   ),
+                ),
+              ),
+              _smallChip(
+                c.s.allSyllabus,
+                selected == null,
+                () => onChanged(null),
+              ),
+              for (final option in options)
+                _smallChip(
+                  display(option),
+                  selected == option,
+                  () => onChanged(option),
                 ),
             ],
           ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        chipRow<int>(
+          c.s.year,
+          years,
+          ppYear,
+          (y) => '$y',
+          (v) => setState(() {
+            ppYear = v;
+            ppVisible = 30;
+          }),
+        ),
+        chipRow<String>(
+          c.s.service,
+          c.data.services,
+          ppService,
+          (v) => v,
+          (v) => setState(() {
+            ppService = v;
+            ppVisible = 30;
+          }),
+        ),
+        chipRow<String>(
+          c.s.department,
+          c.data.departments.map((d) => d.id).toList(),
+          ppDepartmentId,
+          (id) {
+            final d = c.data.departmentById(id);
+            return d == null ? id : (c.s.ur ? d.titleUr : d.titleEn);
+          },
+          (v) => setState(() {
+            ppDepartmentId = v;
+            ppVisible = 30;
+          }),
+        ),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(0, 38),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => PaperFinderScreen(controller: c)),
+          ),
+          icon: const Icon(Icons.search, size: 17),
+          label: Text(c.s.findPaper, style: const TextStyle(fontSize: 12.5)),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          c.s.papersCount(filtered.length),
+          style: const TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w800,
+            color: PrepColors.muted,
+          ),
+        ),
+        if (filtered.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 20),
+            child: EmptyState(icon: Icons.search_off, title: c.s.noResults),
+          ),
+        for (final year in groups) ...[
+          SectionTitle(text: year == null ? c.s.questionSet : '$year'),
+          for (final paper in visible.where((p) => p.year == year))
+            PaperRow(controller: c, paper: paper, showActions: true),
         ],
+        if (filtered.length > ppVisible)
+          OutlinedButton(
+            onPressed: () => setState(() => ppVisible += 30),
+            child: Text(c.s.showMore20),
+          ),
       ],
+    );
+  }
+
+  Widget _smallChip(String label, bool selected, VoidCallback onTap) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: ChoiceChip(
+        label: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w800,
+            color: selected ? Colors.white : PrepColors.ink,
+          ),
+        ),
+        selected: selected,
+        selectedColor: PrepColors.greenBright,
+        backgroundColor: Colors.white,
+        side: const BorderSide(color: PrepColors.border),
+        showCheckmark: false,
+        visualDensity: VisualDensity.compact,
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        onSelected: (_) => onTap(),
+      ),
     );
   }
 
@@ -543,77 +549,174 @@ class _PrepsTabState extends State<PrepsTab> {
     );
   }
 
+  /// By Post (v1.3.2): Popular Positions one-tap chips, small
+  /// service filter chips, compact department grid (~8 per screen)
+  /// with a distinct icon + colour per department.
   Widget _byPost(PrepController c) {
-    final services = c.data.services;
+    const popularKeywords = ['Constable', 'PST', 'Junior Clerk', 'ASI', 'SST'];
+    final popular = <(PrepDepartment, PrepPost)>[];
+    for (final keyword in popularKeywords) {
+      for (final dept in c.data.departments) {
+        final post = dept.posts
+            .where(
+              (p) => p.titleEn.toLowerCase().contains(keyword.toLowerCase()),
+            )
+            .firstOrNull;
+        if (post != null) {
+          popular.add((dept, post));
+          break;
+        }
+      }
+    }
+    final departments = byPostService == null
+        ? c.data.departments
+        : c.data.departments
+              .where(
+                (d) => d.posts.any((p) => p.services.contains(byPostService)),
+              )
+              .toList();
+    (IconData, Color) styleFor(String id) => switch (id) {
+      'banks' => (Icons.account_balance_outlined, const Color(0xFF14532D)),
+      'armed_forces' => (Icons.shield_outlined, const Color(0xFF3F6212)),
+      'other' => (Icons.work_outline, PrepColors.teal),
+      _ => syllabusDeptStyle(id),
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        SectionTitle(text: c.s.popularPositions),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final (dept, post) in popular)
+              ActionChip(
+                key: Key('popular-position-${post.id}'),
+                avatar: const Icon(
+                  Icons.star,
+                  size: 15,
+                  color: PrepColors.gold,
+                ),
+                label: Text(
+                  post.title(c.s.ur),
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    color: PrepColors.ink,
+                  ),
+                ),
+                backgroundColor: PrepColors.goldSoft,
+                side: const BorderSide(color: PrepColors.gold),
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        PostPage(controller: c, department: dept, post: post),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
         SizedBox(
-          height: 38,
+          height: 32,
           child: ListView(
             scrollDirection: Axis.horizontal,
             children: [
-              for (final service in services)
-                Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: ActionChip(
-                    label: Text(
-                      service,
-                      style: const TextStyle(
-                        color: PrepColors.ink,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    backgroundColor: Colors.white,
-                    side: const BorderSide(color: PrepColors.border),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => FilteredPapersScreen(
-                          controller: c,
-                          service: service,
-                        ),
-                      ),
-                    ),
-                  ),
+              _smallChip(
+                c.s.allSyllabus,
+                byPostService == null,
+                () => setState(() => byPostService = null),
+              ),
+              for (final service in c.data.services)
+                _smallChip(
+                  service,
+                  byPostService == service,
+                  () => setState(() => byPostService = service),
                 ),
             ],
           ),
         ),
         SectionTitle(text: c.s.departments),
-        for (final dept in c.data.departments)
-          Card(
-            key: Key('department-${dept.id}'),
-            margin: const EdgeInsets.only(bottom: 8),
-            child: ListTile(
-              leading: const CircleAvatar(
-                backgroundColor: PrepColors.navy,
-                child: Icon(
-                  Icons.apartment_outlined,
-                  color: Colors.white,
-                  size: 19,
-                ),
-              ),
-              title: Text(
-                c.s.ur ? dept.titleUr : dept.titleEn,
-                style: const TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              subtitle: Text(
-                '${dept.posts.length} ${c.s.post} · '
-                '${c.s.questionsCount(dept.questionCount)}',
-                style: const TextStyle(fontSize: 11.5),
-              ),
-              trailing: const Icon(Icons.chevron_left),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) =>
-                      DepartmentScreen(controller: c, department: dept),
-                ),
-              ),
-            ),
+        if (departments.isEmpty)
+          Text(
+            c.s.noResults,
+            style: const TextStyle(fontSize: 12.5, color: PrepColors.muted),
           ),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            mainAxisExtent: 78,
+          ),
+          itemCount: departments.length,
+          itemBuilder: (context, i) {
+            final dept = departments[i];
+            final (icon, color) = styleFor(dept.id);
+            return Card(
+              key: Key('department-${dept.id}'),
+              margin: EdgeInsets.zero,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        DepartmentScreen(controller: c, department: dept),
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 15,
+                            backgroundColor: color,
+                            child: Icon(icon, size: 16, color: Colors.white),
+                          ),
+                          const SizedBox(width: 7),
+                          Expanded(
+                            child: Text(
+                              c.s.ur ? dept.titleUr : dept.titleEn,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w900,
+                                height: 1.2,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        '${c.s.positionsCount(dept.posts.length)} · '
+                        '${c.s.questionsCount(dept.questionCount)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          color: PrepColors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
       ],
     );
   }

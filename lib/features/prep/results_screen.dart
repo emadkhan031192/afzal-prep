@@ -246,7 +246,70 @@ class ResultsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            FilledButton(
+            // Big next-step buttons (v1.3.2): Dobara Test +
+            // Ghalat Sawal Practice (wrong + skipped, instant).
+            FilledButton.icon(
+              key: const Key('result-dobara'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 54),
+                textStyle: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              onPressed: () => Navigator.of(context).pushReplacement(
+                MaterialPageRoute(
+                  builder: (_) => TestScreen(controller: c, config: config),
+                ),
+              ),
+              icon: const Icon(Icons.replay),
+              label: Text(c.s.dobaraTest),
+            ),
+            const SizedBox(height: 9),
+            Builder(
+              builder: (context) {
+                final wrongQuestions = [
+                  for (var i = 0; i < config.questions.length; i++)
+                    if (answers[i] != config.questions[i].correctIndex)
+                      config.questions[i],
+                ];
+                return FilledButton.icon(
+                  key: const Key('result-ghalat'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: PrepColors.red,
+                    minimumSize: const Size(0, 54),
+                    textStyle: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  onPressed: wrongQuestions.isEmpty
+                      ? null
+                      : () => Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(
+                            builder: (_) => TestScreen(
+                              controller: c,
+                              config: TestConfig(
+                                title: c.s.wrongPractice,
+                                subtitle: config.title,
+                                questions: wrongQuestions,
+                                style: TestStyle.instant,
+                                sourceType: ContentSourceType.wrongAnswers,
+                                duration: Duration.zero,
+                                settings: config.settings,
+                              ),
+                            ),
+                          ),
+                        ),
+                  icon: const Icon(Icons.fitness_center),
+                  label: Text(
+                    '${c.s.wrongPractice} (${wrongQuestions.length})',
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 9),
+            OutlinedButton(
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => WrongAnswersScreen(
@@ -259,29 +322,9 @@ class ResultsScreen extends StatelessWidget {
               ),
               child: Text(c.s.seeWrong),
             ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.of(context).pushReplacement(
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            TestScreen(controller: c, config: config),
-                      ),
-                    ),
-                    child: Text(c.s.retry),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextButton(
-                    onPressed: () =>
-                        Navigator.of(context).popUntil((r) => r.isFirst),
-                    child: Text(c.s.backToPreps),
-                  ),
-                ),
-              ],
+            TextButton(
+              onPressed: () => Navigator.of(context).popUntil((r) => r.isFirst),
+              child: Text(c.s.backToPreps),
             ),
             TextButton.icon(
               onPressed: () => copyText(

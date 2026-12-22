@@ -107,7 +107,7 @@ class _MethodChooserScreenState extends State<MethodChooserScreen> {
     return Scaffold(
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
           children: [
             Row(
               children: [
@@ -118,7 +118,7 @@ class _MethodChooserScreenState extends State<MethodChooserScreen> {
                       Text(
                         c.s.chooseMethod,
                         style: const TextStyle(
-                          fontSize: 20,
+                          fontSize: 17,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
@@ -138,9 +138,9 @@ class _MethodChooserScreenState extends State<MethodChooserScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 8),
             _optionsCard(c),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             _methodCard(
               context,
               number: 1,
@@ -201,7 +201,7 @@ class _MethodChooserScreenState extends State<MethodChooserScreen> {
   }) {
     final c = controller;
     return Card(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 7),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: () {
@@ -224,13 +224,13 @@ class _MethodChooserScreenState extends State<MethodChooserScreen> {
           );
         },
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 36,
+                height: 36,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: color,
@@ -245,7 +245,7 @@ class _MethodChooserScreenState extends State<MethodChooserScreen> {
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -253,17 +253,19 @@ class _MethodChooserScreenState extends State<MethodChooserScreen> {
                     Text(
                       name,
                       style: const TextStyle(
-                        fontSize: 15.5,
+                        fontSize: 14,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       desc,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 12.5,
+                        fontSize: 11.5,
                         color: PrepColors.muted,
-                        height: 1.5,
+                        height: 1.35,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -286,112 +288,148 @@ class _MethodChooserScreenState extends State<MethodChooserScreen> {
     );
   }
 
+  /// Compact settings (v1.3.2): label + chips on one row each,
+  /// switches in a 2-column grid, so all 3 method cards stay
+  /// fully visible on one screen.
   Widget _optionsCard(PrepController c) {
-    Widget label(String text) => Padding(
-      padding: const EdgeInsets.only(top: 12, bottom: 6),
-      child: Text(
-        text,
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900),
+    Widget row(String label, List<Widget> chips) => Padding(
+      padding: const EdgeInsets.only(top: 7),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 108,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 7),
+              child: Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          ),
+          Expanded(child: Wrap(spacing: 6, runSpacing: 6, children: chips)),
+        ],
       ),
     );
+    Widget toggle(String label, bool value, ValueChanged<bool> onChanged) {
+      return Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 2,
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                height: 1.25,
+              ),
+            ),
+          ),
+          Switch(
+            value: value,
+            onChanged: onChanged,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+        ],
+      );
+    }
+
     return Card(
       key: const Key('test-options'),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+        padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               c.s.testOptions,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w900,
+              ),
             ),
-            label(c.s.questionCount),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final n in [25, 50, 100, 0])
+            row(c.s.questionCount, [
+              for (final n in [25, 50, 100, 0])
+                PrepChoiceChip(
+                  label: n == 0 ? c.s.fullPaper : '$n',
+                  selected: settings.questionCount == n,
+                  onSelected: (_) =>
+                      _update(settings.copyWith(questionCount: n)),
+                ),
+            ]),
+            row(c.s.timer, [
+              for (final mode in TimerMode.values)
+                PrepChoiceChip(
+                  label: switch (mode) {
+                    TimerMode.auto => c.s.timerAuto,
+                    TimerMode.on => c.s.on,
+                    TimerMode.off => c.s.off,
+                  },
+                  selected: settings.timerMode == mode,
+                  onSelected: (_) =>
+                      _update(settings.copyWith(timerMode: mode)),
+                ),
+            ]),
+            row(c.s.secondsPerQuestion, [
+              for (final sec in [30, 45, 60, 90])
+                PrepChoiceChip(
+                  label: '$sec',
+                  selected: settings.secondsPerQuestion == sec,
+                  onSelected: (_) =>
+                      _update(settings.copyWith(secondsPerQuestion: sec)),
+                ),
+            ]),
+            if (settings.negativeMarking)
+              row(c.s.deductionPerWrong, [
+                for (final d in [0.25, 0.5, 1.0])
                   PrepChoiceChip(
-                    label: n == 0 ? c.s.fullPaper : '$n',
-                    selected: settings.questionCount == n,
+                    label: '$d',
+                    selected: settings.negativeDeduction == d,
                     onSelected: (_) =>
-                        _update(settings.copyWith(questionCount: n)),
+                        _update(settings.copyWith(negativeDeduction: d)),
                   ),
+              ]),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
+                  child: toggle(
+                    c.s.negativeMarking,
+                    settings.negativeMarking,
+                    (v) => _update(settings.copyWith(negativeMarking: v)),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: toggle(
+                    c.s.autoNext,
+                    settings.autoNext,
+                    (v) => _update(settings.copyWith(autoNext: v)),
+                  ),
+                ),
               ],
             ),
-            label(c.s.timer),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            Row(
               children: [
-                for (final mode in TimerMode.values)
-                  PrepChoiceChip(
-                    label: switch (mode) {
-                      TimerMode.auto => c.s.timerAuto,
-                      TimerMode.on => c.s.on,
-                      TimerMode.off => c.s.off,
-                    },
-                    selected: settings.timerMode == mode,
-                    onSelected: (_) =>
-                        _update(settings.copyWith(timerMode: mode)),
+                Expanded(
+                  child: toggle(
+                    c.s.shuffleQuestions,
+                    settings.shuffleQuestions,
+                    (v) => _update(settings.copyWith(shuffleQuestions: v)),
                   ),
-              ],
-            ),
-            label(c.s.secondsPerQuestion),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final sec in [30, 45, 60, 90])
-                  PrepChoiceChip(
-                    label: '$sec',
-                    selected: settings.secondsPerQuestion == sec,
-                    onSelected: (_) =>
-                        _update(settings.copyWith(secondsPerQuestion: sec)),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: toggle(
+                    c.s.shuffleOptions,
+                    settings.shuffleOptions,
+                    (v) => _update(settings.copyWith(shuffleOptions: v)),
                   ),
+                ),
               ],
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                c.s.negativeMarking,
-                style: const TextStyle(fontWeight: FontWeight.w800),
-              ),
-              value: settings.negativeMarking,
-              onChanged: (v) => _update(settings.copyWith(negativeMarking: v)),
-            ),
-            if (settings.negativeMarking) ...[
-              label(c.s.deductionPerWrong),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final d in [0.25, 0.5, 1.0])
-                    PrepChoiceChip(
-                      label: '$d',
-                      selected: settings.negativeDeduction == d,
-                      onSelected: (_) =>
-                          _update(settings.copyWith(negativeDeduction: d)),
-                    ),
-                ],
-              ),
-            ],
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                c.s.shuffleQuestions,
-                style: const TextStyle(fontWeight: FontWeight.w800),
-              ),
-              value: settings.shuffleQuestions,
-              onChanged: (v) => _update(settings.copyWith(shuffleQuestions: v)),
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                c.s.shuffleOptions,
-                style: const TextStyle(fontWeight: FontWeight.w800),
-              ),
-              value: settings.shuffleOptions,
-              onChanged: (v) => _update(settings.copyWith(shuffleOptions: v)),
             ),
           ],
         ),

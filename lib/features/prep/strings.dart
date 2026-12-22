@@ -32,7 +32,8 @@ class S {
   String get calculatorsSub =>
       t('ایگریگیٹ · فیصد · عمر', 'Aggregate · Percentage · Age');
   String get recentPapers => t('حالیہ پرچے', 'Recent papers');
-  String questionsCount(int n) => t('$n سوال', '$n questions');
+  String questionsCount(int n) =>
+      t('$n سوال', n == 1 ? '1 question' : '$n questions');
   String get searchHint => t(
     'پرچہ، پوسٹ، مضمون یا سال تلاش کریں',
     'Search paper, post, subject or year',
@@ -75,7 +76,8 @@ class S {
   String get post => t('پوسٹ', 'Post');
   String get subject => t('مضمون', 'Subject');
   String get testTypes => t('ٹیسٹ کی اقسام', 'Test types');
-  String papersCount(int n) => t('$n پرچے', '$n papers');
+  String papersCount(int n) =>
+      t(n == 1 ? '1 پرچہ' : '$n پرچے', n == 1 ? '1 paper' : '$n papers');
   String get showMore20 => t('مزید 20 پرچے دکھائیں', 'Show 20 more papers');
   String get findPaper => t('پرچہ تلاش کریں', 'Find a paper');
   String get choosePost => t('پوسٹ چنیں', 'Choose post');
@@ -118,8 +120,6 @@ class S {
     'تاریخیں اشتہار سے خود تصدیق کریں۔ ماخذ: ادارے کا شائع شدہ اشتہار',
     'Verify dates from the advertisement yourself. Source: published advertisement',
   );
-  String get openWebsite =>
-      t('ادارے کی ویب سائٹ کھولیں', 'Open official website');
   String get sampleLabel => t('نمونہ', 'Sample');
   String testDate(String d) => t('ٹیسٹ: $d', 'Test: $d');
   String lastDate(String d) => t('درخواست کی آخری تاریخ: $d', 'Last date: $d');
@@ -242,8 +242,8 @@ class S {
       t('جوابات: $done/$total', 'Answers: $done/$total');
   String get submitConfirmTitle => t('ٹیسٹ جمع کرائیں؟', 'Submit test?');
   String submitConfirmBody(int answered, int total) => t(
-    '$answered / $total سوالات کے جواب دیے گئے ہیں۔',
-    '$answered of $total questions answered.',
+    '$answered / $total سوالات کے جواب دیے گئے ہیں · ${total - answered} باقی ہیں۔',
+    '$answered of $total questions answered · ${total - answered} remaining.',
   );
   String get cancel => t('منسوخ', 'Cancel');
   String get hint => t('اشارہ', 'Hint');
@@ -270,7 +270,7 @@ class S {
   String get yourAnswer => t('آپ کا جواب', 'Your answer');
   String get correctAnswer => t('صحیح جواب', 'Correct answer');
   String get notAnswered => t('جواب نہیں دیا', 'Not answered');
-  String questionsTotal(int n) => t('$n سوال', '$n questions');
+  String questionsTotal(int n) => questionsCount(n);
   String get repracticeThese =>
       t('ان کی دوبارہ مشق کریں', 'Practice these again');
   String get noWrongAnswers =>
@@ -304,8 +304,8 @@ class S {
   );
   String get important => t('اہم بات', 'Important');
   String get importantNote => t(
-    'صرف مشق کے لیے مواد — کسی ٹیسٹنگ ادارے کی سرکاری ایپ نہیں۔ ہر پرچے پر ماخذ درج ہے۔ درخواست ہمیشہ ادارے کی اپنی ویب سائٹ پر دی جاتی ہے۔',
-    'Practice material only — not an official app of any testing body. Every paper names its source. Applications are always made on the body\'s own website.',
+    'صرف مشق کے لیے مواد — کسی ٹیسٹنگ ادارے کی سرکاری ایپ نہیں۔ ہر پرچے پر ماخذ درج ہے۔ تفصیل ہمیشہ اشتہار سے تصدیق کریں۔',
+    'Practice material only — not an official app of any testing body. Every paper names its source. Always verify details from the advertisement.',
   );
   String get feedback =>
       t('رائے یا غلطی کی اطلاع', 'Feedback or report a mistake');
@@ -403,6 +403,41 @@ class S {
     'ہر پرچہ اور سیٹ اپنی مکمل اصل فہرست کے ساتھ ہے۔ تمام مجموعوں میں کل $arranged ترتیب شدہ سوالات ہیں؛ منفرد سوالات $unique ہیں۔ ایک فہرست کے اندر کوئی سوال دہرایا نہیں جاتا۔',
     'Every paper and set keeps its full original list. Across all collections there are $arranged arranged questions; $unique are unique. No question repeats inside one list.',
   );
+
+  // v1.3.2 additions.
+  String get popularPositions => t('مقبول آسامیاں', 'Popular Positions');
+  String get popularDepartments => t('مقبول محکمے', 'Popular Departments');
+  String get allDepartments => t('تمام محکمے', 'All Departments');
+  String syllabusCount(int n) =>
+      t(n == 1 ? '1 سلیبس' : '$n سلیبس', n == 1 ? '1 syllabus' : '$n syllabi');
+  String positionsCount(int n) => t(
+    n == 1 ? '1 آسامی' : '$n آسامیاں',
+    n == 1 ? '1 position' : '$n positions',
+  );
+  String get searchSyllabus =>
+      t('پوسٹ یا محکمہ تلاش کریں', 'Search post or department');
+  String get allSyllabus => t('تمام', 'All');
+  String get autoNext =>
+      t('جواب کے بعد اگلا سوال خودکار', 'Auto-next after answering');
+  String get autoNextShort => t('خودکار اگلا', 'Auto-next');
+  String get gridToggle =>
+      t('جوابی شیٹ دکھائیں/چھپائیں', 'Show/hide answer grid');
+  String get pause => t('روکیں', 'Pause');
+  String get dobaraTest => t('دوبارہ ٹیسٹ', 'Dobara Test');
+  String get wrongPractice => t('غلط سوال پریکٹس', 'Ghalat Sawal Practice');
+  String remainingCount(int n) => t('$n باقی', '$n remaining');
+  String get fontSmaller => t('متن چھوٹا', 'Smaller text');
+  String get fontBigger => t('متن بڑا', 'Bigger text');
+  String get totalMarksLabel => t('کل نمبر', 'Total');
+  String get projectCodeLabel => t('پراجیکٹ کوڈ', 'Project code');
+  String get marksUnit => t('نمبر', 'marks');
+  String get practiceThisSubject =>
+      t('اس مضمون کی مشق کریں', 'Practice this subject');
+  String get noSyllabusForPost => t(
+    'اس پوسٹ کا سلیبس ابھی شامل نہیں',
+    'No syllabus added for this post yet',
+  );
+  String get yearWise => t('سال کے مطابق', 'Year-wise');
 
   String subjectName(PrepSubject s) => ur ? s.nameUr : s.nameEn;
   String topicName(PrepTopic topic) => ur ? topic.titleUr : topic.titleEn;

@@ -95,7 +95,6 @@ function render(){
   <div class="row"><div>${field('Link kind (post/paper/topic/category)',u.linkKind,`data.upcoming[${i}].linkKind=this.value`,'ltr')}</div>
   <div>${field('Link refId',u.linkRefId,`data.upcoming[${i}].linkRefId=this.value`,'ltr')}</div></div>
   ${field('Syllabus id',u.syllabusId,`data.upcoming[${i}].syllabusId=this.value`,'ltr')}
-  ${field('Source URL (سرکاری)',u.sourceUrl,`data.upcoming[${i}].sourceUrl=this.value`,'ltr')}
   ${field('Note EN',u.noteEn,`data.upcoming[${i}].noteEn=this.value`,'ltr')}
   ${field('Note UR',u.noteUr,`data.upcoming[${i}].noteUr=this.value`)}
   <button class="alt" onclick="move(data.upcoming,${i},-1)">↑ اوپر</button>
@@ -112,7 +111,7 @@ function render(){
   <button class="danger" onclick="data.pins.splice(${i},1);render()">حذف / Remove</button></div>`).join('');
 }
 function move(arr,i,d){const j=i+d;if(j<0||j>=arr.length)return;[arr[i],arr[j]]=[arr[j],arr[i]];render();}
-function addUpcoming(){data.upcoming.push({id:'upcoming-'+Date.now(),titleEn:'',titleUr:'',applyLastDate:'',testDate:null,linkKind:'post',linkRefId:'',syllabusId:'',sourceUrl:'',noteEn:'',noteUr:''});render();}
+function addUpcoming(){data.upcoming.push({id:'upcoming-'+Date.now(),titleEn:'',titleUr:'',applyLastDate:'',testDate:null,linkKind:'post',linkRefId:'',syllabusId:'',noteEn:'',noteUr:''});render();}
 function addPin(){data.pins.push({id:'pin-'+Date.now(),kind:'topic',refId:'',titleEn:'',titleUr:'',order:data.pins.length+1,expires:null});render();}
 function collectPins(){
  data.updated=new Date().toISOString().slice(0,10);

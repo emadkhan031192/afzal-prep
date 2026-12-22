@@ -208,6 +208,38 @@ void openSubject(BuildContext context, PrepController c, PrepSubject subject) {
   );
 }
 
+/// Direct Study door for compact paper cards (Past Papers v1.3.2).
+Future<void> openPaperStudy(
+  BuildContext context,
+  PrepController c,
+  PrepPaper paper,
+) async {
+  if (!await ensurePackUi(context, c, paper.packId)) return;
+  if (!context.mounted) return;
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => PaperDetailScreen(controller: c, paper: paper),
+    ),
+  );
+}
+
+/// Direct Test door for compact paper cards (Past Papers v1.3.2).
+Future<void> openPaperTest(
+  BuildContext context,
+  PrepController c,
+  PrepPaper paper,
+) async {
+  if (!await ensurePackUi(context, c, paper.packId)) return;
+  if (!context.mounted) return;
+  showMethodChooser(
+    context,
+    c,
+    title: paper.displayTitle(c.s.ur),
+    questions: c.data.questionsByIds(paper.questionIds),
+    sourceType: ContentSourceType.pastPaper,
+  );
+}
+
 void openPaper(BuildContext context, PrepController c, PrepPaper paper) {
   c.setLastActivity(
     LastActivity(
@@ -986,69 +1018,123 @@ class PostPage extends StatelessWidget {
 }
 
 class PaperRow extends StatelessWidget {
-  const PaperRow({super.key, required this.controller, required this.paper});
+  const PaperRow({
+    super.key,
+    required this.controller,
+    required this.paper,
+    this.showActions = false,
+  });
   final PrepController controller;
   final PrepPaper paper;
+
+  /// Compact Study/Test buttons on the card (Past Papers tab).
+  final bool showActions;
 
   @override
   Widget build(BuildContext context) {
     final c = controller;
+    final dateLabel = paper.dateValue == null
+        ? (paper.year == null ? '' : '${paper.year}')
+        : '${paper.dateValue!.day}/${paper.dateValue!.month}/'
+              '${paper.dateValue!.year}';
     return Card(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 7),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: () => openPaper(context, c, paper),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Row(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (paper.service.isNotEmpty) ...[
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: PrepColors.greenBright,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    paper.service,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      paper.displayTitle(c.s.ur),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      // Dated papers lead with the post name; sets
+                      // keep their own professional title.
+                      paper.post.isNotEmpty && !paper.isSet
+                          ? paper.post
+                          : paper.displayTitle(c.s.ur),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 14.5,
+                        fontSize: 13,
                         fontWeight: FontWeight.w800,
+                        height: 1.25,
                       ),
                     ),
-                    Text(
-                      [
-                        if (paper.year != null) '${paper.year}',
-                        if (paper.isSet) c.s.questionSet,
-                        c.s.questionsCount(paper.questionCount),
-                      ].join(' · '),
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: PrepColors.muted,
+                  ),
+                  if (paper.service.isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: PrepColors.greenBright,
+                        borderRadius: BorderRadius.circular(7),
+                      ),
+                      child: Text(
+                        paper.service,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                [
+                  if (dateLabel.isNotEmpty) dateLabel,
+                  if (paper.isSet) c.s.questionSet,
+                  c.s.questionsCount(paper.questionCount),
+                ].join(' · '),
+                style: const TextStyle(fontSize: 11, color: PrepColors.muted),
+              ),
+              if (showActions) ...[
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        key: Key('paper-study-${paper.id}'),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 34),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: () => openPaperStudy(context, c, paper),
+                        icon: const Icon(Icons.menu_book, size: 15),
+                        label: Text(
+                          c.s.study,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FilledButton.icon(
+                        key: Key('paper-test-${paper.id}'),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 34),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: () => openPaperTest(context, c, paper),
+                        icon: const Icon(Icons.timer_outlined, size: 15),
+                        label: Text(
+                          c.s.test,
+                          style: const TextStyle(fontSize: 12),
+                        ),
                       ),
                     ),
                   ],
                 ),
-              ),
-              const Icon(Icons.chevron_left, color: PrepColors.muted),
+              ],
             ],
           ),
         ),

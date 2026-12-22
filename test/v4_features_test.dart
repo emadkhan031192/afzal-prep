@@ -36,7 +36,7 @@ void main() {
     expect(live, isNotEmpty);
   });
 
-  test('syllabus entries all carry an official source, none sample', () {
+  test('syllabus entries: no links, totals validate, none sample', () {
     final json = jsonDecode(
       File('docs/packs/syllabus.json').readAsStringSync(),
     ) as Map<String, dynamic>;
@@ -48,7 +48,10 @@ void main() {
     for (final e in entries) {
       expect(e.sample, isFalse, reason: e.id);
       expect(e.sourceLabel.isNotEmpty, isTrue, reason: e.id);
-      expect(e.website.startsWith('https://etea.'), isTrue, reason: e.id);
+      expect(e.sourceLabel.contains('http'), isFalse, reason: e.id);
+      if (e.totalMarks > 0) {
+        expect(e.totalQuestions, e.totalMarks, reason: e.id);
+      }
       expect(e.subjects, isNotEmpty, reason: e.id);
     }
     final posts = entries.map((e) => e.post).join(' ');

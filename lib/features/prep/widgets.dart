@@ -29,12 +29,16 @@ class PrepChoiceChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChoiceChip(
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       label: Text(
         label,
         style: TextStyle(
           color: selected ? PrepColors.green : PrepColors.ink,
           fontWeight: FontWeight.w800,
-          fontSize: 13,
+          fontSize: 12,
         ),
       ),
       selected: selected,

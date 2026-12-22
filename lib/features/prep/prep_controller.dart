@@ -99,7 +99,7 @@ class PrepController extends ChangeNotifier {
   PrepController({
     required this.data,
     required this.store,
-    this.language = AppLanguage.urdu,
+    this.language = AppLanguage.english,
     this.textSize = TextSizeChoice.small,
     this.hintsEnabled = true,
     Set<String>? studiedQuestionIds,

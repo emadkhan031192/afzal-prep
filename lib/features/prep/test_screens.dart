@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'models.dart';
 import 'prep_controller.dart';
@@ -15,6 +16,8 @@ void startTest(
   TestConfig config, {
   InProgressTest? resume,
 }) {
+  // Pushed on the root navigator: the test is full-screen and the
+  // bottom tabs are hidden in every test mode.
   Navigator.of(context).push(
     MaterialPageRoute(
       builder: (_) =>
@@ -22,6 +25,9 @@ void startTest(
     ),
   );
 }
+
+/// OMR bubble-grid page size: 15 questions per page (3 columns x 5).
+const int omrGridPageSize = 15;
 
 class TestScreen extends StatefulWidget {
   const TestScreen({
@@ -48,6 +54,13 @@ class _TestScreenState extends State<TestScreen> {
   final DateTime _startedAt = DateTime.now();
   int _elapsedBefore = 0;
 
+  // v1.3.2 test chrome state.
+  bool _gridVisible = true;
+  late double _fontScale;
+  late bool _autoNext;
+  final PageController _gridPageController = PageController();
+  int _gridPage = 0;
+
   // Instant practice state.
   bool _instantLocked = false;
   bool _instantShowAnswer = false;
@@ -59,10 +72,14 @@ class _TestScreenState extends State<TestScreen> {
   TestConfig get config => widget.config;
   List<PrepQuestion> get questions => config.questions;
   bool get timed => config.timerEnabled;
+  int get _gridPageCount =>
+      (questions.length + omrGridPageSize - 1) ~/ omrGridPageSize;
 
   @override
   void initState() {
     super.initState();
+    _fontScale = config.settings.testFontScale.clamp(0.85, 1.3);
+    _autoNext = config.settings.autoNext;
     final resume = widget.resume;
     if (resume != null) {
       answers.addAll(resume.answers);
@@ -74,6 +91,7 @@ class _TestScreenState extends State<TestScreen> {
         _instantLocked = true;
         _instantShowAnswer = true;
       }
+      _gridPage = current ~/ omrGridPageSize;
     }
     remaining = config.duration;
     if (timed) {
@@ -89,16 +107,25 @@ class _TestScreenState extends State<TestScreen> {
         if (remaining.inSeconds % 5 == 0) _saveProgress();
       });
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_gridPageController.hasClients && _gridPage > 0) {
+        _gridPageController.jumpToPage(_gridPage);
+      }
+    });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _gridPageController.dispose();
     super.dispose();
   }
 
   Duration get _elapsed =>
       Duration(seconds: _elapsedBefore) + DateTime.now().difference(_startedAt);
+
+  TestSettings get _effectiveSettings =>
+      config.settings.copyWith(autoNext: _autoNext, testFontScale: _fontScale);
 
   void _saveProgress() {
     if (_finished) return;
@@ -108,7 +135,7 @@ class _TestScreenState extends State<TestScreen> {
         subtitle: config.subtitle,
         style: config.style,
         sourceType: config.sourceType,
-        settings: config.settings,
+        settings: _effectiveSettings,
         questions: questions,
         answers: Map.of(answers),
         marked: {...marked},
@@ -118,6 +145,12 @@ class _TestScreenState extends State<TestScreen> {
         savedAtMillis: DateTime.now().millisecondsSinceEpoch,
         instantResults: Map.of(_instantResults),
       ),
+    );
+  }
+
+  void _persistChromeSettings() {
+    c.setTestSettings(
+      c.testSettings.copyWith(autoNext: _autoNext, testFontScale: _fontScale),
     );
   }
 
@@ -300,7 +333,52 @@ class _TestScreenState extends State<TestScreen> {
         _instantShowAnswer = true;
       }
     });
+    _syncGridPage();
     _saveProgress();
+  }
+
+  void _syncGridPage() {
+    final page = current ~/ omrGridPageSize;
+    if (page != _gridPage) {
+      _gridPage = page;
+      if (_gridPageController.hasClients) {
+        _gridPageController.animateToPage(
+          page,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      }
+    }
+  }
+
+  void _selectAnswer(int questionIndex, int optionIndex) {
+    HapticFeedback.selectionClick();
+    setState(() => answers[questionIndex] = optionIndex);
+    _saveProgress();
+    if (_autoNext &&
+        config.style == TestStyle.omr &&
+        questionIndex == current &&
+        current < questions.length - 1) {
+      Future.delayed(const Duration(milliseconds: 280), () {
+        if (mounted && !_finished) _goTo(current + 1);
+      });
+    }
+  }
+
+  void _toggleFlag(int index) {
+    setState(() {
+      if (!marked.remove(index)) marked.add(index);
+    });
+    _saveProgress();
+  }
+
+  void _onQuestionSwipe(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0;
+    if (velocity < -300 && current < questions.length - 1) {
+      _goTo(current + 1);
+    } else if (velocity > 300 && current > 0) {
+      _goTo(current - 1);
+    }
   }
 
   @override
@@ -317,10 +395,13 @@ class _TestScreenState extends State<TestScreen> {
     );
   }
 
+  // ---- shared full-screen top icon bar ----
   Widget _timerChip() {
-    final low = remaining.inMinutes < 2;
+    // Red in the last 5 minutes.
+    final low = remaining <= const Duration(minutes: 5);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      key: const Key('test-timer'),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: low ? PrepColors.redSoft : PrepColors.goldSoft,
         borderRadius: BorderRadius.circular(999),
@@ -329,488 +410,569 @@ class _TestScreenState extends State<TestScreen> {
         formatDuration(remaining),
         style: TextStyle(
           fontWeight: FontWeight.w900,
-          fontSize: 13,
+          fontSize: 12.5,
           color: low ? PrepColors.red : PrepColors.ink,
         ),
       ),
     );
   }
 
-  // ---- ETEA OMR sheet (design p19) ----
-  // Bubble grid lives in a draggable slide-up panel (user order
-  // 2026-12-21): question + options stay visible above it, the handle
-  // is always visible, drag up / tap handle to fill bubbles, drag
-  // down / tap again to hide.
-  static const double _panelCollapsedHeight = 58;
-  double _panelHeight = _panelCollapsedHeight;
-
-  bool get _panelExpanded => _panelHeight > _panelCollapsedHeight + 10;
-
-  /// Snap points: collapsed handle, half sheet, tall sheet (grid
-  /// scrolls inside for 100+ MCQs; question stays visible above).
-  List<double> _panelSnapPoints(BuildContext context) {
-    final h = MediaQuery.sizeOf(context).height;
-    return [_panelCollapsedHeight, h * 0.45, h * 0.72];
+  Widget _iconBtn({
+    required Key key,
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback onPressed,
+    Color? color,
+    int badge = 0,
+  }) {
+    return IconButton(
+      key: key,
+      tooltip: tooltip,
+      onPressed: onPressed,
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 31, minHeight: 34),
+      style: IconButton.styleFrom(
+        minimumSize: const Size(31, 34),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        padding: EdgeInsets.zero,
+      ),
+      icon: Badge(
+        padding: const EdgeInsets.symmetric(horizontal: 3),
+        isLabelVisible: badge > 0,
+        label: Text('$badge', style: const TextStyle(fontSize: 9)),
+        child: Icon(icon, size: 20, color: color ?? PrepColors.omrNavyDark),
+      ),
+    );
   }
 
-  double _panelMaxHeight(BuildContext context) =>
-      _panelSnapPoints(context).last;
-
-  void _togglePanel() {
-    final snaps = _panelSnapPoints(context);
-    setState(() {
-      _panelHeight = _panelExpanded ? snaps.first : snaps[1];
-    });
+  Widget _topBar({required bool showGridToggle, required bool flagCurrent}) {
+    return Row(
+      children: [
+        Text(
+          '${current + 1}/${questions.length}',
+          key: const Key('omr-counter'),
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w900,
+            color: PrepColors.omrNavyDark,
+          ),
+        ),
+        const SizedBox(width: 6),
+        if (timed) _timerChip(),
+        const Spacer(),
+        InkWell(
+          key: const Key('test-font-minus'),
+          onTap: () {
+            setState(() => _fontScale = (_fontScale - 0.1).clamp(0.85, 1.3));
+            _persistChromeSettings();
+          },
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+            child: Text(
+              'A−',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w900,
+                color: PrepColors.omrNavyDark,
+              ),
+            ),
+          ),
+        ),
+        InkWell(
+          key: const Key('test-font-plus'),
+          onTap: () {
+            setState(() => _fontScale = (_fontScale + 0.1).clamp(0.85, 1.3));
+            _persistChromeSettings();
+          },
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+            child: Text(
+              'A+',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w900,
+                color: PrepColors.omrNavyDark,
+              ),
+            ),
+          ),
+        ),
+        _iconBtn(
+          key: const Key('test-flag'),
+          tooltip: c.s.markReview,
+          icon: marked.contains(current) ? Icons.flag : Icons.flag_outlined,
+          color: PrepColors.omrGold,
+          badge: marked.length,
+          onPressed: () =>
+              flagCurrent ? _toggleFlag(current) : _reviewFlagged(),
+        ),
+        if (showGridToggle)
+          _iconBtn(
+            key: const Key('test-grid-toggle'),
+            tooltip: c.s.gridToggle,
+            icon: _gridVisible ? Icons.grid_view : Icons.grid_view_outlined,
+            onPressed: () => setState(() => _gridVisible = !_gridVisible),
+          ),
+        _iconBtn(
+          key: const Key('test-pause'),
+          tooltip: c.s.pause,
+          icon: Icons.pause_circle_outline,
+          onPressed: _pauseAndLeave,
+        ),
+        _iconBtn(
+          key: const Key('test-submit'),
+          tooltip: c.s.submit,
+          icon: Icons.check_circle,
+          color: PrepColors.greenBright,
+          onPressed: _confirmSubmit,
+        ),
+        _iconBtn(
+          key: const Key('test-close'),
+          tooltip: c.s.pauseTest,
+          icon: Icons.close,
+          onPressed: _leaveDialog,
+        ),
+      ],
+    );
   }
 
-  void _snapPanel(double velocity) {
-    final snaps = _panelSnapPoints(context);
-    setState(() {
-      if (velocity < -350) {
-        _panelHeight = snaps.lastWhere(
-          (s) => s > _panelHeight + 20,
-          orElse: () => snaps.last,
-        );
-      } else if (velocity > 350) {
-        _panelHeight = snaps.firstWhere(
-          (s) => s < _panelHeight - 20,
-          orElse: () => snaps.first,
-        );
-      } else {
-        _panelHeight = snaps.reduce(
-          (a, b) =>
-              (_panelHeight - a).abs() <= (_panelHeight - b).abs() ? a : b,
-        );
-      }
-    });
+  /// Full disclaimer strip only on the first question; after that a
+  /// one-line reminder so the test fits one screen.
+  Widget _disclaimer() {
+    if (current == 0) {
+      return Container(
+        key: const Key('disclaimer-full'),
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: PrepColors.omrNavy, width: 1.1),
+        ),
+        child: Text(
+          '${c.s.disclaimer} · ${c.s.source}: ${config.subtitle}',
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 10.5,
+            height: 1.4,
+            color: PrepColors.omrNavyDark,
+          ),
+        ),
+      );
+    }
+    return Text(
+      key: const Key('disclaimer-compact'),
+      c.s.disclaimer,
+      textAlign: TextAlign.center,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(fontSize: 10, color: PrepColors.muted),
+    );
   }
 
+  Widget _autoNextToggle() {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          c.s.autoNextShort,
+          style: const TextStyle(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w800,
+            color: PrepColors.omrNavyDark,
+          ),
+        ),
+        SizedBox(
+          width: 38,
+          height: 28,
+          child: FittedBox(
+            fit: BoxFit.contain,
+            child: Switch(
+              key: const Key('test-auto-next'),
+              value: _autoNext,
+              onChanged: (v) {
+                setState(() => _autoNext = v);
+                _persistChromeSettings();
+              },
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ---- ETEA OMR sheet: fixed bubble grid (user correction 2026-12-22,
+  // NOT slide-up). Grid is fixed in the lower screen area, always
+  // visible: 3 columns, number + 4 large bubbles, 15 per page,
+  // left/right swipe pages, "2/5" dashes on top of the grid.
   Widget _buildOmr() {
     final q = questions[current];
     return Scaffold(
       backgroundColor: PrepColors.omrBackground,
       body: SafeArea(
-        child: Stack(
+        child: Column(
           children: [
-            Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 8, 0),
+              child: _topBar(showGridToggle: true, flagCurrent: true),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 2, 12, 4),
+              child: _disclaimer(),
+            ),
+            Expanded(
+              child: GestureDetector(
+                key: const Key('omr-question-area'),
+                behavior: HitTestBehavior.opaque,
+                onHorizontalDragEnd: _onQuestionSwipe,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Row(
-                        children: [
-                          Text(
-                            '${current + 1}/${questions.length}',
-                            key: const Key('omr-counter'),
-                            style: const TextStyle(
-                              fontSize: 19,
-                              fontWeight: FontWeight.w900,
-                              color: PrepColors.omrNavyDark,
-                            ),
-                          ),
-                          const Spacer(),
-                          Text(
-                            c.s.answerSheet,
-                            style: const TextStyle(
-                              fontSize: 19,
-                              fontWeight: FontWeight.w900,
-                              color: PrepColors.omrNavyDark,
-                            ),
-                          ),
-                          const Spacer(),
-                          IconButton(
-                            tooltip: c.s.pauseTest,
-                            onPressed: _leaveDialog,
-                            icon: const Icon(
-                              Icons.close,
-                              size: 30,
-                              color: PrepColors.omrNavyDark,
-                            ),
-                          ),
-                        ],
+                      BidiText(
+                        q.text,
+                        style: TextStyle(
+                          fontSize: 16.5 * _fontScale,
+                          fontWeight: FontWeight.w800,
+                          height: 1.55,
+                          color: PrepColors.omrNavyDark,
+                        ),
                       ),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.55),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: PrepColors.omrNavy,
-                            width: 1.4,
+                      if (q.urduText != null &&
+                          q.urduText!.isNotEmpty &&
+                          q.urduText != q.text)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 3),
+                          child: BidiText(
+                            q.urduText!,
+                            style: TextStyle(
+                              fontSize: 13 * _fontScale,
+                              height: 1.55,
+                              color: PrepColors.muted,
+                            ),
                           ),
                         ),
-                        child: Row(
-                          children: [
-                            if (timed) ...[
-                              _timerChip(),
-                              const SizedBox(width: 8),
-                            ],
-                            Expanded(
-                              child: Text(
-                                '${c.s.disclaimer} · ${c.s.source}: '
-                                '${config.subtitle}',
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontSize: 12.5,
-                                  height: 1.55,
-                                  color: PrepColors.omrNavyDark,
-                                ),
+                      const SizedBox(height: 9),
+                      for (var i = 0; i < q.options.length; i++)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 7),
+                          child: InkWell(
+                            key: Key('omr-option-$i'),
+                            onTap: () => _selectAnswer(current, i),
+                            borderRadius: BorderRadius.circular(14),
+                            child: Container(
+                              constraints: const BoxConstraints(minHeight: 46),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
                               ),
-                            ),
-                            IconButton(
-                              tooltip: c.s.reviewFlagged,
-                              visualDensity: VisualDensity.compact,
-                              onPressed: _reviewFlagged,
-                              icon: Badge(
-                                isLabelVisible: marked.isNotEmpty,
-                                label: Text('${marked.length}'),
-                                child: const Icon(
-                                  Icons.flag_outlined,
+                              decoration: BoxDecoration(
+                                color: answers[current] == i
+                                    ? const Color(0xFFE1E4F8)
+                                    : Colors.white,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
                                   color: PrepColors.omrNavy,
+                                  width: answers[current] == i ? 2.2 : 1.4,
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: BidiText(
-                                q.text,
-                                style: const TextStyle(
-                                  fontSize: 19.5,
-                                  fontWeight: FontWeight.w800,
-                                  height: 1.7,
-                                  color: PrepColors.omrNavyDark,
-                                ),
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: c.s.markReview,
-                              onPressed: () {
-                                setState(() {
-                                  if (!marked.remove(current)) {
-                                    marked.add(current);
-                                  }
-                                });
-                                _saveProgress();
-                              },
-                              icon: Icon(
-                                marked.contains(current)
-                                    ? Icons.flag
-                                    : Icons.flag_outlined,
-                                color: PrepColors.omrGold,
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (q.urduText != null &&
-                            q.urduText!.isNotEmpty &&
-                            q.urduText != q.text)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 4),
-                            child: BidiText(
-                              q.urduText!,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                height: 1.65,
-                                color: PrepColors.muted,
-                              ),
-                            ),
-                          ),
-                        const SizedBox(height: 14),
-                        for (var i = 0; i < q.options.length; i++)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: InkWell(
-                              key: Key('omr-option-$i'),
-                              onTap: () {
-                                setState(() => answers[current] = i);
-                                _saveProgress();
-                              },
-                              borderRadius: BorderRadius.circular(18),
-                              child: Container(
-                                constraints: const BoxConstraints(
-                                  minHeight: 68,
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 10,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: answers[current] == i
-                                      ? const Color(0xFFE1E4F8)
-                                      : Colors.white,
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(
-                                    color: PrepColors.omrNavy,
-                                    width: answers[current] == i ? 2.2 : 1.5,
+                              child: Row(
+                                children: [
+                                  Text(
+                                    optionLetter(c, i),
+                                    style: TextStyle(
+                                      fontSize: 14 * _fontScale,
+                                      fontWeight: FontWeight.w800,
+                                      color: PrepColors.omrNavyDark,
+                                    ),
                                   ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Text(
-                                      optionLetter(c, i),
-                                      style: const TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w800,
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: BidiText(
+                                      q.options[i],
+                                      style: TextStyle(
+                                        fontSize: 14 * _fontScale,
+                                        height: 1.4,
                                         color: PrepColors.omrNavyDark,
                                       ),
                                     ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: BidiText(
-                                        q.options[i],
-                                        style: const TextStyle(
-                                          fontSize: 15.5,
-                                          height: 1.45,
-                                          color: PrepColors.omrNavyDark,
-                                        ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Container(
+                                    key: Key('omr-option-circle-$i'),
+                                    width: 30,
+                                    height: 30,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: answers[current] == i
+                                          ? PrepColors.omrNavy
+                                          : Colors.white,
+                                      border: Border.all(
+                                        color: PrepColors.omrNavy,
+                                        width: 1.7,
                                       ),
                                     ),
-                                    const SizedBox(width: 12),
-                                    Container(
-                                      key: Key('omr-option-circle-$i'),
-                                      width: 44,
-                                      height: 44,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: answers[current] == i
-                                            ? PrepColors.omrNavy
-                                            : Colors.white,
-                                        border: Border.all(
-                                          color: PrepColors.omrNavy,
-                                          width: 1.8,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
-                      ],
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 2, 18, 8),
-                  child: _numberStrip(),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 64),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: PrepColors.omrNavy,
-                            side: const BorderSide(
-                              color: PrepColors.omrNavy,
-                              width: 1.5,
-                            ),
-                            minimumSize: const Size(0, 58),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                          ),
-                          onPressed: current == 0
-                              ? null
-                              : () => _goTo(current - 1),
-                          child: Text(c.s.previousBtn),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: FilledButton(
-                          key: const Key('omr-next'),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: PrepColors.omrNavy,
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size(0, 58),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                          ),
-                          onPressed: current >= questions.length - 1
-                              ? _confirmSubmit
-                              : () => _goTo(current + 1),
-                          child: Text(
-                            current >= questions.length - 1
-                                ? c.s.submit
-                                : c.s.next,
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                 ),
-              ],
+              ),
             ),
-            Positioned(left: 0, right: 0, bottom: 0, child: _omrPanel()),
+            if (_gridVisible) _fixedGrid(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 5, 12, 0),
+              child: _numberStrip(),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      key: const Key('omr-prev'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: PrepColors.omrNavy,
+                        side: const BorderSide(
+                          color: PrepColors.omrNavy,
+                          width: 1.5,
+                        ),
+                        minimumSize: const Size(0, 46),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      onPressed: current == 0 ? null : () => _goTo(current - 1),
+                      child: Text(c.s.previousBtn),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      key: const Key('omr-next'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: PrepColors.omrNavy,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(0, 46),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      onPressed: current >= questions.length - 1
+                          ? _confirmSubmit
+                          : () => _goTo(current + 1),
+                      child: Text(
+                        current >= questions.length - 1 ? c.s.submit : c.s.next,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _omrPanel() {
-    final maxHeight = _panelMaxHeight(context);
-    return AnimatedContainer(
-      key: const Key('omr-panel'),
-      duration: const Duration(milliseconds: 180),
-      height: _panelHeight.clamp(_panelCollapsedHeight, maxHeight),
+  Widget _fixedGrid() {
+    return Container(
+      key: const Key('omr-grid'),
+      margin: const EdgeInsets.fromLTRB(10, 2, 10, 0),
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
       decoration: BoxDecoration(
         color: const Color(0xFFF4F5FC),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        border: Border.all(color: PrepColors.omrNavy, width: 1.4),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x22000000),
-            blurRadius: 10,
-            offset: Offset(0, -3),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: PrepColors.omrNavy, width: 1.3),
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          GestureDetector(
-            key: const Key('omr-panel-handle'),
-            behavior: HitTestBehavior.opaque,
-            onTap: _togglePanel,
-            onVerticalDragUpdate: (details) {
-              setState(() {
-                _panelHeight = (_panelHeight - details.delta.dy).clamp(
-                  _panelCollapsedHeight,
-                  maxHeight,
-                );
-              });
-            },
-            onVerticalDragEnd: (details) =>
-                _snapPanel(details.primaryVelocity ?? 0),
-            child: SizedBox(
-              // Minus the panel border so the column never overflows.
-              height: _panelCollapsedHeight - 4,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 44,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: PrepColors.muted,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
+          Row(
+            children: [
+              Flexible(
+                child: Text(
+                  '${c.s.answerSheet} · '
+                  '${c.s.answersOf(answers.length, questions.length)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w900,
+                    color: PrepColors.omrNavy,
                   ),
-                  const SizedBox(height: 4),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        '${c.s.answerSheet} · '
-                        '${c.s.answersOf(answers.length, questions.length)}',
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w900,
-                          color: PrepColors.omrNavy,
-                        ),
+                ),
+              ),
+              const Spacer(),
+              // Page indicator dashes + "2/5".
+              Row(
+                key: const Key('omr-grid-page-indicator'),
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var p = 0; p < _gridPageCount; p++)
+                    Container(
+                      width: p == _gridPage ? 14 : 7,
+                      height: 4,
+                      margin: const EdgeInsets.symmetric(horizontal: 1),
+                      decoration: BoxDecoration(
+                        color: p == _gridPage
+                            ? PrepColors.omrGold
+                            : PrepColors.omrBorder,
+                        borderRadius: BorderRadius.circular(999),
                       ),
-                      Icon(
-                        _panelExpanded
-                            ? Icons.keyboard_arrow_down
-                            : Icons.keyboard_arrow_up,
-                        size: 18,
-                        color: PrepColors.omrNavy,
-                      ),
-                    ],
+                    ),
+                  const SizedBox(width: 5),
+                  Text(
+                    '${_gridPage + 1}/$_gridPageCount',
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w900,
+                      color: PrepColors.omrNavy,
+                    ),
                   ),
                 ],
               ),
+              const SizedBox(width: 6),
+              _autoNextToggle(),
+            ],
+          ),
+          const SizedBox(height: 4),
+          SizedBox(
+            height: 5 * 31,
+            child: PageView.builder(
+              key: const Key('omr-grid-pages'),
+              controller: _gridPageController,
+              itemCount: _gridPageCount,
+              onPageChanged: (p) => setState(() => _gridPage = p),
+              itemBuilder: (context, page) => _gridPageView(page),
             ),
           ),
-          if (_panelHeight > _panelCollapsedHeight + 40)
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(14, 2, 14, 14),
-                child: _bubbleGrid(),
-              ),
-            ),
         ],
       ),
     );
   }
 
-  Widget _bubbleGrid() {
-    return Wrap(
-      spacing: 16,
-      runSpacing: 10,
-      children: [
-        for (var qi = 0; qi < questions.length; qi++)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              InkWell(
-                onTap: () => _goTo(qi),
+  Widget _gridPageView(int page) {
+    final start = page * omrGridPageSize;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final colWidth = constraints.maxWidth / 3;
+        final bubble = ((colWidth - 35) / 4).clamp(16.0, 28.0);
+        return Column(
+          children: [
+            for (var row = 0; row < 5; row++)
+              SizedBox(
+                height: 31,
+                child: Row(
+                  children: [
+                    for (var col = 0; col < 3; col++)
+                      SizedBox(
+                        width: colWidth,
+                        child: start + row * 3 + col < questions.length
+                            ? _gridCell(start + row * 3 + col, bubble)
+                            : const SizedBox.shrink(),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _gridCell(int qi, double bubble) {
+    final isCurrent = qi == current;
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 1, vertical: 1),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(
+          color: isCurrent ? PrepColors.omrGold : Colors.transparent,
+          width: 2,
+        ),
+        color: isCurrent
+            ? PrepColors.goldSoft.withValues(alpha: 0.55)
+            : Colors.transparent,
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          InkWell(
+            onTap: () => _goTo(qi),
+            child: SizedBox(
+              width: 17,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Text(
+                    '${qi + 1}',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w900,
+                      color: isCurrent
+                          ? PrepColors.omrGold
+                          : PrepColors.omrNavyDark,
+                    ),
+                  ),
+                  if (marked.contains(qi))
+                    const Positioned(
+                      top: -4,
+                      right: -3,
+                      child: Icon(Icons.flag, size: 9, color: PrepColors.gold),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          for (var oi = 0; oi < 4; oi++)
+            InkWell(
+              onTap: () {
+                if (qi != current) _goTo(qi);
+                _selectAnswer(qi, oi);
+              },
+              customBorder: const CircleBorder(),
+              child: Container(
+                key: Key('omr-bubble-$qi-$oi'),
+                margin: const EdgeInsets.symmetric(horizontal: 1),
+                width: bubble,
+                height: bubble,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: answers[qi] == oi ? PrepColors.omrNavy : Colors.white,
+                  border: Border.all(color: PrepColors.omrNavy, width: 1.3),
+                ),
                 child: Text(
-                  '${qi + 1}',
+                  optionLettersUr[oi],
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: bubble * 0.42,
                     fontWeight: FontWeight.w800,
-                    color: qi == current
-                        ? PrepColors.omrGold
+                    height: 1,
+                    color: answers[qi] == oi
+                        ? Colors.white
                         : PrepColors.omrNavyDark,
                   ),
                 ),
               ),
-              if (marked.contains(qi))
-                const Icon(Icons.flag, size: 11, color: PrepColors.gold),
-              const SizedBox(width: 4),
-              for (var oi = 0; oi < questions[qi].options.length; oi++)
-                InkWell(
-                  onTap: () {
-                    setState(() => answers[qi] = oi);
-                    _saveProgress();
-                  },
-                  customBorder: const CircleBorder(),
-                  child: Container(
-                    key: Key('omr-bubble-$qi-$oi'),
-                    margin: const EdgeInsets.symmetric(horizontal: 2),
-                    width: 19,
-                    height: 19,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: answers[qi] == oi
-                          ? PrepColors.omrNavy
-                          : Colors.white,
-                      border: Border.all(color: PrepColors.omrNavy),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-      ],
+            ),
+        ],
+      ),
     );
   }
 
   Widget _numberStrip() {
     return SizedBox(
-      height: 40,
+      height: 34,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         itemCount: questions.length,
@@ -818,16 +980,16 @@ class _TestScreenState extends State<TestScreen> {
           final answered = answers.containsKey(i);
           final isCurrent = i == current;
           return Padding(
-            padding: const EdgeInsets.only(right: 6),
+            padding: const EdgeInsets.only(right: 5),
             child: InkWell(
               onTap: () => _goTo(i),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(9),
               child: Container(
-                width: 38,
+                width: 34,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: answered ? PrepColors.omrNavy : Colors.white,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(9),
                   border: Border.all(
                     color: isCurrent
                         ? PrepColors.omrGold
@@ -842,7 +1004,7 @@ class _TestScreenState extends State<TestScreen> {
                       '${i + 1}',
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
-                        fontSize: 13,
+                        fontSize: 12,
                         color: answered ? Colors.white : PrepColors.ink,
                       ),
                     ),
@@ -852,7 +1014,7 @@ class _TestScreenState extends State<TestScreen> {
                         right: 2,
                         child: Icon(
                           Icons.flag,
-                          size: 10,
+                          size: 9,
                           color: PrepColors.gold,
                         ),
                       ),
@@ -866,187 +1028,190 @@ class _TestScreenState extends State<TestScreen> {
     );
   }
 
-  // ---- فوری مشق Instant practice (design p20) ----
+  // ---- فوری مشق Instant practice ----
   Widget _buildInstant() {
     final q = questions[current];
     final chosen = answers[current];
     return Scaffold(
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+        child: Column(
           children: [
-            Row(
-              children: [
-                LangToggle(controller: c),
-                const SizedBox(width: 10),
-                Text(
-                  '${current + 1} / ${questions.length}',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 8, 0),
+              child: _topBar(showGridToggle: true, flagCurrent: true),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 2, 12, 4),
+              child: _disclaimer(),
+            ),
+            if (_gridVisible)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+                child: SizedBox(
+                  height: 34,
+                  child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: questions.length,
+                    itemBuilder: (context, i) {
+                      final result = _instantResults[i];
+                      final isCurrent = i == current;
+                      final bg = isCurrent
+                          ? PrepColors.navy
+                          : result == true
+                          ? PrepColors.greenSoft
+                          : result == false
+                          ? PrepColors.redSoft
+                          : Colors.white;
+                      final fg = isCurrent
+                          ? Colors.white
+                          : result == true
+                          ? PrepColors.green
+                          : result == false
+                          ? PrepColors.red
+                          : PrepColors.ink;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 5),
+                        child: InkWell(
+                          onTap: () => _goTo(i),
+                          child: CircleAvatar(
+                            radius: 16,
+                            backgroundColor: bg,
+                            child: Text(
+                              '${i + 1}',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                color: fg,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
-                const Spacer(),
-                if (timed) _timerChip(),
-                IconButton(
-                  tooltip: c.s.markReview,
-                  onPressed: () {
-                    setState(() {
-                      if (!marked.remove(current)) marked.add(current);
-                    });
-                    _saveProgress();
-                  },
-                  icon: Icon(
-                    marked.contains(current) ? Icons.flag : Icons.flag_outlined,
-                    color: PrepColors.gold,
-                  ),
-                ),
-                IconButton(
-                  tooltip: c.s.reviewFlagged,
-                  onPressed: _reviewFlagged,
-                  icon: const Icon(Icons.list_alt_outlined),
-                ),
-                IconButton(
-                  tooltip: c.s.pauseTest,
-                  onPressed: _leaveDialog,
-                  icon: const Icon(Icons.close),
-                ),
-              ],
-            ),
-            DisclaimerStrip(
-              controller: c,
-              text: '${c.s.disclaimer} · ${c.s.source}: ${config.subtitle}',
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 38,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: questions.length,
-                itemBuilder: (context, i) {
-                  final result = _instantResults[i];
-                  final isCurrent = i == current;
-                  final bg = isCurrent
-                      ? PrepColors.navy
-                      : result == true
-                      ? PrepColors.greenSoft
-                      : result == false
-                      ? PrepColors.redSoft
-                      : Colors.white;
-                  final fg = isCurrent
-                      ? Colors.white
-                      : result == true
-                      ? PrepColors.green
-                      : result == false
-                      ? PrepColors.red
-                      : PrepColors.ink;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: InkWell(
-                      onTap: () => _goTo(i),
-                      child: CircleAvatar(
-                        radius: 18,
-                        backgroundColor: bg,
-                        child: Text(
-                          '${i + 1}',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w800,
-                            color: fg,
+              ),
+            Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onHorizontalDragEnd: _onQuestionSwipe,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
+                  children: [
+                    BidiText(
+                      q.text,
+                      style: TextStyle(
+                        fontSize: 15.5 * _fontScale,
+                        fontWeight: FontWeight.w800,
+                        height: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    for (var i = 0; i < q.options.length; i++)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 7),
+                        child: InkWell(
+                          key: Key('instant-option-$i'),
+                          onTap: _instantLocked ? null : () => _instantPick(i),
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            constraints: const BoxConstraints(minHeight: 44),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _instantOptionColor(i, chosen),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: PrepColors.border),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 22,
+                                  height: 22,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: PrepColors.muted),
+                                    color: chosen == i
+                                        ? PrepColors.navy
+                                        : Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(width: 9),
+                                Text(
+                                  optionLetter(c, i),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(width: 7),
+                                Expanded(
+                                  child: BidiText(
+                                    q.options[i],
+                                    style: TextStyle(
+                                      fontSize: 13.5 * _fontScale,
+                                    ),
+                                  ),
+                                ),
+                                if (_instantShowAnswer && i == q.correctIndex)
+                                  const Icon(
+                                    Icons.check,
+                                    color: PrepColors.greenBright,
+                                  ),
+                                if (_instantShowAnswer &&
+                                    chosen == i &&
+                                    i != q.correctIndex)
+                                  const Icon(
+                                    Icons.close,
+                                    color: PrepColors.red,
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 14),
-            BidiText(
-              q.text,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                height: 1.55,
-              ),
-            ),
-            const SizedBox(height: 12),
-            for (var i = 0; i < q.options.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: InkWell(
-                  key: Key('instant-option-$i'),
-                  onTap: _instantLocked ? null : () => _instantPick(i),
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 11,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _instantOptionColor(i, chosen),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: PrepColors.border),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 24,
-                          height: 24,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(color: PrepColors.muted),
-                            color: chosen == i ? PrepColors.navy : Colors.white,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          optionLetter(c, i),
-                          style: const TextStyle(fontWeight: FontWeight.w800),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: BidiText(
-                            q.options[i],
-                            style: const TextStyle(fontSize: 14.5),
-                          ),
-                        ),
-                        if (_instantShowAnswer && i == q.correctIndex)
-                          const Icon(
-                            Icons.check,
-                            color: PrepColors.greenBright,
-                          ),
-                        if (_instantShowAnswer &&
-                            chosen == i &&
-                            i != q.correctIndex)
-                          const Icon(Icons.close, color: PrepColors.red),
-                      ],
-                    ),
-                  ),
+                    if (_instantShowAnswer &&
+                        _instantDetailShown &&
+                        q.info.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2, bottom: 6),
+                        child: InfoBullets(controller: c, info: q.info),
+                      ),
+                  ],
                 ),
               ),
-            if (_instantShowAnswer && _instantDetailShown && q.info.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 4, bottom: 8),
-                child: InfoBullets(controller: c, info: q.info),
-              ),
-            const SizedBox(height: 8),
-            FilledButton(
-              onPressed: chosen == null && !_instantLocked
-                  ? null
-                  : () {
-                      if (current >= questions.length - 1) {
-                        _finish();
-                      } else {
-                        _goTo(current + 1);
-                      }
-                    },
-              child: Text(
-                chosen == null && !_instantLocked
-                    ? c.s.chooseAnswerFirst
-                    : current >= questions.length - 1
-                    ? c.s.submit
-                    : c.s.next,
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 2, 12, 10),
+              child: Row(
+                children: [
+                  _autoNextToggle(),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 46),
+                      ),
+                      onPressed: chosen == null && !_instantLocked
+                          ? null
+                          : () {
+                              if (current >= questions.length - 1) {
+                                _finish();
+                              } else {
+                                _goTo(current + 1);
+                              }
+                            },
+                      child: Text(
+                        chosen == null && !_instantLocked
+                            ? c.s.chooseAnswerFirst
+                            : current >= questions.length - 1
+                            ? c.s.submit
+                            : c.s.next,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -1064,6 +1229,7 @@ class _TestScreenState extends State<TestScreen> {
   }
 
   Future<void> _instantPick(int i) async {
+    HapticFeedback.selectionClick();
     final q = questions[current];
     if (i == q.correctIndex) {
       setState(() {
@@ -1074,6 +1240,11 @@ class _TestScreenState extends State<TestScreen> {
         _instantDetailShown = false;
       });
       _saveProgress();
+      if (_autoNext && current < questions.length - 1) {
+        Future.delayed(const Duration(milliseconds: 650), () {
+          if (mounted && !_finished) _goTo(current + 1);
+        });
+      }
       return;
     }
     _instantWrongAttempts += 1;
@@ -1109,61 +1280,30 @@ class _TestScreenState extends State<TestScreen> {
     _saveProgress();
   }
 
-  // ---- کاغذی شیٹ Paper sheet (design p21) ----
+  // ---- کاغذی شیٹ Paper sheet ----
   Widget _buildPaper() {
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      if (timed) _timerChip(),
-                      const Spacer(),
-                      Text(
-                        c.s.paperName,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: c.s.reviewFlagged,
-                        onPressed: _reviewFlagged,
-                        icon: Badge(
-                          isLabelVisible: marked.isNotEmpty,
-                          label: Text('${marked.length}'),
-                          child: const Icon(Icons.flag_outlined),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: c.s.pauseTest,
-                        onPressed: _leaveDialog,
-                        icon: const Icon(Icons.close),
-                      ),
-                    ],
-                  ),
-                  DisclaimerStrip(
-                    controller: c,
-                    text:
-                        '${c.s.disclaimer} · ${c.s.source}: ${config.subtitle}',
-                  ),
-                ],
-              ),
+              padding: const EdgeInsets.fromLTRB(12, 4, 8, 0),
+              child: _topBar(showGridToggle: false, flagCurrent: false),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 2, 12, 4),
+              child: _disclaimer(),
             ),
             Expanded(
               child: ListView.builder(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
                 itemCount: questions.length,
                 itemBuilder: (context, qi) {
                   final q = questions[qi];
                   return Card(
-                    margin: const EdgeInsets.only(bottom: 10),
+                    margin: const EdgeInsets.only(bottom: 8),
                     child: Padding(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(11),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -1173,59 +1313,53 @@ class _TestScreenState extends State<TestScreen> {
                               Expanded(
                                 child: BidiText(
                                   '${qi + 1}. ${q.text}',
-                                  style: const TextStyle(
-                                    fontSize: 14.5,
+                                  style: TextStyle(
+                                    fontSize: 13.5 * _fontScale,
                                     fontWeight: FontWeight.w800,
-                                    height: 1.55,
+                                    height: 1.5,
                                   ),
                                 ),
                               ),
                               IconButton(
                                 tooltip: c.s.markReview,
                                 visualDensity: VisualDensity.compact,
-                                onPressed: () {
-                                  setState(() {
-                                    if (!marked.remove(qi)) marked.add(qi);
-                                  });
-                                  _saveProgress();
-                                },
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                                onPressed: () => _toggleFlag(qi),
                                 icon: Icon(
                                   marked.contains(qi)
                                       ? Icons.flag
                                       : Icons.flag_outlined,
                                   color: PrepColors.gold,
-                                  size: 20,
+                                  size: 19,
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 6),
                           Wrap(
                             spacing: 8,
-                            runSpacing: 8,
+                            runSpacing: 7,
                             children: [
                               for (var oi = 0; oi < q.options.length; oi++)
                                 SizedBox(
                                   width:
-                                      (MediaQuery.sizeOf(context).width - 72) /
+                                      (MediaQuery.sizeOf(context).width - 68) /
                                       2,
                                   child: InkWell(
-                                    onTap: () {
-                                      setState(() => answers[qi] = oi);
-                                      _saveProgress();
-                                    },
+                                    onTap: () => _selectAnswer(qi, oi),
                                     borderRadius: BorderRadius.circular(10),
                                     child: Row(
                                       children: [
                                         CircleAvatar(
-                                          radius: 13,
+                                          radius: 12,
                                           backgroundColor: answers[qi] == oi
                                               ? PrepColors.purple
                                               : Colors.white,
                                           child: Text(
                                             optionLetter(c, oi),
                                             style: TextStyle(
-                                              fontSize: 11,
+                                              fontSize: 10.5,
                                               fontWeight: FontWeight.w800,
                                               color: answers[qi] == oi
                                                   ? Colors.white
@@ -1237,8 +1371,8 @@ class _TestScreenState extends State<TestScreen> {
                                         Expanded(
                                           child: BidiText(
                                             q.options[oi],
-                                            style: const TextStyle(
-                                              fontSize: 13,
+                                            style: TextStyle(
+                                              fontSize: 12.5 * _fontScale,
                                             ),
                                           ),
                                         ),
@@ -1256,7 +1390,7 @@ class _TestScreenState extends State<TestScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
               child: Row(
                 children: [
                   Text(
@@ -1267,6 +1401,7 @@ class _TestScreenState extends State<TestScreen> {
                   FilledButton(
                     style: FilledButton.styleFrom(
                       backgroundColor: PrepColors.purple,
+                      minimumSize: const Size(0, 46),
                       padding: const EdgeInsets.symmetric(horizontal: 28),
                     ),
                     onPressed: _confirmSubmit,

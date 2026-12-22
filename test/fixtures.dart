@@ -194,7 +194,11 @@ PrepData fixtureData() {
         testDateLabel: '24 جنوری 2027 (نمونہ)',
         lastDateLabel: '10 جنوری 2027 (نمونہ)',
         sourceLabel: 'Sample syllabus',
-        website: 'https://kppsc.gov.pk',
+        departmentId: 'education',
+        department: 'Education / Teaching',
+        year: 2027,
+        totalMarks: 10,
+        unit: '%',
         subjects: [
           SyllabusSubject(
             subjectId: 'gk',

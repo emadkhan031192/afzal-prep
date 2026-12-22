@@ -5,8 +5,11 @@ enum AppLanguage { urdu, english }
 extension AppLanguageX on AppLanguage {
   bool get isUrdu => this == AppLanguage.urdu;
   String get storageValue => name;
+
+  /// English is the first-launch default (user decision 2026-12-22);
+  /// a previously saved language is always honoured.
   static AppLanguage fromStorage(String? value) =>
-      value == 'english' ? AppLanguage.english : AppLanguage.urdu;
+      value == 'urdu' ? AppLanguage.urdu : AppLanguage.english;
 }
 
 /// The 3 test methods from the user's designs.
@@ -319,10 +322,16 @@ class SyllabusEntry {
     required this.testDateLabel,
     required this.lastDateLabel,
     required this.sourceLabel,
-    required this.website,
     required this.subjects,
     this.note = '',
     this.sample = false,
+    this.departmentId = '',
+    this.department = '',
+    this.year,
+    this.projectCode = '',
+    this.lastDate = '',
+    this.totalMarks = 0,
+    this.unit = '',
   });
 
   factory SyllabusEntry.fromJson(Map<String, dynamic> json) {
@@ -334,13 +343,22 @@ class SyllabusEntry {
       upcoming: json['upcoming'] as bool? ?? false,
       testDateLabel: json['testDateLabel'] as String? ?? '',
       lastDateLabel: json['lastDateLabel'] as String? ?? '',
-      sourceLabel: json['sourceLabel'] as String? ?? '',
-      website: json['website'] as String? ?? '',
+      // No official links in the app (user rule 2026-12-22): any
+      // website/sourceUrl in old remote data is ignored, and URLs
+      // are stripped from labels.
+      sourceLabel: stripUrls(json['sourceLabel'] as String? ?? ''),
       subjects: ((json['subjects'] as List<dynamic>?) ?? const [])
           .map((e) => SyllabusSubject.fromJson(e as Map<String, dynamic>))
           .toList(growable: false),
-      note: json['note'] as String? ?? '',
+      note: stripUrls(json['note'] as String? ?? ''),
       sample: json['sample'] as bool? ?? false,
+      departmentId: json['departmentId'] as String? ?? '',
+      department: json['department'] as String? ?? '',
+      year: (json['year'] as num?)?.toInt(),
+      projectCode: json['projectCode'] as String? ?? '',
+      lastDate: json['lastDate'] as String? ?? '',
+      totalMarks: (json['totalMarks'] as num?)?.toInt() ?? 0,
+      unit: json['unit'] as String? ?? '',
     );
   }
 
@@ -352,15 +370,49 @@ class SyllabusEntry {
   final String testDateLabel;
   final String lastDateLabel;
   final String sourceLabel;
-  final String website;
   final List<SyllabusSubject> subjects;
   final String note;
 
-  /// True only for clearly-labelled sample entries (none shipped in v4).
+  /// True only for clearly-labelled sample entries (none shipped).
   final bool sample;
+  final String departmentId;
+  final String department;
+  final int? year;
+  final String projectCode;
+
+  /// ISO yyyy-mm-dd apply last date when known; '' otherwise.
+  final String lastDate;
+
+  /// Validated subject total (100 for OCR syllabi; 0 = split unknown).
+  final int totalMarks;
+
+  /// '%' or 'marks' or '' when the split is unknown.
+  final String unit;
 
   int get totalQuestions => subjects.fold(0, (s, e) => s + e.questions);
 }
+
+/// Removes URLs from display text (no official links in the app).
+String stripUrls(String text) =>
+    text.replaceAll(RegExp(r'https?://\S+|www\.\S+'), '').trim();
+
+/// Popular syllabus departments, exact user order (2026-12-22).
+const popularSyllabusDepartments = <(String, String, String)>[
+  ('police', 'Police', 'پولیس'),
+  ('education', 'Education / Teaching', 'تعلیم / تدریس'),
+  ('health', 'Health', 'صحت'),
+  ('judiciary', 'Judiciary / Courts', 'عدلیہ / عدالتیں'),
+  ('revenue', 'Revenue', 'محکمہ مال'),
+  ('bise', 'BISE / Boards', 'تعلیمی بورڈز'),
+  ('universities', 'Universities & Colleges', 'جامعات و کالجز'),
+  ('agriculture', 'Agriculture & Livestock', 'زراعت و مویشی'),
+  ('cw', 'C&W / Roads', 'مواصلات و تعمیرات'),
+  ('local_govt', 'Local Government', 'بلدیات'),
+  ('excise', 'Excise & Taxation', 'ایکسائز و ٹیکسیشن'),
+  ('prisons', 'Prisons', 'جیل خانہ جات'),
+  ('rescue1122', 'Rescue 1122', 'ریسکیو 1122'),
+  ('forest', 'Forest & Wildlife', 'جنگلات و جنگلی حیات'),
+];
 
 /// Catalog (bundled index) + loaded question pool (starter + packs).
 class PrepData {
@@ -754,7 +806,6 @@ class UpcomingTest {
     this.linkKind = '',
     this.linkRefId = '',
     this.syllabusId = '',
-    this.sourceUrl = '',
     this.noteEn = '',
     this.noteUr = '',
   });
@@ -768,7 +819,6 @@ class UpcomingTest {
     linkKind: json['linkKind'] as String? ?? '',
     linkRefId: json['linkRefId'] as String? ?? '',
     syllabusId: json['syllabusId'] as String? ?? '',
-    sourceUrl: json['sourceUrl'] as String? ?? '',
     noteEn: json['noteEn'] as String? ?? '',
     noteUr: json['noteUr'] as String? ?? '',
   );
@@ -785,7 +835,6 @@ class UpcomingTest {
   final String linkKind;
   final String linkRefId;
   final String syllabusId;
-  final String sourceUrl;
   final String noteEn;
   final String noteUr;
 
@@ -843,6 +892,8 @@ class TestSettings {
     this.negativeDeduction = 0.25,
     this.shuffleQuestions = false,
     this.shuffleOptions = false,
+    this.autoNext = false,
+    this.testFontScale = 1.0,
   });
 
   factory TestSettings.fromJson(Map<String, dynamic> json) => TestSettings(
@@ -856,6 +907,8 @@ class TestSettings {
     negativeDeduction: (json['deduction'] as num?)?.toDouble() ?? 0.25,
     shuffleQuestions: json['shuffleQuestions'] as bool? ?? false,
     shuffleOptions: json['shuffleOptions'] as bool? ?? false,
+    autoNext: json['autoNext'] as bool? ?? false,
+    testFontScale: (json['testFontScale'] as num?)?.toDouble() ?? 1.0,
   );
 
   final int questionCount;
@@ -865,6 +918,12 @@ class TestSettings {
   final double negativeDeduction;
   final bool shuffleQuestions;
   final bool shuffleOptions;
+
+  /// Move to the next question automatically after answering.
+  final bool autoNext;
+
+  /// A-/A+ question text scale inside tests (0.85–1.3).
+  final double testFontScale;
 
   bool timerFor(TestStyle style) => switch (timerMode) {
     TimerMode.on => true,
@@ -880,6 +939,8 @@ class TestSettings {
     double? negativeDeduction,
     bool? shuffleQuestions,
     bool? shuffleOptions,
+    bool? autoNext,
+    double? testFontScale,
   }) => TestSettings(
     questionCount: questionCount ?? this.questionCount,
     timerMode: timerMode ?? this.timerMode,
@@ -888,6 +949,8 @@ class TestSettings {
     negativeDeduction: negativeDeduction ?? this.negativeDeduction,
     shuffleQuestions: shuffleQuestions ?? this.shuffleQuestions,
     shuffleOptions: shuffleOptions ?? this.shuffleOptions,
+    autoNext: autoNext ?? this.autoNext,
+    testFontScale: testFontScale ?? this.testFontScale,
   );
 
   Map<String, dynamic> toJson() => {
@@ -898,6 +961,8 @@ class TestSettings {
     'deduction': negativeDeduction,
     'shuffleQuestions': shuffleQuestions,
     'shuffleOptions': shuffleOptions,
+    'autoNext': autoNext,
+    'testFontScale': testFontScale,
   };
 }
 
