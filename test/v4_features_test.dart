@@ -172,7 +172,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('2027-01-03'), findsWidgets);
-    expect(find.text('ٹیسٹ کی تاریخ ابھی اعلان نہیں ہوئی'), findsOneWidget);
+    expect(find.textContaining('ٹیسٹ کی تاریخ ابھی اعلان نہیں ہوئی'), findsOneWidget);
   });
 
   test('progress stats: accuracy, streak, weak topics', () async {

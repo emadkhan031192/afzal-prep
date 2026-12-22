@@ -95,7 +95,7 @@ class _HomeTabState extends State<HomeTab> {
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
-    final daily = dailyMockQuestions(c.data, DateTime.now());
+    final daily = dailyMockQuestions(c.data, DateTime.now()).take(10).toList();
     final recent = c.data.recentPapers;
     final upcomingCount = c.data.syllabus.where((e) => e.upcoming).length;
 
@@ -181,138 +181,105 @@ class _HomeTabState extends State<HomeTab> {
             ),
           ],
           const SizedBox(height: 12),
-          InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => SyllabusScreen(controller: c)),
-            ),
-            child: Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: PrepColors.navy,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(9),
-                    decoration: BoxDecoration(
-                      color: Colors.white24,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.description_outlined,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          c.s.checkSyllabus,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        Text(
-                          c.s.syllabusSub(upcomingCount),
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(Icons.chevron_left, color: Colors.white),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
+                child: _toolCard(
+                  c,
+                  key: const Key('home-syllabus'),
+                  color: PrepColors.navy,
+                  icon: Icons.description_outlined,
+                  title: c.s.checkSyllabus,
+                  subtitle: c.s.syllabusSub(upcomingCount),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => SyllabusScreen(controller: c),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _toolCard(
+                  c,
+                  key: const Key('home-calculators'),
+                  color: PrepColors.teal,
+                  icon: Icons.calculate_outlined,
+                  title: c.s.calculators,
+                  subtitle: c.s.calculatorsSub,
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => CalculatorsScreen(controller: c),
                     ),
                   ),
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: PrepColors.creamDark,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          c.s.calculators,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        Text(
-                          c.s.calculatorsSub,
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            color: PrepColors.muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () => showMethodChooser(
-                    context,
-                    c,
-                    title: c.s.dailyMock,
-                    questions: daily,
-                    sourceType: ContentSourceType.dailyMock,
-                  ),
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: PrepColors.green,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          c.s.dailyMock,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        Text(
-                          c.s.mockSub(daily.length, 25),
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 11.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 10),
+          InkWell(
+            key: const Key('home-today-practice'),
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => showMethodChooser(
+              context,
+              c,
+              title: c.s.todayPractice,
+              questions: daily,
+              sourceType: ContentSourceType.dailyMock,
+            ),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              decoration: BoxDecoration(
+                color: PrepColors.green,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.local_fire_department_outlined,
+                      color: PrepColors.gold, size: 22),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          c.s.todayPractice,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        Text(
+                          c.s.todayPracticeSub(daily.length, c.streakDays),
+                          style: const TextStyle(
+                              color: Colors.white70, fontSize: 11.5),
+                        ),
+                      ],
+                    ),
+                  ),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: PrepColors.gold,
+                      foregroundColor: PrepColors.ink,
+                      padding: const EdgeInsets.symmetric(horizontal: 22),
+                      minimumSize: const Size(0, 34),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                    onPressed: () => showMethodChooser(
+                      context,
+                      c,
+                      title: c.s.todayPractice,
+                      questions: daily,
+                      sourceType: ContentSourceType.dailyMock,
+                    ),
+                    child: Text(c.s.start),
+                  ),
+                ],
+              ),
+            ),
           ),
           SectionTitle(text: c.s.recentPapers),
           for (final paper in recent.take(5))
@@ -322,8 +289,8 @@ class _HomeTabState extends State<HomeTab> {
     );
   }
 
-  /// Recent & Upcoming Tests: admin-pinned items first, then upcoming
-  /// test cards with apply-last-date countdown (pins.json, cached).
+  /// Recent & Upcoming Tests (compact v1.3.3): one small upcoming
+  /// card with countdown + pinned items as a horizontal chips row.
   Widget _recentUpcomingSection(PrepController c) {
     final pins = c.data.pins.livePins(DateTime.now());
     final upcoming = c.data.pins.upcoming;
@@ -332,24 +299,88 @@ class _HomeTabState extends State<HomeTab> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionTitle(text: c.s.recentUpcoming),
-        for (final u in upcoming) UpcomingTestCard(controller: c, upcoming: u),
-        for (final pin in pins)
-          Card(
-            key: Key('pin-${pin.id}'),
-            margin: const EdgeInsets.only(bottom: 8),
-            child: ListTile(
-              leading: const Icon(Icons.push_pin, color: PrepColors.gold),
-              title: Text(
-                pin.title(c.s.ur),
-                style: const TextStyle(fontWeight: FontWeight.w900),
-              ),
-              subtitle: Text(c.s.pinned),
-              trailing: const Icon(Icons.chevron_left),
-              onTap: () => openPinLink(context, c, pin.kind, pin.refId),
+        for (final u in upcoming)
+          UpcomingTestCard(controller: c, upcoming: u, compact: true),
+        if (pins.isNotEmpty)
+          SizedBox(
+            height: 34,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final pin in pins)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 7),
+                    child: ActionChip(
+                      key: Key('pin-${pin.id}'),
+                      avatar: const Icon(Icons.push_pin,
+                          size: 14, color: PrepColors.gold),
+                      label: Text(
+                        pin.title(c.s.ur),
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          color: PrepColors.ink,
+                        ),
+                      ),
+                      backgroundColor: PrepColors.goldSoft,
+                      side: const BorderSide(color: PrepColors.gold),
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      onPressed: () =>
+                          openPinLink(context, c, pin.kind, pin.refId),
+                    ),
+                  ),
+              ],
             ),
           ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 10),
       ],
+    );
+  }
+
+  Widget _toolCard(
+    PrepController c, {
+    required Key key,
+    required Color color,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      key: key,
+      borderRadius: BorderRadius.circular(16),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: Colors.white, size: 20),
+            const SizedBox(height: 7),
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            Text(
+              subtitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white70, fontSize: 10.5),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

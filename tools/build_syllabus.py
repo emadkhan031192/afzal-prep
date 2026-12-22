@@ -26,7 +26,7 @@ BASE = os.path.expanduser(
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXCLUDED_OUT = os.path.expanduser(
     sys.argv[2] if len(sys.argv) > 2
-    else "~/workspace/your_files/Afzal-Preps-Syllabus-Excluded-v1.3.2.md")
+    else "~/workspace/your_files/Afzal-Preps-Syllabus-Excluded-v1.3.3.md")
 TODAY = date(2026, 12, 22)
 
 # Popular departments first, exact user order: (id, display name)
@@ -189,6 +189,107 @@ HEADER_POSTS = re.compile(
     r"\(?bs[-\s]?\d+\)?|post not detected|\(post not detected\)|"
     r"general|knowledge area|s\.?\s*no\.?\s*title.*|content weightages.*|"
     r"post name|title of post|position title.*)$", re.I)
+
+# Teaching classification exactly from user's ETEA syllabus PDF
+# (~/workspace/user/files/syllabus.pdf, checked 2026-12-22): 8 posts.
+def _subj(name, ur, sid, marks):
+    return {"subjectId": sid, "nameEn": name, "nameUr": ur,
+            "questions": marks}
+
+_GK = _subj("GK (Pakistan Studies + Islamiyat)", "عمومی معلومات",
+            "pakistan_studies", 10)
+_PED = _subj("Pedagogy", "تدریسیات", "education_teaching", 10)
+_SOC = _subj("Social Studies", "معاشرتی علوم", "pakistan_studies", 10)
+_ENG20 = _subj("English", "انگریزی", "english_language", 20)
+_ENG25 = _subj("English", "انگریزی", "english_language", 25)
+_MATH20 = _subj("Mathematics", "ریاضی", "mathematics", 20)
+_MATH25 = _subj("Mathematics", "ریاضی", "mathematics", 25)
+_MATH10 = _subj("Mathematics", "ریاضی", "mathematics", 10)
+_SCI20 = _subj("General Science", "عمومی سائنس",
+               "general_everyday_science", 20)
+_URDU10 = _subj("Urdu", "اردو", "urdu_language", 10)
+
+TEACHING_CURATED = [
+    ("etea-teaching-pst", "PST (Primary School Teacher) (BPS-12)",
+     [_ENG25, _MATH25, _SCI20, _SOC, _PED, _GK]),
+    ("etea-teaching-ct", "CT (Certified Teacher) (BPS-15)",
+     [_ENG25, _MATH25, _SCI20, _SOC, _PED, _GK]),
+    ("etea-teaching-ct-it", "CT-IT (BPS-12)",
+     [_subj("IT / Computer Science", "کمپیوٹر", "computer_it", 25),
+      _ENG25, _MATH20, _SOC, _PED, _GK]),
+    ("etea-teaching-dm", "DM (Drawing Master) (BPS-15)",
+     [_subj("Fine Arts / Drawing", "فنون لطیفہ", "", 20),
+      _ENG20, _MATH20, _SCI20, _GK, _PED]),
+    ("etea-teaching-pet", "PET (Physical Education Teacher) (BPS-15)",
+     [_subj("Physical Education", "جسمانی تعلیم", "sports_games", 20),
+      _ENG20, _MATH20, _SCI20, _GK, _PED]),
+    ("etea-teaching-at", "AT (Arabic Teacher) (BPS-15)",
+     [_subj("Arabic", "عربی", "islamic_studies", 30),
+      _ENG20, _URDU10, _SOC, _PED, _MATH10, _GK]),
+    ("etea-teaching-tt", "TT (Theology Teacher) (BPS-15)",
+     [_subj("Islamiyat", "اسلامیات", "islamic_studies", 30),
+      _ENG20, _URDU10, _SOC, _PED, _MATH10, _GK]),
+    ("etea-teaching-qari", "Qari / Qariya (BPS-12)",
+     [_subj("Tajveed / Hifz, Islamiyat", "تجوید و حفظ، اسلامیات",
+            "islamic_studies", 30),
+      _ENG20, _URDU10, _MATH10, _SOC, _PED, _GK]),
+]
+
+
+def teaching_entries():
+    out = []
+    for eid, post, subjects in TEACHING_CURATED:
+        out.append({
+            "id": eid,
+            "title": f"{post} — Education / Teaching",
+            "service": "ETEA",
+            "departmentId": "education",
+            "department": "Education / Teaching",
+            "post": post,
+            "year": None,
+            "projectCode": "",
+            "upcoming": False,
+            "testDateLabel": "",
+            "lastDateLabel": "",
+            "lastDate": "",
+            "sourceLabel": "ETEA teaching syllabus (text form)",
+            "totalMarks": 100,
+            "unit": "%",
+            "note": "",
+            "sample": False,
+            "subjects": [dict(x) for x in subjects],
+        })
+    return out
+
+
+def dedupe_entries(entries):
+    """Same post + department + subjects/marks across years -> keep
+    newest year only. Different composition stays as previous."""
+    def norm_post(post):
+        p = re.sub(r"\(bps[-\s]?\d+\)", "", (post or "").lower())
+        p = re.sub(r"[^a-z0-9 ]", " ", p)
+        return re.sub(r"\s+", " ", p).strip()
+    best = {}
+    order = []
+    removed = 0
+    for e in entries:
+        sig = (e.get("departmentId", ""), norm_post(e.get("post", "")),
+               tuple(sorted((x.get("nameEn", ""), x.get("questions", 0))
+                            for x in e.get("subjects", []))))
+        if sig not in best:
+            best[sig] = e
+            order.append(sig)
+        else:
+            removed += 1
+            cur = best[sig]
+            # Curated/teaching entries and newer years win.
+            def rank(x):
+                return (0 if str(x.get("id", "")).startswith("etea-ocr-")
+                        else 1, x.get("year") or 0)
+            if rank(e) > rank(cur):
+                best[sig] = e
+    return [best[sig] for sig in order], removed
+
 
 KNOWN_POSTS = [
     "Junior Clerk", "Senior Clerk", "Computer Operator", "Assistant",
@@ -577,6 +678,10 @@ def main():
         for e in json.load(open(existing_path)).get("syllabus", []):
             if str(e.get("id", "")).startswith("etea-ocr-"):
                 continue
+            if e.get("id") in ("etea-pst-esed-contents",
+                               "etea-ct-esed-contents") or \
+                    str(e.get("id", "")).startswith("etea-teaching-"):
+                continue  # replaced by TEACHING_CURATED below
             e = {k: v for k, v in e.items() if k != "website"}
             post = e.get("post", "")
             if "departmentId" not in e:
@@ -600,7 +705,9 @@ def main():
                 e.get("sourceLabel", "")).strip()
             curated.append(e)
 
-    all_entries = curated + published
+    before_dedupe = len(curated) + len(teaching_entries()) + len(published)
+    all_entries, dedupe_removed = dedupe_entries(
+        curated + teaching_entries() + published)
     # No URLs anywhere in the published file (user rule).
     blob = json.dumps(all_entries)
     assert "http://" not in blob and "https://" not in blob, "URL leaked"
@@ -610,7 +717,7 @@ def main():
                 e["totalMarks"], e["id"]
 
     payload = {
-        "version": 2,
+        "version": 3,
         "updated": TODAY.isoformat(),
         "popularDepartments": POPULAR_IDS,
         "counts": {
@@ -622,6 +729,9 @@ def main():
             "projectsExcluded": stats["projects_excluded"],
             "segmentsExcluded": stats["segments_excluded"],
             "duplicatesSkipped": stats["duplicates_skipped"],
+            "beforeDedupe": before_dedupe,
+            "dedupeRemoved": dedupe_removed,
+            "teachingCurated": len(TEACHING_CURATED),
         },
         "syllabus": all_entries,
     }

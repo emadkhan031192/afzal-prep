@@ -408,15 +408,98 @@ class UpcomingTestCard extends StatelessWidget {
     super.key,
     required this.controller,
     required this.upcoming,
+    this.compact = false,
   });
   final PrepController controller;
   final UpcomingTest upcoming;
+
+  /// Small one-card Home version (v1.3.3): title + countdown only.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final c = controller;
     final days = upcoming.daysToApplyLastDate(DateTime.now());
     final testDays = upcoming.daysToTest(DateTime.now());
+    if (compact) {
+      return Card(
+        key: Key('upcoming-${upcoming.id}'),
+        margin: const EdgeInsets.only(bottom: 8),
+        color: PrepColors.navy,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () {
+            if (upcoming.linkRefId.isNotEmpty) {
+              openPinLink(context, c, upcoming.linkKind, upcoming.linkRefId);
+            } else if (upcoming.syllabusId.isNotEmpty) {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => SyllabusScreen(controller: c),
+                ),
+              );
+            }
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+            child: Row(
+              children: [
+                const Icon(Icons.event_outlined,
+                    color: PrepColors.gold, size: 20),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        upcoming.title(c.s.ur),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      Text(
+                        [
+                          if (upcoming.applyLastDate != null)
+                            '${c.s.applyLastDate}: ${upcoming.applyLastDate}'
+                                '${days == null ? '' : ' · ${c.s.daysLeft(days)}'}',
+                          upcoming.testDate == null
+                              ? c.s.testDateNotAnnounced
+                              : c.s.testDate(upcoming.testDate!),
+                        ].join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            color: Colors.white70, fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ),
+                if (upcoming.syllabusId.isNotEmpty)
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => SyllabusScreen(controller: c),
+                      ),
+                    ),
+                    child: Text(c.s.syllabus,
+                        style: const TextStyle(
+                            fontSize: 11.5, fontWeight: FontWeight.w900)),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return Card(
       key: Key('upcoming-${upcoming.id}'),
       margin: const EdgeInsets.only(bottom: 10),

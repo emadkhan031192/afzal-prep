@@ -188,6 +188,59 @@ class S {
   String get calcMerit =>
       t('اپنا تعلیمی ایگریگیٹ نکالیں', 'Calculate your academic aggregate');
   String get createTest => t('ٹیسٹ بنائیں', 'Create test');
+  // Smart calculators (v1.3.3)
+  String get teachingCalc => t('ٹیچنگ اکیڈمک /100', 'Teaching Academic /100');
+  String get teachingCalcSub => t(
+    'SSC، HSSC، ڈگری اور پروفیشنل کے وزن سے',
+    'SSC, HSSC, degree and professional weights',
+  );
+  String get kppscCalc => t('KPPSC اکیڈمک /20', 'KPPSC Academic /20');
+  String get kppscCalcSub => t(
+    'آخری 4 امتحانات کے فیصد سے',
+    'From your last 4 exams percentages',
+  );
+  String get mdcatCalc => t('MDCAT ایگریگیٹ', 'MDCAT / KMU Aggregate');
+  String get mdcatCalcSub => t(
+    'میٹرک 10 + FSc 40 + MDCAT 50',
+    'Matric 10 + FSc 40 + MDCAT 50',
+  );
+  String get orPercent => t('یا %', 'or %');
+  String get degreeRoute => t('ڈگری کا راستہ', 'Degree route');
+  String get profRoute => t('پروفیشنل راستہ', 'Professional route');
+  String get routeNone => t('کوئی نہیں', 'None');
+  String get testMarksOptional =>
+      t('ٹیسٹ کے نمبر (اختیاری، /100)', 'Test marks (optional, /100)');
+  String get academicOf100 => t('اکیڈمک /100', 'Academic /100');
+  String get totalOf200 => t('کل /200', 'Total /200');
+  String get lastFourExams =>
+      t('آخری 4 امتحانات کے فیصد', 'Last 4 exams percentages');
+  String get hifzMarks => t('حفظ کے نمبر (اختیاری)', 'Hifz marks (optional)');
+  String get distinctionMarks =>
+      t('ڈسٹنکشن نمبر (اختیاری)', 'Distinction marks (optional)');
+  String get screeningPercent =>
+      t('اسکریننگ ٹیسٹ % (اختیاری)', 'Screening test % (optional)');
+  String get academicOf20 => t('اکیڈمک /20', 'Academic /20');
+  String get estimateOf100 => t('اندازہ /100', 'Estimate /100');
+  String get exactLabel => t('درست', 'Exact');
+  String get mdcatMarks => t('MDCAT نمبر (/200)', 'MDCAT marks (/200)');
+  String get targetAggregate =>
+      t('ہدف ایگریگیٹ', 'Target aggregate');
+  String get mdcatNeeded => t('درکار MDCAT نمبر', 'MDCAT marks needed');
+  String get notPossible =>
+      t('یہ ہدف ممکن نہیں', 'This target is not possible');
+  String get minAge => t('کم سے کم سال', 'Minimum years');
+  String get tooYoungLabel =>
+      t('حد سے کم عمر', 'Below the minimum age');
+  String get todayPractice => t('آج کی مشق', "Today's practice");
+  String todayPracticeSub(int n, int streak) => t(
+    '$n سوال · $streak دن کا سلسلہ',
+    '$n questions · $streak-day streak',
+  );
+  String get popularPosts => t('مقبول پوسٹیں', 'Popular Posts');
+  String get practiceEntries =>
+      t('مشقی سیٹ (پوسٹ نہیں)', 'Practice sets (not positions)');
+  String get positionsLabel => t('پوسٹیں', 'Positions');
+
 
   String get practiceTitle => t('پریکٹس', 'Practice');
   String get practiceSub =>

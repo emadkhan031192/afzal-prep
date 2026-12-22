@@ -31,7 +31,7 @@ void main() {
     expect(find.byKey(const Key('home-brand')), findsOneWidget);
     expect(find.text('An app by Afzal E Services'), findsWidgets);
     expect(find.text('سلیبس دیکھیں'), findsOneWidget);
-    expect(find.text('آج کا ماک ٹیسٹ'), findsOneWidget);
+    expect(find.text('آج کی مشق'), findsOneWidget);
     expect(find.text('کیلکولیٹرز'), findsOneWidget);
     expect(find.text('حالیہ پرچے'), findsOneWidget);
     // Bottom tabs.
@@ -272,7 +272,7 @@ void main() {
     expect(find.text('اضافی معلومات'), findsNothing);
   });
 
-  testWidgets('by post shows departments', (tester) async {
+  testWidgets('by post shows positions with department filters', (tester) async {
     _phoneSize(tester);
     await tester.pumpWidget(AfzalPrepApp(controller: fixtureController()));
     await tester.pumpAndSettle();
@@ -282,9 +282,10 @@ void main() {
     await tester.tap(find.text('پوسٹ'));
     await tester.pumpAndSettle();
 
-    expect(find.text('محکمے'), findsOneWidget);
-    expect(find.text('پولیس'), findsOneWidget);
-    expect(find.text('تعلیم'), findsOneWidget);
+    // Departments are filter chips; positions are the list.
+    expect(find.text('پولیس'), findsWidgets);
+    expect(find.text('تعلیم'), findsWidgets);
+    expect(find.byKey(const Key('position-police-constable')), findsOneWidget);
   });
 
   testWidgets('Urdu mixed text renders RTL, English LTR', (tester) async {
@@ -377,9 +378,7 @@ void main() {
     expect(rows, contains(TextDirection.rtl));
   });
 
-  testWidgets('By Post: departments to positions only, papers before tools', (
-    tester,
-  ) async {
+  testWidgets('By Post: positions only, papers before tools', (tester) async {
     _phoneSize(tester);
     await tester.pumpWidget(AfzalPrepApp(controller: fixtureController()));
     await tester.pumpAndSettle();
@@ -388,19 +387,12 @@ void main() {
     await tester.tap(find.text('پوسٹ'));
     await tester.pumpAndSettle();
 
-    // Departments only; no topics, no syllabus/recent cards in By Post.
-    expect(find.byKey(const Key('department-police')), findsOneWidget);
-    expect(find.text('پہاڑ'), findsNothing);
-    expect(find.text('سلیبس دیکھیں'), findsNothing);
-
-    await tester.tap(find.byKey(const Key('department-police')));
-    await tester.pumpAndSettle();
-    expect(find.text('پیش کردہ آسامیاں'), findsOneWidget);
+    // Positions list directly; no department grid, no topics.
+    expect(find.byKey(const Key('department-police')), findsNothing);
     expect(find.byKey(const Key('position-police-constable')), findsOneWidget);
-    expect(find.text('پولیس کانسٹیبل'), findsWidgets);
-    // Practice sets are separate, never shown as a position.
-    expect(find.text('مشقی سیٹ'), findsOneWidget);
     expect(find.text('پہاڑ'), findsNothing);
+    // Practice sets are separate below, never a position.
+    expect(find.textContaining('مشقی سیٹ'), findsWidgets);
 
     await tester.tap(find.byKey(const Key('position-police-constable')));
     await tester.pumpAndSettle();

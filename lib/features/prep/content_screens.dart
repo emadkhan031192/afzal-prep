@@ -985,7 +985,9 @@ class PostPage extends StatelessWidget {
                   label: c.s.calcMerit,
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => AggregateCalculatorScreen(controller: c),
+                      builder: (_) => department.id == 'education'
+                          ? TeachingCalculatorScreen(controller: c)
+                          : KppscCalculatorScreen(controller: c),
                     ),
                   ),
                 ),

@@ -27,6 +27,13 @@ enum SyllabusWhen { all, upcoming, previous }
 class _SyllabusScreenState extends State<SyllabusScreen> {
   SyllabusWhen when = SyllabusWhen.all;
   String query = '';
+  final searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
 
   List<SyllabusEntry> get _filtered {
     final q = query.trim().toLowerCase();
@@ -89,6 +96,7 @@ class _SyllabusScreenState extends State<SyllabusScreen> {
             const SizedBox(height: 10),
             SearchField(
               key: const Key('syllabus-search'),
+              controller: searchController,
               hint: c.s.searchSyllabus,
               onChanged: (v) => setState(() => query = v),
             ),
@@ -99,6 +107,46 @@ class _SyllabusScreenState extends State<SyllabusScreen> {
               for (final e in _yearSorted(entries).take(60))
                 _SyllabusRow(controller: c, entry: e),
             ] else ...[
+              SectionTitle(text: c.s.popularPosts),
+              SizedBox(
+                height: 34,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    for (final post in const [
+                      'Constable',
+                      'PST',
+                      'CT',
+                      'Junior Clerk',
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 7),
+                        child: ActionChip(
+                          key: Key('syllabus-popular-post-$post'),
+                          avatar: const Icon(Icons.star,
+                              size: 14, color: PrepColors.gold),
+                          label: Text(
+                            post,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: PrepColors.ink,
+                            ),
+                          ),
+                          backgroundColor: PrepColors.goldSoft,
+                          side: const BorderSide(color: PrepColors.gold),
+                          visualDensity: VisualDensity.compact,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                          onPressed: () => setState(() {
+                            query = post;
+                            searchController.text = post;
+                          }),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
               SectionTitle(text: c.s.popularDepartments),
               _popularGrid(c, entries),
               SectionTitle(text: c.s.allDepartments),
@@ -402,6 +450,15 @@ class _SyllabusRow extends StatelessWidget {
       child: ListTile(
         dense: true,
         visualDensity: VisualDensity.compact,
+        leading: CircleAvatar(
+          radius: 16,
+          backgroundColor: syllabusDeptStyle(entry.departmentId).$2,
+          child: Icon(
+            syllabusDeptStyle(entry.departmentId).$1,
+            size: 17,
+            color: Colors.white,
+          ),
+        ),
         title: Text(
           entry.post.isEmpty ? entry.title : entry.post,
           maxLines: 2,

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'content_screens.dart';
 import 'models.dart';
 import 'practice_screen.dart';
-import 'syllabus_screen.dart' show syllabusDeptStyle;
+import 'syllabus_screen.dart';
 import 'prep_controller.dart';
 import 'tabs_screens.dart';
 import 'test_engine.dart';
@@ -30,6 +30,9 @@ class _PrepsTabState extends State<PrepsTab> {
   String topicGroup = 'all';
   String topicSort = 'more';
   String? byPostService;
+  String? byPostDepartmentId;
+  int byPostVisible = 30;
+  int practiceVisible = 20;
   int? ppYear;
   String? ppService;
   String? ppDepartmentId;
@@ -100,19 +103,16 @@ class _PrepsTabState extends State<PrepsTab> {
             if (tab != 1)
               SearchField(
                 hint: tab == 2
-                    ? c.s.t(
-                        'خدمت، پوسٹ یا سال تلاش کریں',
-                        'Search service, post or year',
-                      )
+                    ? c.s.t('پوسٹ تلاش کریں', 'Search positions')
                     : c.s.searchPapers,
                 onChanged: (v) => setState(() => query = v),
               ),
             const SizedBox(height: 14),
-            if (tab != 1 && query.trim().isNotEmpty)
+            if (tab != 1 && tab != 2 && query.trim().isNotEmpty)
               SearchResults(
                 controller: c,
                 query: query,
-                scope: tab == 2 ? SearchScope.byPost : SearchScope.global,
+                scope: SearchScope.global,
               )
             else if (tab == 0)
               _subjectGrid(c)
@@ -549,174 +549,214 @@ class _PrepsTabState extends State<PrepsTab> {
     );
   }
 
-  /// By Post (v1.3.2): Popular Positions one-tap chips, small
-  /// service filter chips, compact department grid (~8 per screen)
-  /// with a distinct icon + colour per department.
+  /// By Post (v1.3.3): positions list popular -> less popular.
+  /// Departments are FILTER chips, not a grid. Practice entries are
+  /// a separate section below, never mixed with positions.
   Widget _byPost(PrepController c) {
-    const popularKeywords = ['Constable', 'PST', 'Junior Clerk', 'ASI', 'SST'];
-    final popular = <(PrepDepartment, PrepPost)>[];
-    for (final keyword in popularKeywords) {
-      for (final dept in c.data.departments) {
-        final post = dept.posts
-            .where(
-              (p) => p.titleEn.toLowerCase().contains(keyword.toLowerCase()),
-            )
-            .firstOrNull;
-        if (post != null) {
-          popular.add((dept, post));
+    const boostKeywords = [
+      'constable', 'pst', 'junior clerk', 'asi', 'sst', 'ct ', 'patwari',
+      'lecturer', 'assistant sub inspector', 'sub inspector', 'steno',
+      'computer operator', 'nurse', 'teacher', 'clerk', 'assistant',
+    ];
+    double popularity(PrepPost post) {
+      final title = post.titleEn.toLowerCase();
+      var boost = 0.0;
+      for (var i = 0; i < boostKeywords.length; i++) {
+        if (title.contains(boostKeywords[i])) {
+          boost = (boostKeywords.length - i) * 100000.0;
           break;
         }
       }
+      return boost + post.papersAndSets * 1000 + post.questionCount;
     }
-    final departments = byPostService == null
-        ? c.data.departments
-        : c.data.departments
-              .where(
-                (d) => d.posts.any((p) => p.services.contains(byPostService)),
-              )
-              .toList();
-    (IconData, Color) styleFor(String id) => switch (id) {
-      'banks' => (Icons.account_balance_outlined, const Color(0xFF14532D)),
-      'armed_forces' => (Icons.shield_outlined, const Color(0xFF3F6212)),
-      'other' => (Icons.work_outline, PrepColors.teal),
-      _ => syllabusDeptStyle(id),
-    };
+
+    final q = query.trim().toLowerCase();
+    final positions = <(PrepDepartment, PrepPost)>[
+      for (final dept in c.data.departments)
+        for (final post in dept.posts)
+          if ((byPostDepartmentId == null || dept.id == byPostDepartmentId) &&
+              (byPostService == null || post.services.contains(byPostService)) &&
+              (q.isEmpty ||
+                  post.titleEn.toLowerCase().contains(q) ||
+                  (post.titleUr ?? '').contains(query.trim()) ||
+                  dept.titleEn.toLowerCase().contains(q)))
+            (dept, post),
+    ]..sort((a, b) => popularity(b.$2).compareTo(popularity(a.$2)));
+    final visible = positions.take(byPostVisible).toList();
+    final practice = <PrepPaper>[
+      for (final dept in c.data.departments)
+        if (byPostDepartmentId == null || dept.id == byPostDepartmentId)
+          ...dept.practiceSets.where(
+            (paper) =>
+                (byPostService == null || paper.service == byPostService) &&
+                (q.isEmpty || paper.title.toLowerCase().contains(q)),
+          ),
+    ];
+    Widget chipRow(String label, List<Widget> chips) => Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: SizedBox(
+            height: 32,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 6, top: 7),
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+                ...chips,
+              ],
+            ),
+          ),
+        );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionTitle(text: c.s.popularPositions),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (final (dept, post) in popular)
-              ActionChip(
-                key: Key('popular-position-${post.id}'),
-                avatar: const Icon(
-                  Icons.star,
-                  size: 15,
-                  color: PrepColors.gold,
-                ),
-                label: Text(
-                  post.title(c.s.ur),
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                    color: PrepColors.ink,
-                  ),
-                ),
-                backgroundColor: PrepColors.goldSoft,
-                side: const BorderSide(color: PrepColors.gold),
-                visualDensity: VisualDensity.compact,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        PostPage(controller: c, department: dept, post: post),
-                  ),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 32,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              _smallChip(
-                c.s.allSyllabus,
-                byPostService == null,
-                () => setState(() => byPostService = null),
-              ),
-              for (final service in c.data.services)
-                _smallChip(
-                  service,
-                  byPostService == service,
-                  () => setState(() => byPostService = service),
-                ),
-            ],
+        chipRow(c.s.department, [
+          _smallChip(
+            c.s.allSyllabus,
+            byPostDepartmentId == null,
+            () => setState(() {
+              byPostDepartmentId = null;
+              byPostVisible = 30;
+              practiceVisible = 20;
+            }),
           ),
+          for (final dept in c.data.departments)
+            _smallChip(
+              c.s.ur ? dept.titleUr : dept.titleEn,
+              byPostDepartmentId == dept.id,
+              () => setState(() {
+                byPostDepartmentId = dept.id;
+                byPostVisible = 30;
+                practiceVisible = 20;
+              }),
+            ),
+        ]),
+        chipRow(c.s.service, [
+          _smallChip(
+            c.s.allSyllabus,
+            byPostService == null,
+            () => setState(() {
+              byPostService = null;
+              byPostVisible = 30;
+              practiceVisible = 20;
+            }),
+          ),
+          for (final service in c.data.services)
+            _smallChip(
+              service,
+              byPostService == service,
+              () => setState(() {
+                byPostService = service;
+                byPostVisible = 30;
+                practiceVisible = 20;
+              }),
+            ),
+        ]),
+        SectionTitle(
+          text: '${c.s.positionsLabel} · ${positions.length}',
         ),
-        SectionTitle(text: c.s.departments),
-        if (departments.isEmpty)
+        if (positions.isEmpty)
           Text(
             c.s.noResults,
             style: const TextStyle(fontSize: 12.5, color: PrepColors.muted),
           ),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            mainAxisExtent: 78,
-          ),
-          itemCount: departments.length,
-          itemBuilder: (context, i) {
-            final dept = departments[i];
-            final (icon, color) = styleFor(dept.id);
-            return Card(
-              key: Key('department-${dept.id}'),
-              margin: EdgeInsets.zero,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        DepartmentScreen(controller: c, department: dept),
-                  ),
+        for (final (dept, post) in visible)
+          Card(
+            key: Key('position-${post.id}'),
+            margin: const EdgeInsets.only(bottom: 7),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) =>
+                      PostPage(controller: c, department: dept, post: post),
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(11, 8, 8, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          CircleAvatar(
-                            radius: 15,
-                            backgroundColor: color,
-                            child: Icon(icon, size: 16, color: Colors.white),
+                          Text(
+                            post.title(c.s.ur),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w900,
+                              height: 1.25,
+                            ),
                           ),
-                          const SizedBox(width: 7),
-                          Expanded(
-                            child: Text(
-                              c.s.ur ? dept.titleUr : dept.titleEn,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w900,
-                                height: 1.2,
-                              ),
+                          Text(
+                            '${c.s.ur ? dept.titleUr : dept.titleEn} · '
+                            '${c.s.papersSetsCount(post.papersAndSets)} · '
+                            '${c.s.questionsCount(post.questionCount)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: PrepColors.muted,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 5),
-                      Text(
-                        '${c.s.positionsCount(dept.posts.length)} · '
-                        '${c.s.questionsCount(dept.questionCount)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 10.5,
-                          color: PrepColors.muted,
+                    ),
+                    TextButton.icon(
+                      key: Key('position-syllabus-${post.id}'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: PrepColors.navy,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => SyllabusScreen(
+                            controller: c,
+                            postFilter: post.titleEn,
+                          ),
                         ),
                       ),
-                    ],
-                  ),
+                      icon: const Icon(Icons.description_outlined, size: 15),
+                      label: Text(
+                        c.s.syllabus,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                    const Icon(Icons.chevron_left, size: 18),
+                  ],
                 ),
               ),
-            );
-          },
-        ),
+            ),
+          ),
+        if (positions.length > byPostVisible)
+          OutlinedButton(
+            onPressed: () => setState(() => byPostVisible += 30),
+            child: Text(c.s.showMore20),
+          ),
+        if (practice.isNotEmpty) ...[
+          SectionTitle(text: '${c.s.practiceEntries} · ${practice.length}'),
+          for (final paper in practice.take(practiceVisible))
+            PaperRow(controller: c, paper: paper, showActions: true),
+          if (practice.length > practiceVisible)
+            OutlinedButton(
+              onPressed: () => setState(() => practiceVisible += 20),
+              child: Text(c.s.showMore20),
+            ),
+        ],
       ],
     );
   }

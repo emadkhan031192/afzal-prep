@@ -78,7 +78,8 @@ void main() {
     final counts = json['counts'] as Map<String, dynamic>;
     expect(entries.length, counts['published']);
     expect(entries.length, greaterThan(1000));
-    expect(counts['curated'], 6);
+    expect(counts['curated'], 4);
+    expect(counts['teachingCurated'], 8);
     expect(counts['projectsScanned'], 783);
     for (final e in entries) {
       expect(e.sourceLabel.contains('http'), isFalse, reason: e.id);
@@ -277,7 +278,7 @@ void main() {
     expect(find.textContaining('Auto-next'), findsOneWidget);
   });
 
-  testWidgets('by post: popular positions + dept grid + service filter', (
+  testWidgets('by post: positions list + dept/service filters', (
     tester,
   ) async {
     _size(tester, const Size(390, 800));
@@ -289,14 +290,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Popular Positions'), findsOneWidget);
-    expect(find.byKey(const Key('department-police')), findsOneWidget);
-    expect(find.byKey(const Key('department-education')), findsOneWidget);
-    // Service filter KPPSC: only Education has an SST KPPSC post.
+    expect(find.byKey(const Key('position-police-constable')), findsOneWidget);
+    expect(find.byKey(const Key('position-sst')), findsOneWidget);
+    expect(find.byKey(const Key('department-police')), findsNothing);
+    // Service filter KPPSC: only the SST KPPSC position remains.
     await tester.tap(find.text('KPPSC').first);
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('department-education')), findsOneWidget);
-    expect(find.byKey(const Key('department-police')), findsNothing);
+    expect(find.byKey(const Key('position-sst')), findsOneWidget);
+    expect(find.byKey(const Key('position-police-constable')), findsNothing);
   });
 
   testWidgets('past papers: filter chips, year groups, Study/Test cards', (
