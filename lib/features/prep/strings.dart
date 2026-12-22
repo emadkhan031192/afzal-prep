@@ -195,15 +195,11 @@ class S {
     'SSC, HSSC, degree and professional weights',
   );
   String get kppscCalc => t('KPPSC اکیڈمک /20', 'KPPSC Academic /20');
-  String get kppscCalcSub => t(
-    'آخری 4 امتحانات کے فیصد سے',
-    'From your last 4 exams percentages',
-  );
+  String get kppscCalcSub =>
+      t('آخری 4 امتحانات کے فیصد سے', 'From your last 4 exams percentages');
   String get mdcatCalc => t('MDCAT ایگریگیٹ', 'MDCAT / KMU Aggregate');
-  String get mdcatCalcSub => t(
-    'میٹرک 10 + FSc 40 + MDCAT 50',
-    'Matric 10 + FSc 40 + MDCAT 50',
-  );
+  String get mdcatCalcSub =>
+      t('میٹرک 10 + FSc 40 + MDCAT 50', 'Matric 10 + FSc 40 + MDCAT 50');
   String get orPercent => t('یا %', 'or %');
   String get degreeRoute => t('ڈگری کا راستہ', 'Degree route');
   String get profRoute => t('پروفیشنل راستہ', 'Professional route');
@@ -223,24 +219,19 @@ class S {
   String get estimateOf100 => t('اندازہ /100', 'Estimate /100');
   String get exactLabel => t('درست', 'Exact');
   String get mdcatMarks => t('MDCAT نمبر (/200)', 'MDCAT marks (/200)');
-  String get targetAggregate =>
-      t('ہدف ایگریگیٹ', 'Target aggregate');
+  String get targetAggregate => t('ہدف ایگریگیٹ', 'Target aggregate');
   String get mdcatNeeded => t('درکار MDCAT نمبر', 'MDCAT marks needed');
   String get notPossible =>
       t('یہ ہدف ممکن نہیں', 'This target is not possible');
   String get minAge => t('کم سے کم سال', 'Minimum years');
-  String get tooYoungLabel =>
-      t('حد سے کم عمر', 'Below the minimum age');
+  String get tooYoungLabel => t('حد سے کم عمر', 'Below the minimum age');
   String get todayPractice => t('آج کی مشق', "Today's practice");
-  String todayPracticeSub(int n, int streak) => t(
-    '$n سوال · $streak دن کا سلسلہ',
-    '$n questions · $streak-day streak',
-  );
+  String todayPracticeSub(int n, int streak) =>
+      t('$n سوال · $streak دن کا سلسلہ', '$n questions · $streak-day streak');
   String get popularPosts => t('مقبول پوسٹیں', 'Popular Posts');
   String get practiceEntries =>
       t('مشقی سیٹ (پوسٹ نہیں)', 'Practice sets (not positions)');
   String get positionsLabel => t('پوسٹیں', 'Positions');
-
 
   String get practiceTitle => t('پریکٹس', 'Practice');
   String get practiceSub =>

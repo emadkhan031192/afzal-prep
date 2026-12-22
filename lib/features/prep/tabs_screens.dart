@@ -443,8 +443,11 @@ class UpcomingTestCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
             child: Row(
               children: [
-                const Icon(Icons.event_outlined,
-                    color: PrepColors.gold, size: 20),
+                const Icon(
+                  Icons.event_outlined,
+                  color: PrepColors.gold,
+                  size: 20,
+                ),
                 const SizedBox(width: 9),
                 Expanded(
                   child: Column(
@@ -472,7 +475,9 @@ class UpcomingTestCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                            color: Colors.white70, fontSize: 11),
+                          color: Colors.white70,
+                          fontSize: 11,
+                        ),
                       ),
                     ],
                   ),
@@ -490,9 +495,13 @@ class UpcomingTestCard extends StatelessWidget {
                         builder: (_) => SyllabusScreen(controller: c),
                       ),
                     ),
-                    child: Text(c.s.syllabus,
-                        style: const TextStyle(
-                            fontSize: 11.5, fontWeight: FontWeight.w900)),
+                    child: Text(
+                      c.s.syllabus,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
                   ),
               ],
             ),

@@ -46,10 +46,7 @@ void main() {
     });
 
     test('percentInput direct percent wins over obtained/total', () {
-      expect(
-        percentInput(obtained: 500, total: 1100, directPercent: 80),
-        80,
-      );
+      expect(percentInput(obtained: 500, total: 1100, directPercent: 80), 80);
       expect(percentInput(obtained: 550, total: 1100), 50);
     });
 
@@ -115,14 +112,18 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: prepTheme(),
-        home: Scaffold(body: HomeTab(controller: c, goToTab: (_) {})),
+        home: Scaffold(
+          body: HomeTab(controller: c, goToTab: (_) {}),
+        ),
       ),
     );
     await tester.pump();
     expect(find.byKey(const Key('home-syllabus')), findsOneWidget);
     expect(find.byKey(const Key('home-calculators')), findsOneWidget);
     expect(find.byKey(const Key('home-today-practice')), findsOneWidget);
-    final syllabusY = tester.getTopLeft(find.byKey(const Key('home-syllabus'))).dy;
+    final syllabusY = tester
+        .getTopLeft(find.byKey(const Key('home-syllabus')))
+        .dy;
     final todayY = tester
         .getTopLeft(find.byKey(const Key('home-today-practice')))
         .dy;
@@ -165,9 +166,9 @@ void main() {
   });
 
   test('syllabus.json deduped, teaching 8 exact, no links, dept hint', () {
-    final payload =
-        jsonDecode(File('assets/data/syllabus.json').readAsStringSync())
-            as Map<String, dynamic>;
+    final payload = jsonDecode(
+      File('assets/data/syllabus.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
     final entries = (payload['syllabus'] as List).cast<Map<String, dynamic>>();
     final counts = payload['counts'] as Map<String, dynamic>;
     expect(entries.length, counts['published']);
@@ -179,7 +180,10 @@ void main() {
     final blob = jsonEncode(entries);
     expect(blob.contains('http://'), isFalse);
     expect(blob.contains('https://'), isFalse);
-    expect(entries.every((e) => (e['department'] as String).isNotEmpty), isTrue);
+    expect(
+      entries.every((e) => (e['department'] as String).isNotEmpty),
+      isTrue,
+    );
     // No repeated post+dept+composition.
     final seen = <String>{};
     for (final e in entries) {
@@ -189,10 +193,11 @@ void main() {
           .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
           .replaceAll(RegExp(r'\s+'), ' ')
           .trim();
-      final subjects = (e['subjects'] as List)
-          .map((s) => '${s['nameEn']}:${s['questions']}')
-          .toList()
-        ..sort();
+      final subjects =
+          (e['subjects'] as List)
+              .map((s) => '${s['nameEn']}:${s['questions']}')
+              .toList()
+            ..sort();
       final sig = '${e['departmentId']}|$post|${subjects.join(',')}';
       expect(seen.add(sig), isTrue, reason: 'duplicate syllabus $sig');
     }

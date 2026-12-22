@@ -52,6 +52,7 @@ class AgeResult {
   final int years;
   final int months;
   final int days;
+
   /// Within the maximum (incl. relaxation) and not below the minimum.
   final bool eligible;
   final int effectiveLimitYears;
@@ -271,8 +272,8 @@ MdcatReverseResult mdcatMarksNeeded({
   double fscPercent = 0,
   double total = 200,
 }) {
-  final base = matricPercent.clamp(0, 100) * 0.10 +
-      fscPercent.clamp(0, 100) * 0.40;
+  final base =
+      matricPercent.clamp(0, 100) * 0.10 + fscPercent.clamp(0, 100) * 0.40;
   final neededPercent = (targetAggregate - base) / 0.50;
   return MdcatReverseResult(
     neededPercent: neededPercent,

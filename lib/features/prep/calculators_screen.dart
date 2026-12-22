@@ -411,27 +411,42 @@ class _TeachingCalculatorScreenState extends State<TeachingCalculatorScreen> {
       children: [
         _levelRow(c, 'SSC / Matric (15)', ssc, refresh),
         _levelRow(c, 'HSSC / Inter (20)', hssc, refresh),
-        _routeChips<TeachingDegreeRoute>(c.s.degreeRoute, [
-          (TeachingDegreeRoute.baMa, 'BA/BSc + MA/MSc (20+15)'),
-          (TeachingDegreeRoute.bs4, 'BS 4-year (35)'),
-          (TeachingDegreeRoute.none, c.s.routeNone),
-        ], degreeRoute, (v) => setState(() => degreeRoute = v)),
+        _routeChips<TeachingDegreeRoute>(
+          c.s.degreeRoute,
+          [
+            (TeachingDegreeRoute.baMa, 'BA/BSc + MA/MSc (20+15)'),
+            (TeachingDegreeRoute.bs4, 'BS 4-year (35)'),
+            (TeachingDegreeRoute.none, c.s.routeNone),
+          ],
+          degreeRoute,
+          (v) => setState(() => degreeRoute = v),
+        ),
         if (degreeRoute == TeachingDegreeRoute.baMa) ...[
           _levelRow(c, 'BA / BSc (20)', ba, refresh),
           _levelRow(c, 'MA / MSc (15)', ma, refresh),
         ],
         if (degreeRoute == TeachingDegreeRoute.bs4)
           _levelRow(c, 'BS 4-year (35)', bs, refresh),
-        _routeChips<TeachingProfRoute>(c.s.profRoute, [
-          (
-            TeachingProfRoute.adeMed,
-            'ADE/BEd/Shahadatul Almia/Qari + MEd (15+5)',
-          ),
-          (TeachingProfRoute.bsEducation, 'BS/MA Education (20)'),
-          (TeachingProfRoute.none, c.s.routeNone),
-        ], profRoute, (v) => setState(() => profRoute = v)),
+        _routeChips<TeachingProfRoute>(
+          c.s.profRoute,
+          [
+            (
+              TeachingProfRoute.adeMed,
+              'ADE/BEd/Shahadatul Almia/Qari + MEd (15+5)',
+            ),
+            (TeachingProfRoute.bsEducation, 'BS/MA Education (20)'),
+            (TeachingProfRoute.none, c.s.routeNone),
+          ],
+          profRoute,
+          (v) => setState(() => profRoute = v),
+        ),
         if (profRoute == TeachingProfRoute.adeMed) ...[
-          _levelRow(c, 'ADE / BEd / Shahadatul Almia / Qari (15)', prof, refresh),
+          _levelRow(
+            c,
+            'ADE / BEd / Shahadatul Almia / Qari (15)',
+            prof,
+            refresh,
+          ),
           _levelRow(c, 'MEd (5)', med, refresh),
         ],
         if (profRoute == TeachingProfRoute.bsEducation)
@@ -640,10 +655,12 @@ class _MdcatCalculatorScreenState extends State<MdcatCalculatorScreen> {
       title: c.s.mdcatCalc,
       subtitle: c.s.mdcatCalcSub,
       children: [
-        _routeChips<bool>(c.s.mdcatCalc, [
-          (false, c.s.calcPercentage),
-          (true, c.s.targetMarks),
-        ], reverse, (v) => setState(() => reverse = v)),
+        _routeChips<bool>(
+          c.s.mdcatCalc,
+          [(false, c.s.calcPercentage), (true, c.s.targetMarks)],
+          reverse,
+          (v) => setState(() => reverse = v),
+        ),
         _levelRow(c, 'Matric (10%)', matric, refresh),
         _levelRow(c, 'FSc (40%)', fsc, refresh),
         if (!reverse)
@@ -668,9 +685,7 @@ class _MdcatCalculatorScreenState extends State<MdcatCalculatorScreen> {
         else
           _resultBox(
             label: c.s.mdcatNeeded,
-            value: needed.feasible
-                ? needed.neededMarks.ceil().toString()
-                : '—',
+            value: needed.feasible ? needed.neededMarks.ceil().toString() : '—',
             sub: needed.feasible
                 ? '${_f2(needed.neededPercent)}% · /200'
                 : c.s.notPossible,
@@ -728,10 +743,12 @@ class _PercentageCalculatorScreenState
       title: c.s.percentage,
       subtitle: c.s.percentageSub,
       children: [
-        _routeChips<bool>(c.s.percentage, [
-          (false, c.s.calcPercentage),
-          (true, c.s.targetMarks),
-        ], targetMode, (v) => setState(() => targetMode = v)),
+        _routeChips<bool>(
+          c.s.percentage,
+          [(false, c.s.calcPercentage), (true, c.s.targetMarks)],
+          targetMode,
+          (v) => setState(() => targetMode = v),
+        ),
         if (!targetMode)
           _numField(
             obtained,

@@ -554,9 +554,22 @@ class _PrepsTabState extends State<PrepsTab> {
   /// a separate section below, never mixed with positions.
   Widget _byPost(PrepController c) {
     const boostKeywords = [
-      'constable', 'pst', 'junior clerk', 'asi', 'sst', 'ct ', 'patwari',
-      'lecturer', 'assistant sub inspector', 'sub inspector', 'steno',
-      'computer operator', 'nurse', 'teacher', 'clerk', 'assistant',
+      'constable',
+      'pst',
+      'junior clerk',
+      'asi',
+      'sst',
+      'ct ',
+      'patwari',
+      'lecturer',
+      'assistant sub inspector',
+      'sub inspector',
+      'steno',
+      'computer operator',
+      'nurse',
+      'teacher',
+      'clerk',
+      'assistant',
     ];
     double popularity(PrepPost post) {
       final title = post.titleEn.toLowerCase();
@@ -575,7 +588,8 @@ class _PrepsTabState extends State<PrepsTab> {
       for (final dept in c.data.departments)
         for (final post in dept.posts)
           if ((byPostDepartmentId == null || dept.id == byPostDepartmentId) &&
-              (byPostService == null || post.services.contains(byPostService)) &&
+              (byPostService == null ||
+                  post.services.contains(byPostService)) &&
               (q.isEmpty ||
                   post.titleEn.toLowerCase().contains(q) ||
                   (post.titleUr ?? '').contains(query.trim()) ||
@@ -593,27 +607,27 @@ class _PrepsTabState extends State<PrepsTab> {
           ),
     ];
     Widget chipRow(String label, List<Widget> chips) => Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: SizedBox(
-            height: 32,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 6, top: 7),
-                  child: Text(
-                    label,
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
+      padding: const EdgeInsets.only(bottom: 6),
+      child: SizedBox(
+        height: 32,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(right: 6, top: 7),
+              child: Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w900,
                 ),
-                ...chips,
-              ],
+              ),
             ),
-          ),
-        );
+            ...chips,
+          ],
+        ),
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -659,9 +673,7 @@ class _PrepsTabState extends State<PrepsTab> {
               }),
             ),
         ]),
-        SectionTitle(
-          text: '${c.s.positionsLabel} · ${positions.length}',
-        ),
+        SectionTitle(text: '${c.s.positionsLabel} · ${positions.length}'),
         if (positions.isEmpty)
           Text(
             c.s.noResults,

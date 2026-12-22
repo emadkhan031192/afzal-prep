@@ -272,7 +272,9 @@ void main() {
     expect(find.text('اضافی معلومات'), findsNothing);
   });
 
-  testWidgets('by post shows positions with department filters', (tester) async {
+  testWidgets('by post shows positions with department filters', (
+    tester,
+  ) async {
     _phoneSize(tester);
     await tester.pumpWidget(AfzalPrepApp(controller: fixtureController()));
     await tester.pumpAndSettle();

@@ -278,9 +278,7 @@ void main() {
     expect(find.textContaining('Auto-next'), findsOneWidget);
   });
 
-  testWidgets('by post: positions list + dept/service filters', (
-    tester,
-  ) async {
+  testWidgets('by post: positions list + dept/service filters', (tester) async {
     _size(tester, const Size(390, 800));
     final c = fixtureController(language: AppLanguage.english);
     await tester.pumpWidget(

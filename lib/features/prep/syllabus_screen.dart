@@ -123,8 +123,11 @@ class _SyllabusScreenState extends State<SyllabusScreen> {
                         padding: const EdgeInsets.only(right: 7),
                         child: ActionChip(
                           key: Key('syllabus-popular-post-$post'),
-                          avatar: const Icon(Icons.star,
-                              size: 14, color: PrepColors.gold),
+                          avatar: const Icon(
+                            Icons.star,
+                            size: 14,
+                            color: PrepColors.gold,
+                          ),
                           label: Text(
                             post,
                             style: const TextStyle(

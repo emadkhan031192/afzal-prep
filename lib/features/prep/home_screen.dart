@@ -235,8 +235,11 @@ class _HomeTabState extends State<HomeTab> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.local_fire_department_outlined,
-                      color: PrepColors.gold, size: 22),
+                  const Icon(
+                    Icons.local_fire_department_outlined,
+                    color: PrepColors.gold,
+                    size: 22,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -253,7 +256,9 @@ class _HomeTabState extends State<HomeTab> {
                         Text(
                           c.s.todayPracticeSub(daily.length, c.streakDays),
                           style: const TextStyle(
-                              color: Colors.white70, fontSize: 11.5),
+                            color: Colors.white70,
+                            fontSize: 11.5,
+                          ),
                         ),
                       ],
                     ),
@@ -312,8 +317,11 @@ class _HomeTabState extends State<HomeTab> {
                     padding: const EdgeInsets.only(right: 7),
                     child: ActionChip(
                       key: Key('pin-${pin.id}'),
-                      avatar: const Icon(Icons.push_pin,
-                          size: 14, color: PrepColors.gold),
+                      avatar: const Icon(
+                        Icons.push_pin,
+                        size: 14,
+                        color: PrepColors.gold,
+                      ),
                       label: Text(
                         pin.title(c.s.ur),
                         style: const TextStyle(
