@@ -204,7 +204,7 @@ void main() {
       find.byKey(const Key('omr-bubble-0-1')),
     );
     final decoration = bubble.decoration! as BoxDecoration;
-    expect(decoration.color, const Color(0xFF21356B));
+    expect(decoration.color, PrepColors.omrNavy);
     expect(find.byKey(const Key('omr-option-1')), findsOneWidget);
 
     // Filling a bubble in the panel sets that question's answer.
@@ -213,10 +213,7 @@ void main() {
     final bubble2 = tester.widget<Container>(
       find.byKey(const Key('omr-bubble-1-2')),
     );
-    expect(
-      (bubble2.decoration! as BoxDecoration).color,
-      const Color(0xFF21356B),
-    );
+    expect((bubble2.decoration! as BoxDecoration).color, PrepColors.omrNavy);
 
     // Drag handle down: panel hides again.
     await tester.drag(
@@ -371,27 +368,289 @@ void main() {
     expect(rows, contains(TextDirection.rtl));
   });
 
-  test('bundled catalog: renamed titles, pack version 2', () async {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    final raw = await rootBundle.loadString('assets/data/catalog.json');
-    final catalog = jsonDecode(raw) as Map<String, dynamic>;
-    expect(catalog['version'], 2);
-    final titles = <String>[
-      for (final s in catalog['subjects'] as List)
-        for (final t in (s as Map)['topics'] as List)
-          (t as Map)['titleEn'] as String,
-      for (final d in catalog['departments'] as List)
-        for (final p in (d as Map)['posts'] as List)
-          for (final s in (p as Map)['sets'] as List)
-            (s as Map)['titleEn'] as String,
-    ];
-    // Source-style titles are gone; own-words titles are in.
-    expect(titles, contains('CSS: Vocabulary, Idioms & Phrases'));
-    expect(titles, isNot(contains('Vocabulary, Idioms & Phrases for CSS')));
-    expect(titles.where((t) => t.endsWith(' Questions')), isEmpty);
-    expect(titles.where((t) => t.contains(' for CSS')), isEmpty);
-    for (final pack in catalog['packs'] as List) {
-      expect((pack as Map)['version'], 2);
-    }
+  testWidgets('By Post: departments to positions only, papers before tools', (
+    tester,
+  ) async {
+    _phoneSize(tester);
+    await tester.pumpWidget(AfzalPrepApp(controller: fixtureController()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('تیاری'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('پوسٹ'));
+    await tester.pumpAndSettle();
+
+    // Departments only; no topics, no syllabus/recent cards in By Post.
+    expect(find.byKey(const Key('department-police')), findsOneWidget);
+    expect(find.text('پہاڑ'), findsNothing);
+    expect(find.text('سلیبس دیکھیں'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('department-police')));
+    await tester.pumpAndSettle();
+    expect(find.text('پیش کردہ آسامیاں'), findsOneWidget);
+    expect(find.byKey(const Key('position-police-constable')), findsOneWidget);
+    expect(find.text('پولیس کانسٹیبل'), findsOneWidget);
+    // Practice sets are separate, never shown as a position.
+    expect(find.text('مشقی سیٹ'), findsOneWidget);
+    expect(find.text('پہاڑ'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('position-police-constable')));
+    await tester.pumpAndSettle();
+    expect(find.text('پرچے اور سیٹ'), findsOneWidget);
+    final paperY = tester.getTopLeft(find.textContaining('مشقی سیٹ').first).dy;
+    final toolsY = tester.getTopLeft(find.text('سلیبس دیکھیں')).dy;
+    expect(paperY, lessThan(toolsY));
   });
+
+  testWidgets('By Post search never returns topics', (tester) async {
+    _phoneSize(tester);
+    final controller = fixtureController(language: AppLanguage.english);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: prepTheme(),
+        home: Scaffold(
+          body: SearchResults(
+            controller: controller,
+            query: 'Police',
+            scope: SearchScope.byPost,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Offered positions'), findsOneWidget);
+    expect(
+      find.byKey(const Key('search-position-police-constable')),
+      findsOneWidget,
+    );
+    expect(find.text('Mountains & Peaks'), findsNothing);
+    expect(find.text('Topics'), findsNothing);
+  });
+
+  testWidgets('custom test chips have readable contrast', (tester) async {
+    _phoneSize(tester);
+    final controller = fixtureController(language: AppLanguage.english);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: prepTheme(),
+        home: CustomTestScreen(controller: controller),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final chips = tester.widgetList<FilterChip>(find.byType(FilterChip));
+    expect(chips, isNotEmpty);
+    for (final chip in chips) {
+      final label = chip.label as Text;
+      expect(label.style?.color, PrepColors.ink);
+      expect(chip.backgroundColor, Colors.white);
+      expect(chip.selectedColor, PrepColors.greenSoft);
+    }
+    final choice = tester.widget<ChoiceChip>(find.byType(ChoiceChip).first);
+    expect(choice.labelStyle?.color, isNot(Colors.white));
+  });
+
+  testWidgets('OMR reference elements: letters, circles, strip, buttons', (
+    tester,
+  ) async {
+    _phoneSize(tester);
+    final controller = fixtureController();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: prepTheme(),
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: TestScreen(
+            controller: controller,
+            config: TestConfig(
+              title: 'OMR',
+              subtitle: 'ETEA',
+              questions: [fixtureQuestion('1'), fixtureQuestion('2')],
+              style: TestStyle.omr,
+              sourceType: ContentSourceType.postPaper,
+              duration: const Duration(minutes: 2),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byKey(const Key('omr-counter')), findsOneWidget);
+    expect(find.text('الف'), findsOneWidget);
+    expect(find.text('ب'), findsOneWidget);
+    expect(find.text('ج'), findsOneWidget);
+    expect(find.text('د'), findsOneWidget);
+    expect(find.text('اگلا'), findsOneWidget);
+    expect(find.text('پچھلا'), findsOneWidget);
+    expect(find.byKey(const Key('omr-option-circle-0')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('omr-option-0')));
+    await tester.pump();
+    final circle = tester.widget<Container>(
+      find.byKey(const Key('omr-option-circle-0')),
+    );
+    expect((circle.decoration! as BoxDecoration).color, PrepColors.omrNavy);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('instant wrong answer auto-opens تفصیل', (tester) async {
+    _phoneSize(tester);
+    final controller = fixtureController();
+    await controller.setHintsEnabled(false);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: prepTheme(),
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: TestScreen(
+            controller: controller,
+            config: TestConfig(
+              title: 'Instant',
+              subtitle: 'Topic',
+              questions: [fixtureQuestion('1')],
+              style: TestStyle.instant,
+              sourceType: ContentSourceType.topic,
+              duration: Duration.zero,
+              settings: const TestSettings(timerMode: TimerMode.off),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('تفصیل'), findsNothing);
+    await tester.tap(find.text('نانگا پربت'));
+    await tester.pumpAndSettle();
+    expect(find.text('تفصیل'), findsOneWidget);
+    expect(find.textContaining('بلند ترین چوٹی'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('flagged review lists and jumps before submit', (tester) async {
+    _phoneSize(tester);
+    final controller = fixtureController(language: AppLanguage.english);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: prepTheme(),
+        home: TestScreen(
+          controller: controller,
+          config: TestConfig(
+            title: 'Paper',
+            subtitle: 'ETEA',
+            questions: [fixtureQuestion('1'), fixtureQuestion('2')],
+            style: TestStyle.omr,
+            sourceType: ContentSourceType.postPaper,
+            duration: const Duration(minutes: 2),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.byTooltip('Mark for review'));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('omr-next')));
+    await tester.pump();
+    expect(find.text('2/2'), findsOneWidget);
+    await tester.tap(find.byTooltip('Review flagged'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('flagged-0')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('flagged-0')));
+    await tester.pumpAndSettle();
+    expect(find.text('1/2'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('method chooser test options persist', (tester) async {
+    _phoneSize(tester);
+    final controller = fixtureController(language: AppLanguage.english);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: prepTheme(),
+        home: MethodChooserScreen(
+          controller: controller,
+          title: 'Test',
+          questions: [fixtureQuestion('1')],
+          sourceType: ContentSourceType.topic,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('test-options')), findsOneWidget);
+    expect(find.text('Number of questions'), findsOneWidget);
+    expect(find.text('Negative marking'), findsOneWidget);
+    expect(find.text('Shuffle questions'), findsOneWidget);
+    await tester.tap(find.text('50'));
+    await tester.pumpAndSettle();
+    expect(controller.testSettings.questionCount, 50);
+  });
+
+  test(
+    'bundled catalog v3: professional taxonomy, no fake positions',
+    () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final raw = await rootBundle.loadString('assets/data/catalog.json');
+      final catalog = jsonDecode(raw) as Map<String, dynamic>;
+      expect(catalog['version'], 3);
+      expect((catalog['subjects'] as List).length, 14);
+      expect((catalog['departments'] as List).length, 8);
+      expect((catalog['packs'] as List).length, greaterThan(23));
+
+      var topicCount = 0;
+      var subtopicCount = 0;
+      final titles = <String>[];
+      for (final s in catalog['subjects'] as List) {
+        final subject = s as Map;
+        final seenInSubject = <String>{};
+        for (final t in subject['topics'] as List) {
+          final topic = t as Map;
+          topicCount++;
+          titles.add(topic['titleEn'] as String);
+          expect(
+            seenInSubject.add((topic['titleEn'] as String).toLowerCase()),
+            isTrue,
+            reason: 'duplicate topic in ${subject['id']}',
+          );
+          for (final sub in (topic['subtopics'] as List? ?? const [])) {
+            subtopicCount++;
+            titles.add((sub as Map)['titleEn'] as String);
+          }
+        }
+      }
+      expect(topicCount, greaterThan(50));
+      expect(subtopicCount, greaterThan(200));
+      expect(titles.where((t) => t.endsWith(' Questions')), isEmpty);
+      expect(titles.where((t) => t.contains(' for CSS')), isEmpty);
+      expect(titles, isNot(contains('Vocabulary, Idioms & Phrases for CSS')));
+
+      var practiceSets = 0;
+      for (final d in catalog['departments'] as List) {
+        final dept = d as Map;
+        final seenPosts = <String>{};
+        for (final p in dept['posts'] as List) {
+          final post = p as Map;
+          final title = post['titleEn'] as String;
+          expect(title.contains('All Posts'), isFalse);
+          expect(
+            seenPosts.add(title.toLowerCase()),
+            isTrue,
+            reason: 'duplicate position $title in ${dept['id']}',
+          );
+          expect(post['titleUr'], isNotNull);
+          expect((post['titleUr'] as String).contains(' and '), isFalse);
+        }
+        practiceSets += (dept['practiceSets'] as List? ?? const []).length;
+      }
+      expect(practiceSets, greaterThan(0));
+
+      final packIds = [
+        for (final pack in catalog['packs'] as List)
+          (pack as Map)['id'] as String,
+      ];
+      expect(packIds, isNot(contains('dept-other')));
+      expect(
+        packIds.where((id) => id.startsWith('dept-other-')).length,
+        greaterThan(5),
+      );
+      for (final pack in catalog['packs'] as List) {
+        expect((pack as Map)['version'], 3);
+      }
+    },
+  );
 }

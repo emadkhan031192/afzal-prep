@@ -26,13 +26,23 @@ PrepQuestion fixtureQuestion(
 }
 
 PrepData fixtureData() {
+  final peaks = PrepTopic(
+    id: 'mountain-peaks',
+    titleEn: 'Mountain Peaks of Pakistan',
+    titleUr: 'پاکستان کی پہاڑی چوٹیاں',
+    questionCount: 2,
+    packId: 'subject-gk',
+    questionIds: ['1', '2'],
+    parentTopicId: 'mountains',
+  );
   final mountains = PrepTopic(
     id: 'mountains',
-    titleEn: 'Mountains',
+    titleEn: 'Mountains & Peaks',
     titleUr: 'پہاڑ',
     questionCount: 2,
     packId: 'subject-gk',
     questionIds: ['1', '2'],
+    subtopics: [peaks],
   );
   final synonyms = PrepTopic(
     id: 'synonyms',
@@ -64,11 +74,15 @@ PrepData fixtureData() {
   );
   final paper = PrepPaper(
     id: 'paper-1',
-    title: 'KPPSC SST 2023',
+    title: 'SST (KPPSC) — 2023 Paper',
+    titleUr: 'ایس ایس ٹی پرچہ 2023',
     service: 'KPPSC',
     post: 'SST',
     departmentId: 'education',
+    postId: 'sst',
     year: 2023,
+    date: '2023-06-15',
+    isDatedPaper: true,
     questionCount: 2,
     packId: 'papers',
     isSet: false,
@@ -76,9 +90,24 @@ PrepData fixtureData() {
   );
   final set = PrepPaper(
     id: 'set-1',
-    title: 'Police Constable Questions',
+    title: 'Police Constable Practice Set',
+    titleUr: 'پولیس کانسٹیبل مشقی سیٹ',
     service: '',
     post: 'Police Constable',
+    departmentId: 'police',
+    postId: 'police-constable',
+    year: null,
+    questionCount: 2,
+    packId: 'dept-police',
+    isSet: true,
+    questionIds: ['1', '2'],
+  );
+  final practiceSet = PrepPaper(
+    id: 'police-practice-1',
+    title: 'Police Department Practice Set',
+    titleUr: 'محکمہ پولیس مشقی سیٹ',
+    service: 'ETEA',
+    post: '',
     departmentId: 'police',
     year: null,
     questionCount: 2,
@@ -100,10 +129,14 @@ PrepData fixtureData() {
           PrepPost(
             id: 'police-constable',
             titleEn: 'Police Constable',
+            titleUr: 'پولیس کانسٹیبل',
             questionCount: 2,
+            paperCount: 1,
+            services: ['ETEA'],
             sets: [set],
           ),
         ],
+        practiceSets: [practiceSet],
       ),
       PrepDepartment(
         id: 'education',
@@ -112,11 +145,19 @@ PrepData fixtureData() {
         questionCount: 2,
         packId: 'dept-education',
         posts: [
-          PrepPost(id: 'sst', titleEn: 'SST', questionCount: 2, sets: [paper]),
+          PrepPost(
+            id: 'sst',
+            titleEn: 'Secondary School Teacher (SST)',
+            titleUr: 'سیکنڈری اسکول ٹیچر',
+            questionCount: 2,
+            paperCount: 1,
+            services: ['KPPSC'],
+            sets: [paper],
+          ),
         ],
       ),
     ],
-    papers: [paper, set],
+    papers: [paper, set, practiceSet],
     popularTopics: [TopicRef(subject: gk, topic: mountains)],
     packs: const [
       PackInfo(

@@ -12,19 +12,27 @@ import 'widgets.dart';
 void startTest(
   BuildContext context,
   PrepController controller,
-  TestConfig config,
-) {
+  TestConfig config, {
+  InProgressTest? resume,
+}) {
   Navigator.of(context).push(
     MaterialPageRoute(
-      builder: (_) => TestScreen(controller: controller, config: config),
+      builder: (_) =>
+          TestScreen(controller: controller, config: config, resume: resume),
     ),
   );
 }
 
 class TestScreen extends StatefulWidget {
-  const TestScreen({super.key, required this.controller, required this.config});
+  const TestScreen({
+    super.key,
+    required this.controller,
+    required this.config,
+    this.resume,
+  });
   final PrepController controller;
   final TestConfig config;
+  final InProgressTest? resume;
 
   @override
   State<TestScreen> createState() => _TestScreenState();
@@ -38,22 +46,35 @@ class _TestScreenState extends State<TestScreen> {
   Timer? _timer;
   bool _finished = false;
   final DateTime _startedAt = DateTime.now();
+  int _elapsedBefore = 0;
 
   // Instant practice state.
   bool _instantLocked = false;
   bool _instantShowAnswer = false;
   int _instantWrongAttempts = 0;
   final Map<int, bool> _instantResults = {};
+  bool _instantDetailShown = false;
 
   PrepController get c => widget.controller;
   TestConfig get config => widget.config;
   List<PrepQuestion> get questions => config.questions;
-  bool get timed =>
-      config.style == TestStyle.omr || config.style == TestStyle.fullPaper;
+  bool get timed => config.timerEnabled;
 
   @override
   void initState() {
     super.initState();
+    final resume = widget.resume;
+    if (resume != null) {
+      answers.addAll(resume.answers);
+      marked.addAll(resume.marked);
+      current = resume.current.clamp(0, questions.length - 1);
+      _elapsedBefore = resume.elapsedSeconds;
+      _instantResults.addAll(resume.instantResults);
+      if (_instantResults.containsKey(current)) {
+        _instantLocked = true;
+        _instantShowAnswer = true;
+      }
+    }
     remaining = config.duration;
     if (timed) {
       _timer = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -65,6 +86,7 @@ class _TestScreenState extends State<TestScreen> {
             _finish(auto: true);
           }
         });
+        if (remaining.inSeconds % 5 == 0) _saveProgress();
       });
     }
   }
@@ -75,33 +97,170 @@ class _TestScreenState extends State<TestScreen> {
     super.dispose();
   }
 
+  Duration get _elapsed =>
+      Duration(seconds: _elapsedBefore) + DateTime.now().difference(_startedAt);
+
+  void _saveProgress() {
+    if (_finished) return;
+    c.saveInProgressTest(
+      InProgressTest(
+        title: config.title,
+        subtitle: config.subtitle,
+        style: config.style,
+        sourceType: config.sourceType,
+        settings: config.settings,
+        questions: questions,
+        answers: Map.of(answers),
+        marked: {...marked},
+        current: current,
+        remainingSeconds: remaining.inSeconds,
+        elapsedSeconds: _elapsed.inSeconds,
+        savedAtMillis: DateTime.now().millisecondsSinceEpoch,
+        instantResults: Map.of(_instantResults),
+      ),
+    );
+  }
+
+  Future<void> _pauseAndLeave() async {
+    _saveProgress();
+    if (mounted) Navigator.of(context).maybePop();
+  }
+
+  Future<void> _leaveDialog() async {
+    final action = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(c.s.leaveTestTitle),
+        content: Text(c.s.leaveTestBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, 'discard'),
+            child: Text(c.s.discardTest),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, 'submit'),
+            child: Text(c.s.submit),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, 'pause'),
+            child: Text(c.s.pauseTest),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || action == null) return;
+    if (action == 'pause') {
+      await _pauseAndLeave();
+    } else if (action == 'discard') {
+      await c.clearInProgressTest();
+      if (mounted) Navigator.of(context).maybePop();
+    } else {
+      await _confirmSubmit();
+    }
+  }
+
+  Future<void> _reviewFlagged() async {
+    final flagged = marked.toList()..sort();
+    final target = await showModalBottomSheet<int>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                '${c.s.reviewFlagged} · ${c.s.flaggedCount(flagged.length)}',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 10),
+              if (flagged.isEmpty)
+                Text(c.s.noFlagged)
+              else
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      for (final i in flagged)
+                        ListTile(
+                          key: Key('flagged-$i'),
+                          leading: const Icon(
+                            Icons.flag,
+                            color: PrepColors.gold,
+                          ),
+                          title: Text(
+                            '${i + 1}. ${questions[i].text}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Text(
+                            answers.containsKey(i)
+                                ? c.s.answersOf(1, 1)
+                                : c.s.notAnswered,
+                          ),
+                          onTap: () => Navigator.pop(sheetContext, i),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (target != null && mounted) _goTo(target);
+  }
+
   Future<void> _confirmSubmit() async {
-    final ok = await showDialog<bool>(
+    final ok = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(c.s.submitConfirmTitle),
         content: Text(c.s.submitConfirmBody(answers.length, questions.length)),
         actions: [
+          if (marked.isNotEmpty)
+            TextButton(
+              onPressed: () => Navigator.pop(context, 'flagged'),
+              child: Text('${c.s.reviewFlagged} (${marked.length})'),
+            ),
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => Navigator.pop(context, 'cancel'),
             child: Text(c.s.cancel),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () => Navigator.pop(context, 'submit'),
             child: Text(c.s.submit),
           ),
         ],
       ),
     );
-    if (ok == true) _finish();
+    if (ok == 'submit') {
+      _finish();
+    } else if (ok == 'flagged') {
+      await _reviewFlagged();
+    }
   }
 
   void _finish({bool auto = false}) {
     if (_finished) return;
     _finished = true;
     _timer?.cancel();
-    final score = scoreTest(questions, answers);
-    final used = DateTime.now().difference(_startedAt);
+    final score = scoreTest(
+      questions,
+      answers,
+      negativeDeduction: config.settings.negativeMarking
+          ? config.settings.negativeDeduction
+          : 0,
+    );
+    final used = _elapsed;
+    c.clearInProgressTest();
     c.recordAnswers(
       questions: questions,
       answers: answers,
@@ -135,7 +294,13 @@ class _TestScreenState extends State<TestScreen> {
       _instantLocked = false;
       _instantShowAnswer = false;
       _instantWrongAttempts = 0;
+      _instantDetailShown = _instantResults[current] == false;
+      if (_instantResults.containsKey(current)) {
+        _instantLocked = true;
+        _instantShowAnswer = true;
+      }
     });
+    _saveProgress();
   }
 
   @override
@@ -195,58 +360,83 @@ class _TestScreenState extends State<TestScreen> {
   Widget _buildOmr() {
     final q = questions[current];
     return Scaffold(
+      backgroundColor: PrepColors.omrBackground,
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
               child: Column(
                 children: [
                   Row(
                     children: [
                       Text(
                         '${current + 1}/${questions.length}',
+                        key: const Key('omr-counter'),
                         style: const TextStyle(
+                          fontSize: 19,
                           fontWeight: FontWeight.w900,
-                          color: PrepColors.navy,
+                          color: PrepColors.omrNavyDark,
                         ),
                       ),
                       const Spacer(),
                       Text(
                         c.s.answerSheet,
                         style: const TextStyle(
-                          fontSize: 17,
+                          fontSize: 19,
                           fontWeight: FontWeight.w900,
+                          color: PrepColors.omrNavyDark,
                         ),
                       ),
                       const Spacer(),
                       IconButton(
-                        onPressed: () => Navigator.of(context).maybePop(),
-                        icon: const Icon(Icons.close),
+                        tooltip: c.s.pauseTest,
+                        onPressed: _leaveDialog,
+                        icon: const Icon(
+                          Icons.close,
+                          size: 30,
+                          color: PrepColors.omrNavyDark,
+                        ),
                       ),
                     ],
                   ),
                   Container(
+                    width: double.infinity,
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
+                      horizontal: 14,
+                      vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: PrepColors.goldSoft,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: PrepColors.gold.withValues(alpha: 0.55),
-                      ),
+                      color: Colors.white.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: PrepColors.omrNavy, width: 1.4),
                     ),
                     child: Row(
                       children: [
-                        _timerChip(),
-                        const SizedBox(width: 8),
+                        if (timed) ...[_timerChip(), const SizedBox(width: 8)],
                         Expanded(
                           child: Text(
                             '${c.s.disclaimer} · ${c.s.source}: '
                             '${config.subtitle}',
-                            style: const TextStyle(fontSize: 11.5, height: 1.5),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              height: 1.55,
+                              color: PrepColors.omrNavyDark,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: c.s.reviewFlagged,
+                          visualDensity: VisualDensity.compact,
+                          onPressed: _reviewFlagged,
+                          icon: Badge(
+                            isLabelVisible: marked.isNotEmpty,
+                            label: Text('${marked.length}'),
+                            child: const Icon(
+                              Icons.flag_outlined,
+                              color: PrepColors.omrNavy,
+                            ),
                           ),
                         ),
                       ],
@@ -257,7 +447,7 @@ class _TestScreenState extends State<TestScreen> {
             ),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -268,66 +458,106 @@ class _TestScreenState extends State<TestScreen> {
                           child: BidiText(
                             q.text,
                             style: const TextStyle(
-                              fontSize: 16,
+                              fontSize: 18,
                               fontWeight: FontWeight.w800,
-                              height: 1.55,
+                              height: 1.65,
+                              color: PrepColors.omrNavyDark,
                             ),
                           ),
                         ),
                         IconButton(
                           tooltip: c.s.markReview,
-                          onPressed: () => setState(() {
-                            if (!marked.remove(current)) marked.add(current);
-                          }),
+                          onPressed: () {
+                            setState(() {
+                              if (!marked.remove(current)) marked.add(current);
+                            });
+                            _saveProgress();
+                          },
                           icon: Icon(
                             marked.contains(current)
                                 ? Icons.flag
                                 : Icons.flag_outlined,
-                            color: PrepColors.gold,
+                            color: PrepColors.omrGold,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    if (q.urduText != null &&
+                        q.urduText!.isNotEmpty &&
+                        q.urduText != q.text)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: BidiText(
+                          q.urduText!,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            height: 1.65,
+                            color: PrepColors.muted,
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 14),
                     for (var i = 0; i < q.options.length; i++)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.only(bottom: 10),
                         child: InkWell(
                           key: Key('omr-option-$i'),
-                          onTap: () => setState(() => answers[current] = i),
-                          borderRadius: BorderRadius.circular(12),
+                          onTap: () {
+                            setState(() => answers[current] = i);
+                            _saveProgress();
+                          },
+                          borderRadius: BorderRadius.circular(18),
                           child: Container(
+                            constraints: const BoxConstraints(minHeight: 62),
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 11,
+                              horizontal: 16,
+                              vertical: 10,
                             ),
                             decoration: BoxDecoration(
                               color: Colors.white,
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(18),
                               border: Border.all(
                                 color: answers[current] == i
-                                    ? PrepColors.navy
-                                    : PrepColors.border,
-                                width: answers[current] == i ? 1.6 : 1,
+                                    ? PrepColors.omrNavy
+                                    : PrepColors.omrBorder,
+                                width: answers[current] == i ? 2 : 1.3,
                               ),
                             ),
                             child: Row(
                               children: [
+                                Text(
+                                  optionLetter(c, i),
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    color: PrepColors.omrNavyDark,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
                                 Expanded(
                                   child: BidiText(
                                     q.options[i],
-                                    style: const TextStyle(fontSize: 14.5),
+                                    style: const TextStyle(
+                                      fontSize: 15.5,
+                                      height: 1.45,
+                                      color: PrepColors.omrNavyDark,
+                                    ),
                                   ),
                                 ),
+                                const SizedBox(width: 12),
                                 Container(
-                                  width: 26,
-                                  height: 26,
+                                  key: Key('omr-option-circle-$i'),
+                                  width: 38,
+                                  height: 38,
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     color: answers[current] == i
-                                        ? PrepColors.navy
+                                        ? PrepColors.omrNavy
                                         : Colors.white,
-                                    border: Border.all(color: PrepColors.muted),
+                                    border: Border.all(
+                                      color: PrepColors.omrNavy,
+                                      width: 1.8,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -340,26 +570,41 @@ class _TestScreenState extends State<TestScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+              padding: const EdgeInsets.fromLTRB(18, 2, 18, 8),
               child: _numberStrip(),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
               child: Row(
                 children: [
                   Expanded(
                     child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: PrepColors.omrNavy,
+                        side: const BorderSide(
+                          color: PrepColors.omrNavy,
+                          width: 1.5,
+                        ),
+                        minimumSize: const Size(0, 54),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
                       onPressed: current == 0 ? null : () => _goTo(current - 1),
                       child: Text(c.s.previousBtn),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Expanded(
-                    flex: 2,
                     child: FilledButton(
                       key: const Key('omr-next'),
                       style: FilledButton.styleFrom(
-                        backgroundColor: PrepColors.navy,
+                        backgroundColor: PrepColors.omrNavy,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(0, 54),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
                       ),
                       onPressed: current >= questions.length - 1
                           ? _confirmSubmit
@@ -450,7 +695,7 @@ class _TestScreenState extends State<TestScreen> {
                         style: const TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w900,
-                          color: PrepColors.navy,
+                          color: PrepColors.omrNavy,
                         ),
                       ),
                       Icon(
@@ -458,7 +703,7 @@ class _TestScreenState extends State<TestScreen> {
                             ? Icons.keyboard_arrow_down
                             : Icons.keyboard_arrow_up,
                         size: 18,
-                        color: PrepColors.navy,
+                        color: PrepColors.omrNavy,
                       ),
                     ],
                   ),
@@ -494,7 +739,9 @@ class _TestScreenState extends State<TestScreen> {
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
-                    color: qi == current ? PrepColors.gold : PrepColors.muted,
+                    color: qi == current
+                        ? PrepColors.omrGold
+                        : PrepColors.omrNavyDark,
                   ),
                 ),
               ),
@@ -503,7 +750,10 @@ class _TestScreenState extends State<TestScreen> {
               const SizedBox(width: 4),
               for (var oi = 0; oi < questions[qi].options.length; oi++)
                 InkWell(
-                  onTap: () => setState(() => answers[qi] = oi),
+                  onTap: () {
+                    setState(() => answers[qi] = oi);
+                    _saveProgress();
+                  },
                   customBorder: const CircleBorder(),
                   child: Container(
                     key: Key('omr-bubble-$qi-$oi'),
@@ -512,8 +762,10 @@ class _TestScreenState extends State<TestScreen> {
                     height: 19,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: answers[qi] == oi ? PrepColors.navy : Colors.white,
-                      border: Border.all(color: PrepColors.muted),
+                      color: answers[qi] == oi
+                          ? PrepColors.omrNavy
+                          : Colors.white,
+                      border: Border.all(color: PrepColors.omrNavy),
                     ),
                   ),
                 ),
@@ -541,10 +793,12 @@ class _TestScreenState extends State<TestScreen> {
                 width: 38,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: answered ? PrepColors.navy : Colors.white,
+                  color: answered ? PrepColors.omrNavy : Colors.white,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: isCurrent ? PrepColors.gold : PrepColors.border,
+                    color: isCurrent
+                        ? PrepColors.omrGold
+                        : PrepColors.omrBorder,
                     width: isCurrent ? 2 : 1,
                   ),
                 ),
@@ -600,8 +854,28 @@ class _TestScreenState extends State<TestScreen> {
                   ),
                 ),
                 const Spacer(),
+                if (timed) _timerChip(),
                 IconButton(
-                  onPressed: () => Navigator.of(context).maybePop(),
+                  tooltip: c.s.markReview,
+                  onPressed: () {
+                    setState(() {
+                      if (!marked.remove(current)) marked.add(current);
+                    });
+                    _saveProgress();
+                  },
+                  icon: Icon(
+                    marked.contains(current) ? Icons.flag : Icons.flag_outlined,
+                    color: PrepColors.gold,
+                  ),
+                ),
+                IconButton(
+                  tooltip: c.s.reviewFlagged,
+                  onPressed: _reviewFlagged,
+                  icon: const Icon(Icons.list_alt_outlined),
+                ),
+                IconButton(
+                  tooltip: c.s.pauseTest,
+                  onPressed: _leaveDialog,
                   icon: const Icon(Icons.close),
                 ),
               ],
@@ -718,7 +992,7 @@ class _TestScreenState extends State<TestScreen> {
                   ),
                 ),
               ),
-            if (_instantShowAnswer && q.info.isNotEmpty)
+            if (_instantShowAnswer && _instantDetailShown && q.info.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 4, bottom: 8),
                 child: InfoBullets(controller: c, info: q.info),
@@ -764,7 +1038,9 @@ class _TestScreenState extends State<TestScreen> {
         _instantResults[current] = true;
         _instantLocked = true;
         _instantShowAnswer = true;
+        _instantDetailShown = false;
       });
+      _saveProgress();
       return;
     }
     _instantWrongAttempts += 1;
@@ -794,7 +1070,10 @@ class _TestScreenState extends State<TestScreen> {
       _instantResults[current] = false;
       _instantLocked = true;
       _instantShowAnswer = true;
+      // Approved: wrong answer in فوری مشق auto-opens تفصیل.
+      _instantDetailShown = true;
     });
+    _saveProgress();
   }
 
   // ---- کاغذی شیٹ Paper sheet (design p21) ----
@@ -809,7 +1088,7 @@ class _TestScreenState extends State<TestScreen> {
                 children: [
                   Row(
                     children: [
-                      _timerChip(),
+                      if (timed) _timerChip(),
                       const Spacer(),
                       Text(
                         c.s.paperName,
@@ -819,7 +1098,17 @@ class _TestScreenState extends State<TestScreen> {
                         ),
                       ),
                       IconButton(
-                        onPressed: () => Navigator.of(context).maybePop(),
+                        tooltip: c.s.reviewFlagged,
+                        onPressed: _reviewFlagged,
+                        icon: Badge(
+                          isLabelVisible: marked.isNotEmpty,
+                          label: Text('${marked.length}'),
+                          child: const Icon(Icons.flag_outlined),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: c.s.pauseTest,
+                        onPressed: _leaveDialog,
                         icon: const Icon(Icons.close),
                       ),
                     ],
@@ -845,13 +1134,37 @@ class _TestScreenState extends State<TestScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(
-                            '${qi + 1}. ${q.text}',
-                            style: const TextStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w800,
-                              height: 1.55,
-                            ),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: BidiText(
+                                  '${qi + 1}. ${q.text}',
+                                  style: const TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.55,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: c.s.markReview,
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () {
+                                  setState(() {
+                                    if (!marked.remove(qi)) marked.add(qi);
+                                  });
+                                  _saveProgress();
+                                },
+                                icon: Icon(
+                                  marked.contains(qi)
+                                      ? Icons.flag
+                                      : Icons.flag_outlined,
+                                  color: PrepColors.gold,
+                                  size: 20,
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 8),
                           Wrap(
@@ -864,8 +1177,10 @@ class _TestScreenState extends State<TestScreen> {
                                       (MediaQuery.sizeOf(context).width - 72) /
                                       2,
                                   child: InkWell(
-                                    onTap: () =>
-                                        setState(() => answers[qi] = oi),
+                                    onTap: () {
+                                      setState(() => answers[qi] = oi);
+                                      _saveProgress();
+                                    },
                                     borderRadius: BorderRadius.circular(10),
                                     child: Row(
                                       children: [
@@ -887,7 +1202,7 @@ class _TestScreenState extends State<TestScreen> {
                                         ),
                                         const SizedBox(width: 6),
                                         Expanded(
-                                          child: Text(
+                                          child: BidiText(
                                             q.options[oi],
                                             style: const TextStyle(
                                               fontSize: 13,

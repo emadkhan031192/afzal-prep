@@ -59,6 +59,29 @@ class PrepQuestion {
   /// تفصیل bullets (reworded/reformatted at conversion, not verbatim).
   final List<String> info;
 
+  PrepQuestion copyWithOptions(List<String> newOptions, int newCorrectIndex) =>
+      PrepQuestion(
+        id: id,
+        subjectId: subjectId,
+        topicId: topicId,
+        text: text,
+        urduText: urduText,
+        options: newOptions,
+        correctIndex: newCorrectIndex,
+        info: info,
+      );
+
+  Map<String, dynamic> toStoredJson() => {
+    'i': id,
+    's': subjectId,
+    't': topicId,
+    'q': text,
+    'u': urduText,
+    'o': options,
+    'a': correctIndex,
+    'info': info,
+  };
+
   String get correctAnswer =>
       options.isEmpty ? '' : options[correctIndex.clamp(0, options.length - 1)];
   String get hint => info.isEmpty ? '' : info.first;
@@ -73,6 +96,8 @@ class PrepTopic {
     required this.questionCount,
     required this.packId,
     this.facts = const [],
+    this.subtopics = const [],
+    this.parentTopicId,
     List<String>? questionIds,
   }) : questionIds = questionIds ?? <String>[];
 
@@ -82,6 +107,8 @@ class PrepTopic {
   final int questionCount;
   final String packId;
   final List<String> facts;
+  final List<PrepTopic> subtopics;
+  final String? parentTopicId;
 
   /// Filled when the owning pack is loaded.
   List<String> questionIds;
@@ -127,6 +154,10 @@ class PrepPaper {
     required this.questionCount,
     required this.packId,
     required this.isSet,
+    this.date,
+    this.postId,
+    this.isDatedPaper = false,
+    this.titleUr,
     List<String>? questionIds,
   }) : questionIds = questionIds ?? <String>[];
 
@@ -139,7 +170,16 @@ class PrepPaper {
   final int questionCount;
   final String packId;
   final bool isSet;
+  final String? date; // ISO yyyy-mm-dd, only when real
+  final String? postId;
+  final bool isDatedPaper;
+  final String? titleUr;
   List<String> questionIds;
+
+  String displayTitle(bool urdu) =>
+      urdu && (titleUr?.isNotEmpty ?? false) ? titleUr! : title;
+
+  DateTime? get dateValue => date == null ? null : DateTime.tryParse(date!);
 
   String get sourceLabel =>
       [if (service.isNotEmpty) service, if (year != null) '$year'].join(' · ');
@@ -149,13 +189,23 @@ class PrepPost {
   const PrepPost({
     required this.id,
     required this.titleEn,
+    this.titleUr,
     required this.questionCount,
     required this.sets,
+    this.paperCount,
+    this.services = const [],
   });
   final String id;
   final String titleEn;
+  final String? titleUr;
   final int questionCount;
   final List<PrepPaper> sets;
+  final int? paperCount;
+  final List<String> services;
+
+  int get papersAndSets => sets.length; // actual papers+sets shown
+  String title(bool urdu) =>
+      urdu && (titleUr?.isNotEmpty ?? false) ? titleUr! : titleEn;
 }
 
 class PrepDepartment {
@@ -166,6 +216,7 @@ class PrepDepartment {
     required this.questionCount,
     required this.packId,
     required this.posts,
+    this.practiceSets = const [],
   });
   final String id;
   final String titleEn;
@@ -173,6 +224,10 @@ class PrepDepartment {
   final int questionCount;
   final String packId;
   final List<PrepPost> posts;
+
+  /// Department-level practice compilations. These are deliberately not
+  /// positions and are shown separately below offered positions.
+  final List<PrepPaper> practiceSets;
 }
 
 class PackInfo {
@@ -296,6 +351,7 @@ class PrepData {
     required this.popularTopics,
     required this.packs,
     this.syllabus = const [],
+    this.idMigration = const {},
   }) : subjectById = {for (final s in subjects) s.id: s},
        packById = {for (final p in packs) p.id: p};
 
@@ -304,6 +360,30 @@ class PrepData {
     List<SyllabusEntry> syllabus = const [],
   }) {
     final json = jsonDecode(catalogSource) as Map<String, dynamic>;
+    PrepTopic topicFrom(
+      Map<String, dynamic> t,
+      String subjectPackId, {
+      String? parentTopicId,
+    }) {
+      final id = t['id'] as String;
+      return PrepTopic(
+        id: id,
+        titleEn: t['titleEn'] as String? ?? '',
+        titleUr: t['titleUr'] as String? ?? (t['titleEn'] as String? ?? ''),
+        questionCount: t['questionCount'] as int? ?? 0,
+        packId: t['packId'] as String? ?? subjectPackId,
+        parentTopicId: parentTopicId,
+        subtopics: [
+          for (final raw in (t['subtopics'] as List<dynamic>? ?? const []))
+            topicFrom(
+              raw as Map<String, dynamic>,
+              subjectPackId,
+              parentTopicId: id,
+            ),
+        ],
+      );
+    }
+
     final subjects = <PrepSubject>[];
     for (final raw in (json['subjects'] as List<dynamic>? ?? const [])) {
       final s = raw as Map<String, dynamic>;
@@ -318,14 +398,9 @@ class PrepData {
           packId: s['packId'] as String? ?? '',
           topics: [
             for (final traw in (s['topics'] as List<dynamic>? ?? const []))
-              PrepTopic(
-                id: (traw as Map<String, dynamic>)['id'] as String,
-                titleEn: traw['titleEn'] as String? ?? '',
-                titleUr:
-                    traw['titleUr'] as String? ??
-                    (traw['titleEn'] as String? ?? ''),
-                questionCount: traw['questionCount'] as int? ?? 0,
-                packId: s['packId'] as String? ?? '',
+              topicFrom(
+                traw as Map<String, dynamic>,
+                s['packId'] as String? ?? '',
               ),
           ],
         ),
@@ -343,6 +418,10 @@ class PrepData {
         questionCount: p['questionCount'] as int? ?? 0,
         packId: p['packId'] as String? ?? '',
         isSet: isSet,
+        date: p['date'] as String?,
+        postId: p['postId'] as String?,
+        isDatedPaper: p['isDatedPaper'] as bool? ?? !isSet,
+        titleUr: p['titleUr'] as String?,
       );
     }
 
@@ -361,7 +440,10 @@ class PrepData {
           setMap['departmentId'] ??= d['id'];
           setMap['postTitle'] ??= post['titleEn'];
           setMap['packId'] ??= d['packId'];
-          final set = paperFrom(setMap, isSet: setMap['year'] == null);
+          final set = paperFrom(
+            setMap,
+            isSet: !(setMap['isDatedPaper'] as bool? ?? false),
+          );
           sets.add(set);
           allSets.add(set);
         }
@@ -369,10 +451,23 @@ class PrepData {
           PrepPost(
             id: post['id'] as String,
             titleEn: post['titleEn'] as String? ?? '',
+            titleUr: post['titleUr'] as String?,
             questionCount: post['questionCount'] as int? ?? 0,
             sets: sets,
+            paperCount: post['paperCount'] as int?,
+            services: ((post['services'] as List<dynamic>?) ?? const [])
+                .cast<String>(),
           ),
         );
+      }
+      final practiceSets = <PrepPaper>[];
+      for (final sraw in (d['practiceSets'] as List<dynamic>? ?? const [])) {
+        final setMap = Map<String, dynamic>.from(sraw as Map<String, dynamic>);
+        setMap['departmentId'] ??= d['id'];
+        setMap['packId'] ??= d['packId'];
+        final set = paperFrom(setMap, isSet: true);
+        practiceSets.add(set);
+        allSets.add(set);
       }
       departments.add(
         PrepDepartment(
@@ -382,6 +477,7 @@ class PrepData {
           questionCount: d['questionCount'] as int? ?? 0,
           packId: d['packId'] as String? ?? '',
           posts: posts,
+          practiceSets: practiceSets,
         ),
       );
     }
@@ -402,12 +498,17 @@ class PrepData {
       final p = raw as Map<String, dynamic>;
       final subject = subjectMap[p['subjectId']];
       if (subject == null) continue;
-      for (final topic in subject.topics) {
-        if (topic.id == p['topicId']) {
-          popular.add(TopicRef(subject: subject, topic: topic));
-          break;
+      PrepTopic? findTopic(List<PrepTopic> topics) {
+        for (final topic in topics) {
+          if (topic.id == p['topicId']) return topic;
+          final nested = findTopic(topic.subtopics);
+          if (nested != null) return nested;
         }
+        return null;
       }
+
+      final found = findTopic(subject.topics);
+      if (found != null) popular.add(TopicRef(subject: subject, topic: found));
     }
 
     return PrepData(
@@ -421,6 +522,8 @@ class PrepData {
           PackInfo.fromJson(raw as Map<String, dynamic>),
       ],
       syllabus: syllabus,
+      idMigration: ((json['idMigration'] as Map<String, dynamic>?) ?? const {})
+          .map((k, v) => MapEntry(k, '$v')),
     );
   }
 
@@ -433,6 +536,7 @@ class PrepData {
   final List<TopicRef> popularTopics;
   final List<PackInfo> packs;
   final List<SyllabusEntry> syllabus;
+  final Map<String, String> idMigration;
   final Map<String, PrepSubject> subjectById;
   final Map<String, PackInfo> packById;
 
@@ -456,11 +560,16 @@ class PrepData {
         for (final id in (set['q'] as List<dynamic>? ?? const [])) '$id',
       ];
     }
-    for (final subject in subjects) {
-      for (final topic in subject.topics) {
+    void wireTopics(List<PrepTopic> topics) {
+      for (final topic in topics) {
         final ids = setIds[topic.id];
         if (ids != null) topic.questionIds = ids;
+        wireTopics(topic.subtopics);
       }
+    }
+
+    for (final subject in subjects) {
+      wireTopics(subject.topics);
     }
     for (final paper in papers) {
       final ids = setIds[paper.id];
@@ -476,22 +585,46 @@ class PrepData {
         .toList(growable: false);
   }
 
-  List<TopicRef> get allTopics => [
-    for (final subject in subjects)
-      for (final topic in subject.topics)
-        TopicRef(subject: subject, topic: topic),
-  ];
+  List<TopicRef> get allTopics {
+    final refs = <TopicRef>[];
+    void add(PrepSubject subject, List<PrepTopic> topics) {
+      for (final topic in topics) {
+        refs.add(TopicRef(subject: subject, topic: topic));
+        add(subject, topic.subtopics);
+      }
+    }
+
+    for (final subject in subjects) {
+      add(subject, subject.topics);
+    }
+    return refs;
+  }
+
+  String migrateId(String id) => idMigration[id] ?? id;
+
+  List<PrepPaper> get recentPapers {
+    final dated = datedPapers.toList()
+      ..sort((a, b) {
+        final byDate = (b.dateValue ?? DateTime(b.year ?? 0)).compareTo(
+          a.dateValue ?? DateTime(a.year ?? 0),
+        );
+        return byDate != 0 ? byDate : a.title.compareTo(b.title);
+      });
+    return dated;
+  }
 
   TopicRef? topicRefById(String topicId) {
+    final migrated = migrateId(topicId);
     for (final ref in allTopics) {
-      if (ref.topic.id == topicId) return ref;
+      if (ref.topic.id == migrated) return ref;
     }
     return null;
   }
 
   PrepPaper? paperById(String id) {
+    final migrated = migrateId(id);
     for (final p in papers) {
-      if (p.id == id) return p;
+      if (p.id == migrated) return p;
     }
     return null;
   }
@@ -512,7 +645,77 @@ class PrepData {
   }
 
   List<PrepPaper> get datedPapers =>
-      papers.where((p) => !p.isSet && p.year != null).toList();
+      papers.where((p) => p.isDatedPaper && p.year != null).toList();
+}
+
+enum TimerMode { auto, on, off }
+
+/// User test options (approved 2026-12-22). Count 0 means full paper/set.
+class TestSettings {
+  const TestSettings({
+    this.questionCount = 25,
+    this.timerMode = TimerMode.auto,
+    this.secondsPerQuestion = 60,
+    this.negativeMarking = false,
+    this.negativeDeduction = 0.25,
+    this.shuffleQuestions = false,
+    this.shuffleOptions = false,
+  });
+
+  factory TestSettings.fromJson(Map<String, dynamic> json) => TestSettings(
+    questionCount: json['count'] as int? ?? 25,
+    timerMode: TimerMode.values.firstWhere(
+      (e) => e.name == json['timerMode'],
+      orElse: () => TimerMode.auto,
+    ),
+    secondsPerQuestion: json['secondsPerQuestion'] as int? ?? 60,
+    negativeMarking: json['negative'] as bool? ?? false,
+    negativeDeduction: (json['deduction'] as num?)?.toDouble() ?? 0.25,
+    shuffleQuestions: json['shuffleQuestions'] as bool? ?? false,
+    shuffleOptions: json['shuffleOptions'] as bool? ?? false,
+  );
+
+  final int questionCount;
+  final TimerMode timerMode;
+  final int secondsPerQuestion;
+  final bool negativeMarking;
+  final double negativeDeduction;
+  final bool shuffleQuestions;
+  final bool shuffleOptions;
+
+  bool timerFor(TestStyle style) => switch (timerMode) {
+    TimerMode.on => true,
+    TimerMode.off => false,
+    TimerMode.auto => style != TestStyle.instant,
+  };
+
+  TestSettings copyWith({
+    int? questionCount,
+    TimerMode? timerMode,
+    int? secondsPerQuestion,
+    bool? negativeMarking,
+    double? negativeDeduction,
+    bool? shuffleQuestions,
+    bool? shuffleOptions,
+  }) => TestSettings(
+    questionCount: questionCount ?? this.questionCount,
+    timerMode: timerMode ?? this.timerMode,
+    secondsPerQuestion: secondsPerQuestion ?? this.secondsPerQuestion,
+    negativeMarking: negativeMarking ?? this.negativeMarking,
+    negativeDeduction: negativeDeduction ?? this.negativeDeduction,
+    shuffleQuestions: shuffleQuestions ?? this.shuffleQuestions,
+    shuffleOptions: shuffleOptions ?? this.shuffleOptions,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'count': questionCount,
+    'timerMode': timerMode.name,
+    'secondsPerQuestion': secondsPerQuestion,
+    'negative': negativeMarking,
+    'deduction': negativeDeduction,
+    'shuffleQuestions': shuffleQuestions,
+    'shuffleOptions': shuffleOptions,
+  };
 }
 
 class TestConfig {
@@ -523,6 +726,7 @@ class TestConfig {
     required this.style,
     required this.sourceType,
     required this.duration,
+    this.settings = const TestSettings(),
   });
 
   final String title;
@@ -531,9 +735,111 @@ class TestConfig {
   final TestStyle style;
   final ContentSourceType sourceType;
   final Duration duration;
+  final TestSettings settings;
 
   bool get isAssessment =>
       style == TestStyle.omr || style == TestStyle.fullPaper;
+  bool get timerEnabled => settings.timerFor(style);
+}
+
+/// Persisted pause/resume state. Questions are stored in full so resume
+/// works after app restart even if their pack is not loaded yet.
+class InProgressTest {
+  const InProgressTest({
+    required this.title,
+    required this.subtitle,
+    required this.style,
+    required this.sourceType,
+    required this.settings,
+    required this.questions,
+    required this.answers,
+    required this.marked,
+    required this.current,
+    required this.remainingSeconds,
+    required this.elapsedSeconds,
+    required this.savedAtMillis,
+    this.instantResults = const {},
+  });
+
+  factory InProgressTest.fromJson(Map<String, dynamic> json) {
+    Map<int, int> intMap(dynamic raw) => {
+      for (final e in ((raw as Map<String, dynamic>?) ?? const {}).entries)
+        int.parse(e.key): e.value as int,
+    };
+    return InProgressTest(
+      title: json['title'] as String? ?? '',
+      subtitle: json['subtitle'] as String? ?? '',
+      style: TestStyle.values.firstWhere(
+        (e) => e.name == json['style'],
+        orElse: () => TestStyle.instant,
+      ),
+      sourceType: ContentSourceType.values.firstWhere(
+        (e) => e.name == json['sourceType'],
+        orElse: () => ContentSourceType.custom,
+      ),
+      settings: TestSettings.fromJson(
+        (json['settings'] as Map<String, dynamic>?) ?? const {},
+      ),
+      questions: [
+        for (final raw in (json['questions'] as List<dynamic>? ?? const []))
+          PrepQuestion.fromPackJson(raw as Map<String, dynamic>),
+      ],
+      answers: intMap(json['answers']),
+      marked: ((json['marked'] as List<dynamic>?) ?? const [])
+          .map((e) => e as int)
+          .toSet(),
+      current: json['current'] as int? ?? 0,
+      remainingSeconds: json['remainingSeconds'] as int? ?? 0,
+      elapsedSeconds: json['elapsedSeconds'] as int? ?? 0,
+      savedAtMillis: json['savedAtMillis'] as int? ?? 0,
+      instantResults: {
+        for (final e
+            in ((json['instantResults'] as Map<String, dynamic>?) ?? const {})
+                .entries)
+          int.parse(e.key): e.value as bool,
+      },
+    );
+  }
+
+  final String title;
+  final String subtitle;
+  final TestStyle style;
+  final ContentSourceType sourceType;
+  final TestSettings settings;
+  final List<PrepQuestion> questions;
+  final Map<int, int> answers;
+  final Set<int> marked;
+  final int current;
+  final int remainingSeconds;
+  final int elapsedSeconds;
+  final int savedAtMillis;
+  final Map<int, bool> instantResults;
+
+  TestConfig toConfig() => TestConfig(
+    title: title,
+    subtitle: subtitle,
+    questions: questions,
+    style: style,
+    sourceType: sourceType,
+    duration: Duration(seconds: remainingSeconds),
+    settings: settings,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'title': title,
+    'subtitle': subtitle,
+    'style': style.name,
+    'sourceType': sourceType.name,
+    'settings': settings.toJson(),
+    'questions': questions.map((q) => q.toStoredJson()).toList(),
+    'answers': answers.map((k, v) => MapEntry('$k', v)),
+    'marked': marked.toList()..sort(),
+    'current': current,
+    'remainingSeconds': remainingSeconds,
+    'elapsedSeconds': elapsedSeconds,
+    'savedAtMillis': savedAtMillis,
+    'instantResults': instantResults.map((k, v) => MapEntry('$k', v)),
+  };
 }
 
 class WrongAnswer {

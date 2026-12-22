@@ -7,6 +7,7 @@ import 'results_screen.dart';
 import 'test_engine.dart';
 import 'test_screens.dart';
 import 'theme.dart';
+import 'widgets.dart';
 
 /// Opens the method chooser (ٹیسٹ کا طریقہ چنیں, design p18) for a question set.
 void showMethodChooser(
@@ -35,18 +36,30 @@ TestConfig configFor(
   required List<PrepQuestion> questions,
   required TestStyle style,
   required ContentSourceType sourceType,
+  TestSettings? settings,
 }) {
+  final effective = settings ?? c.testSettings;
+  final prepared = prepareTestQuestions(
+    questions,
+    style: style,
+    settings: effective,
+    seed: DateTime.now().millisecondsSinceEpoch,
+  );
   return TestConfig(
     title: title,
     subtitle: title,
-    questions: questions,
+    questions: prepared,
     style: style,
     sourceType: sourceType,
-    duration: durationForQuestionCount(questions.length),
+    duration: durationForQuestionCount(
+      prepared.length,
+      secondsPerQuestion: effective.secondsPerQuestion,
+    ),
+    settings: effective,
   );
 }
 
-class MethodChooserScreen extends StatelessWidget {
+class MethodChooserScreen extends StatefulWidget {
   const MethodChooserScreen({
     super.key,
     required this.controller,
@@ -61,9 +74,36 @@ class MethodChooserScreen extends StatelessWidget {
   final ContentSourceType sourceType;
 
   @override
+  State<MethodChooserScreen> createState() => _MethodChooserScreenState();
+}
+
+class _MethodChooserScreenState extends State<MethodChooserScreen> {
+  late TestSettings settings = widget.controller.testSettings;
+
+  PrepController get controller => widget.controller;
+  String get title => widget.title;
+  List<PrepQuestion> get questions => widget.questions;
+  ContentSourceType get sourceType => widget.sourceType;
+
+  Future<void> _update(TestSettings value) async {
+    setState(() => settings = value);
+    await controller.setTestSettings(value);
+  }
+
+  int _availableFor(TestStyle style) => style == TestStyle.omr
+      ? questions.where((q) => q.options.length == 4).length
+      : questions.length;
+
+  int _countFor(TestStyle style) =>
+      cappedQuestionCount(_availableFor(style), settings.questionCount);
+
+  @override
   Widget build(BuildContext context) {
     final c = controller;
-    final minutes = durationForQuestionCount(questions.length).inMinutes;
+    final minutes = durationForQuestionCount(
+      _countFor(TestStyle.omr),
+      secondsPerQuestion: settings.secondsPerQuestion,
+    ).inMinutes;
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -99,13 +139,17 @@ class MethodChooserScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 14),
+            _optionsCard(c),
+            const SizedBox(height: 12),
             _methodCard(
               context,
               number: 1,
               color: PrepColors.navyBright,
               name: c.s.omrName,
               desc: c.s.omrDesc,
-              meta: c.s.omrMeta(minutes),
+              meta: settings.timerFor(TestStyle.omr)
+                  ? c.s.omrMeta(minutes)
+                  : c.s.noTimer,
               style: TestStyle.omr,
             ),
             _methodCard(
@@ -114,7 +158,14 @@ class MethodChooserScreen extends StatelessWidget {
               color: PrepColors.greenBright,
               name: c.s.instantName,
               desc: c.s.instantDesc,
-              meta: c.s.noTimer,
+              meta: settings.timerFor(TestStyle.instant)
+                  ? c.s.omrMeta(
+                      durationForQuestionCount(
+                        _countFor(TestStyle.instant),
+                        secondsPerQuestion: settings.secondsPerQuestion,
+                      ).inMinutes,
+                    )
+                  : c.s.noTimer,
               style: TestStyle.instant,
             ),
             _methodCard(
@@ -123,7 +174,14 @@ class MethodChooserScreen extends StatelessWidget {
               color: PrepColors.purple,
               name: c.s.paperName,
               desc: c.s.paperDesc,
-              meta: c.s.paperMeta(minutes),
+              meta: settings.timerFor(TestStyle.fullPaper)
+                  ? c.s.paperMeta(
+                      durationForQuestionCount(
+                        _countFor(TestStyle.fullPaper),
+                        secondsPerQuestion: settings.secondsPerQuestion,
+                      ).inMinutes,
+                    )
+                  : c.s.noTimer,
               style: TestStyle.fullPaper,
             ),
           ],
@@ -147,11 +205,7 @@ class MethodChooserScreen extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: () {
-          // Real OMR sheet has 4 bubbles: OMR draws 4-option questions only.
-          final pool = style == TestStyle.omr
-              ? questions.where((q) => q.options.length == 4).toList()
-              : questions;
-          if (pool.isEmpty) {
+          if (_availableFor(style) == 0) {
             ScaffoldMessenger.of(context)
                 .showSnackBar(SnackBar(content: Text(c.s.noResults)));
             return;
@@ -162,9 +216,10 @@ class MethodChooserScreen extends StatelessWidget {
             configFor(
               c,
               title: title,
-              questions: pool,
+              questions: questions,
               style: style,
               sourceType: sourceType,
+              settings: settings,
             ),
           );
         },
@@ -230,6 +285,119 @@ class MethodChooserScreen extends StatelessWidget {
       ),
     );
   }
+
+  Widget _optionsCard(PrepController c) {
+    Widget label(String text) => Padding(
+      padding: const EdgeInsets.only(top: 12, bottom: 6),
+      child: Text(
+        text,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900),
+      ),
+    );
+    return Card(
+      key: const Key('test-options'),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              c.s.testOptions,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
+            ),
+            label(c.s.questionCount),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final n in [25, 50, 100, 0])
+                  PrepChoiceChip(
+                    label: n == 0 ? c.s.fullPaper : '$n',
+                    selected: settings.questionCount == n,
+                    onSelected: (_) =>
+                        _update(settings.copyWith(questionCount: n)),
+                  ),
+              ],
+            ),
+            label(c.s.timer),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final mode in TimerMode.values)
+                  PrepChoiceChip(
+                    label: switch (mode) {
+                      TimerMode.auto => c.s.timerAuto,
+                      TimerMode.on => c.s.on,
+                      TimerMode.off => c.s.off,
+                    },
+                    selected: settings.timerMode == mode,
+                    onSelected: (_) =>
+                        _update(settings.copyWith(timerMode: mode)),
+                  ),
+              ],
+            ),
+            label(c.s.secondsPerQuestion),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final sec in [30, 45, 60, 90])
+                  PrepChoiceChip(
+                    label: '$sec',
+                    selected: settings.secondsPerQuestion == sec,
+                    onSelected: (_) =>
+                        _update(settings.copyWith(secondsPerQuestion: sec)),
+                  ),
+              ],
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                c.s.negativeMarking,
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+              value: settings.negativeMarking,
+              onChanged: (v) => _update(settings.copyWith(negativeMarking: v)),
+            ),
+            if (settings.negativeMarking) ...[
+              label(c.s.deductionPerWrong),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final d in [0.25, 0.5, 1.0])
+                    PrepChoiceChip(
+                      label: '$d',
+                      selected: settings.negativeDeduction == d,
+                      onSelected: (_) =>
+                          _update(settings.copyWith(negativeDeduction: d)),
+                    ),
+                ],
+              ),
+            ],
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                c.s.shuffleQuestions,
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+              value: settings.shuffleQuestions,
+              onChanged: (v) => _update(settings.copyWith(shuffleQuestions: v)),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                c.s.shuffleOptions,
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+              value: settings.shuffleOptions,
+              onChanged: (v) => _update(settings.copyWith(shuffleOptions: v)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// پریکٹس tab (design p17).
@@ -256,6 +424,40 @@ class PracticeTab extends StatelessWidget {
               style: const TextStyle(fontSize: 12, color: PrepColors.muted),
             ),
             const SizedBox(height: 14),
+            if (c.inProgressTest != null) ...[
+              Card(
+                key: const Key('resume-test-card'),
+                color: PrepColors.goldSoft,
+                child: ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: PrepColors.navy,
+                    child: Icon(Icons.play_arrow, color: Colors.white),
+                  ),
+                  title: Text(
+                    '${c.s.pausedTest}: ${c.inProgressTest!.title}',
+                    style: const TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                  subtitle: Text(
+                    c.s.pausedSub(
+                      c.inProgressTest!.answers.length,
+                      c.inProgressTest!.questions.length,
+                    ),
+                  ),
+                  trailing: IconButton(
+                    tooltip: c.s.discardTest,
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => c.clearInProgressTest(),
+                  ),
+                  onTap: () => startTest(
+                    context,
+                    c,
+                    c.inProgressTest!.toConfig(),
+                    resume: c.inProgressTest,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             InkWell(
               borderRadius: BorderRadius.circular(16),
               onTap: () => Navigator.of(context).push(
@@ -516,7 +718,16 @@ class _CustomTestScreenState extends State<CustomTestScreen> {
               children: [
                 for (final subject in c.data.subjects)
                   FilterChip(
-                    label: Text(c.s.subjectName(subject)),
+                    label: Text(
+                      c.s.subjectName(subject),
+                      style: const TextStyle(
+                        color: PrepColors.ink,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    backgroundColor: Colors.white,
+                    selectedColor: PrepColors.greenSoft,
+                    checkmarkColor: PrepColors.green,
                     selected: subjectIds.contains(subject.id),
                     onSelected: (selected) => setState(() {
                       if (selected) {
@@ -543,7 +754,16 @@ class _CustomTestScreenState extends State<CustomTestScreen> {
               children: [
                 for (final ref in topics)
                   FilterChip(
-                    label: Text(c.s.topicName(ref.topic)),
+                    label: Text(
+                      c.s.topicName(ref.topic),
+                      style: const TextStyle(
+                        color: PrepColors.ink,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    backgroundColor: Colors.white,
+                    selectedColor: PrepColors.greenSoft,
+                    checkmarkColor: PrepColors.green,
                     selected: topicIds.contains(ref.topic.id),
                     onSelected: (selected) => setState(() {
                       if (selected) {
@@ -565,8 +785,8 @@ class _CustomTestScreenState extends State<CustomTestScreen> {
               spacing: 8,
               children: [
                 for (final n in [10, 25, 50, 100])
-                  ChoiceChip(
-                    label: Text('$n'),
+                  PrepChoiceChip(
+                    label: '$n',
                     selected: count == n,
                     onSelected: (_) => setState(() => count = n),
                   ),
@@ -600,15 +820,15 @@ class _CustomTestScreenState extends State<CustomTestScreen> {
                   topicIds: topicIds,
                 );
                 if (freshPool.isEmpty) return;
+                await c.setTestSettings(
+                  c.testSettings.copyWith(questionCount: count),
+                );
+                if (!context.mounted) return;
                 showMethodChooser(
                   context,
                   c,
                   title: c.s.customTest,
-                  questions: createTestQuestions(
-                    freshPool,
-                    count,
-                    seed: DateTime.now().millisecondsSinceEpoch,
-                  ),
+                  questions: freshPool,
                   sourceType: ContentSourceType.custom,
                 );
               },

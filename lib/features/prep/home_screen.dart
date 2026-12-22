@@ -9,6 +9,7 @@ import 'prep_controller.dart';
 import 'preps_screen.dart';
 import 'syllabus_screen.dart';
 import 'test_engine.dart';
+import 'test_screens.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -95,8 +96,7 @@ class _HomeTabState extends State<HomeTab> {
   Widget build(BuildContext context) {
     final c = widget.controller;
     final daily = dailyMockQuestions(c.data, DateTime.now());
-    final recent = [...c.data.datedPapers]
-      ..sort((a, b) => (b.year ?? 0).compareTo(a.year ?? 0));
+    final recent = c.data.recentPapers;
     final upcomingCount = c.data.syllabus.where((e) => e.upcoming).length;
 
     return ListView(
@@ -129,6 +129,36 @@ class _HomeTabState extends State<HomeTab> {
           SearchResults(controller: c, query: query)
         else ...[
           _continueCard(c),
+          if (c.inProgressTest != null) ...[
+            const SizedBox(height: 12),
+            Card(
+              key: const Key('home-resume-test'),
+              color: PrepColors.goldSoft,
+              child: ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: PrepColors.navy,
+                  child: Icon(Icons.play_arrow, color: Colors.white),
+                ),
+                title: Text(
+                  '${c.s.pausedTest}: ${c.inProgressTest!.title}',
+                  style: const TextStyle(fontWeight: FontWeight.w900),
+                ),
+                subtitle: Text(
+                  c.s.pausedSub(
+                    c.inProgressTest!.answers.length,
+                    c.inProgressTest!.questions.length,
+                  ),
+                ),
+                trailing: Text(c.s.resumeTest),
+                onTap: () => startTest(
+                  context,
+                  c,
+                  c.inProgressTest!.toConfig(),
+                  resume: c.inProgressTest,
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           InkWell(
             borderRadius: BorderRadius.circular(16),

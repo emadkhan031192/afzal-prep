@@ -1,258 +1,533 @@
 {
- "version": 2,
+ "version": 3,
  "packs": [
-  {
-   "id": "subject-islamic",
-   "kind": "subject",
-   "version": 2,
-   "titleEn": "Islamic Studies",
-   "titleUr": "اسلامیات",
-   "questionCount": 5592,
-   "file": "packs/subject-islamic.json.gz",
-   "gzipBytes": 1017591,
-   "sha256": "748d6f5f37edfa49e366008c61738cdc732488b2243f6040db7bdd21ffdb2dfc"
-  },
-  {
-   "id": "subject-urdu",
-   "kind": "subject",
-   "version": 2,
-   "titleEn": "Urdu",
-   "titleUr": "اردو",
-   "questionCount": 2605,
-   "file": "packs/subject-urdu.json.gz",
-   "gzipBytes": 313597,
-   "sha256": "d827fec27d1dea87638069dceb013d74af08ae8cb26234ffd64c9c961020cb6c"
-  },
   {
    "id": "subject-english",
    "kind": "subject",
-   "version": 2,
+   "version": 3,
    "titleEn": "English",
    "titleUr": "انگریزی",
    "questionCount": 16708,
    "file": "packs/subject-english.json.gz",
-   "gzipBytes": 1894423,
-   "sha256": "73b09bf8a2bed334cf79511b4152ce5464462dbed0fc0d662e5b0c6dc3a89a41"
+   "gzipBytes": 1944315,
+   "sha256": "6151116002bd7482a7807d5b6f4eee3776648d29d235bd7c523544158459b72d"
+  },
+  {
+   "id": "subject-urdu",
+   "kind": "subject",
+   "version": 3,
+   "titleEn": "Urdu",
+   "titleUr": "اردو",
+   "questionCount": 2605,
+   "file": "packs/subject-urdu.json.gz",
+   "gzipBytes": 316048,
+   "sha256": "f58f0361aee5631052e9caf3f5a8c3c0ba8e33aa02d144f72e957c4c524df1a7"
+  },
+  {
+   "id": "subject-islamic",
+   "kind": "subject",
+   "version": 3,
+   "titleEn": "Islamic Studies",
+   "titleUr": "اسلامیات",
+   "questionCount": 5592,
+   "file": "packs/subject-islamic.json.gz",
+   "gzipBytes": 1031517,
+   "sha256": "141c97e1583fbc1dd2dd323dc78649dd082bbd9043ea3201e357b9cf0a61e5a8"
   },
   {
    "id": "subject-pakistan_studies",
    "kind": "subject",
-   "version": 2,
+   "version": 3,
    "titleEn": "Pakistan Studies",
    "titleUr": "مطالعہ پاکستان",
-   "questionCount": 10429,
+   "questionCount": 10253,
    "file": "packs/subject-pakistan_studies.json.gz",
-   "gzipBytes": 2025912,
-   "sha256": "fda8285b2909ab31d995ee20ced61c57ec4c50b70a4ec4e0ce4719d8b41ed809"
+   "gzipBytes": 2020609,
+   "sha256": "c066e445984f672624c5f10c8e4ef259da24a92c73823e40c03fc02b4323ab24"
   },
   {
    "id": "subject-general_knowledge",
    "kind": "subject",
-   "version": 2,
+   "version": 3,
    "titleEn": "General Knowledge",
    "titleUr": "عمومی معلومات",
    "questionCount": 12430,
    "file": "packs/subject-general_knowledge.json.gz",
-   "gzipBytes": 2184893,
-   "sha256": "5771acb2a9654607de9316460a06536cbcf3016d16271f38d50256f9ea8176a8"
+   "gzipBytes": 2210206,
+   "sha256": "f1829a66effe6d1bff47e78b39b33ac2332e9f3dd67b5a66fce399dac35b0f15"
   },
   {
    "id": "subject-current_affairs",
    "kind": "subject",
-   "version": 2,
+   "version": 3,
    "titleEn": "Current Affairs",
    "titleUr": "حالات حاضرہ",
-   "questionCount": 4622,
+   "questionCount": 4165,
    "file": "packs/subject-current_affairs.json.gz",
-   "gzipBytes": 838885,
-   "sha256": "78704337e1ac3255c4687885de6d9f862b2b3fc010aba996c9d146f5deb9e0a7"
+   "gzipBytes": 751186,
+   "sha256": "635fa8b690ba50ef459e9ea48949901e2f9a13d0b6f47b6ee4ab83b6de987c29"
   },
   {
    "id": "subject-everyday_science",
    "kind": "subject",
-   "version": 2,
+   "version": 3,
    "titleEn": "Everyday Science",
    "titleUr": "روزمرہ سائنس",
    "questionCount": 16328,
    "file": "packs/subject-everyday_science.json.gz",
-   "gzipBytes": 2896516,
-   "sha256": "a1bb3d1297968bc60cbae6f2c7f661f6c7127c8c9a4bcf13b2e1d3922b2160c5"
+   "gzipBytes": 2947402,
+   "sha256": "0b710dfb985bb7ea79f073c5f3a1f34cae47b764cf68927622073cde3db61350"
   },
   {
    "id": "subject-general_science",
    "kind": "subject",
-   "version": 2,
+   "version": 3,
    "titleEn": "General Science",
    "titleUr": "جنرل سائنس",
    "questionCount": 1897,
    "file": "packs/subject-general_science.json.gz",
-   "gzipBytes": 344300,
-   "sha256": "e6d6f203df95308ae9ef417133aca76d9f95bb428b3e004b2bd3249a84bab8ef"
+   "gzipBytes": 348556,
+   "sha256": "70232ab271fb670bbf40946293048421f9531868b023e88367dea86e9adbf6fb"
   },
   {
    "id": "subject-mathematics",
    "kind": "subject",
-   "version": 2,
+   "version": 3,
    "titleEn": "Mathematics",
    "titleUr": "ریاضی",
    "questionCount": 9331,
    "file": "packs/subject-mathematics.json.gz",
-   "gzipBytes": 1093843,
-   "sha256": "61364e95de36e6ac05754c22f3f514ef073cf01e21f3b4a171c6abeaae29191c"
+   "gzipBytes": 1117231,
+   "sha256": "560c36841928086ce6544ccf63d82df229446106944b826000933529cd9195ad"
   },
   {
    "id": "subject-computer",
    "kind": "subject",
-   "version": 2,
+   "version": 3,
    "titleEn": "Computer",
    "titleUr": "کمپیوٹر",
    "questionCount": 4873,
    "file": "packs/subject-computer.json.gz",
-   "gzipBytes": 783660,
-   "sha256": "757a8af8daa8b408f9c1c2180db255b12ab6c7fe186f50ca37e80353623191b0"
+   "gzipBytes": 795420,
+   "sha256": "9b66fd6496c4aa4e88af48dc934fb2204e5365e5d5a1e17380b96d61296b5131"
   },
   {
    "id": "subject-intelligence",
    "kind": "subject",
-   "version": 2,
+   "version": 3,
    "titleEn": "Verbal & Non-Verbal Intelligence",
    "titleUr": "ذہنی آزمائش",
    "questionCount": 1475,
    "file": "packs/subject-intelligence.json.gz",
-   "gzipBytes": 196112,
-   "sha256": "6207a7d022ed7fa64aa09955fa7436f126f83ee502e5e119e1b2324fdddc8a49"
+   "gzipBytes": 199279,
+   "sha256": "198bd14c41592861cc36406ddb6e021f53248cc3743d4f81ec93dd76a2f71cbb"
   },
   {
    "id": "subject-pedagogy",
    "kind": "subject",
-   "version": 2,
+   "version": 3,
    "titleEn": "Pedagogy",
    "titleUr": "تدریسیات",
    "questionCount": 4287,
    "file": "packs/subject-pedagogy.json.gz",
-   "gzipBytes": 737568,
-   "sha256": "af4cda50219bbd1d8839cb5136fa2063e5754d112d8f5d607521d49fc120d4f3"
+   "gzipBytes": 737689,
+   "sha256": "fd9daeb33b9935f47a249464293774d6896a45a916550efc1a8a47052635a659"
   },
   {
    "id": "subject-nursing",
    "kind": "subject",
-   "version": 2,
+   "version": 3,
    "titleEn": "Nursing",
    "titleUr": "نرسنگ",
    "questionCount": 691,
    "file": "packs/subject-nursing.json.gz",
-   "gzipBytes": 110413,
-   "sha256": "b65cd0ba7421804cc763984c184bb187edb265784f5a915683d479f43d2b7db9"
+   "gzipBytes": 112082,
+   "sha256": "ea4e4b59e82e96ac249234b88a14512fd5af4f2a3fc1878b829c27ddd9a8051f"
   },
   {
    "id": "subject-general",
    "kind": "subject",
-   "version": 2,
+   "version": 3,
    "titleEn": "General",
    "titleUr": "عمومی",
    "questionCount": 14867,
    "file": "packs/subject-general.json.gz",
-   "gzipBytes": 2789730,
-   "sha256": "6c4ef7ff6aca709391521cd422d5a40f614ace9f0c53580da614e278116189d1"
+   "gzipBytes": 2795871,
+   "sha256": "ab38b1f21e3aad5b0cf5abb7838f3c08c8a01d7a4b58cec2fe91d44873b68ab3"
   },
   {
    "id": "dept-police",
    "kind": "department",
-   "version": 2,
+   "version": 3,
    "titleEn": "Police",
    "titleUr": "پولیس",
-   "questionCount": 10906,
+   "questionCount": 10941,
    "file": "packs/dept-police.json.gz",
-   "gzipBytes": 1924875,
-   "sha256": "07f158d3b51a93d58edea2de84a69769b46445cee0e0ba038eea2cf42c392cba"
+   "gzipBytes": 1933746,
+   "sha256": "c6905307332ec1efd4061f32cd059808665643aa9a6984b4c9eddc43274e8cc9"
   },
   {
    "id": "dept-education",
    "kind": "department",
-   "version": 2,
+   "version": 3,
    "titleEn": "Education",
    "titleUr": "تعلیم",
-   "questionCount": 21462,
+   "questionCount": 21480,
    "file": "packs/dept-education.json.gz",
-   "gzipBytes": 3738596,
-   "sha256": "189c19133c0df657f3a85b2e2369a259bd56158d853ebd56d366c84f4b43d3ab"
+   "gzipBytes": 3743819,
+   "sha256": "97a09e14d94e8550562ee4cecfbdc8115807a436a011b8fef190df57bf5bceb9"
   },
   {
    "id": "dept-health",
    "kind": "department",
-   "version": 2,
+   "version": 3,
    "titleEn": "Health",
    "titleUr": "صحت",
-   "questionCount": 6120,
+   "questionCount": 6715,
    "file": "packs/dept-health.json.gz",
-   "gzipBytes": 1096852,
-   "sha256": "56b57c3840c6bc446ab747a519543e3a7b9739b2ec9ff5a32729f8d32db5fe55"
+   "gzipBytes": 1215264,
+   "sha256": "00b3316f290a4dc5803420c9aa4e015995296ff62d78471f1128a396afa6b3ca"
   },
   {
    "id": "dept-revenue",
    "kind": "department",
-   "version": 2,
+   "version": 3,
    "titleEn": "Revenue",
    "titleUr": "محکمہ مال",
    "questionCount": 6083,
    "file": "packs/dept-revenue.json.gz",
-   "gzipBytes": 1083695,
-   "sha256": "e108637821202031339c93ae786d1f717977f415a501616b0671472c53623178"
+   "gzipBytes": 1083965,
+   "sha256": "872583eefe5702787b22d2e5e4a2a8abb9f130601170c7276cd8c8dedecd8d2f"
   },
   {
    "id": "dept-judiciary",
    "kind": "department",
-   "version": 2,
+   "version": 3,
    "titleEn": "Judiciary",
    "titleUr": "عدلیہ",
    "questionCount": 5907,
    "file": "packs/dept-judiciary.json.gz",
-   "gzipBytes": 995168,
-   "sha256": "9134d46ef0de0fe21c7c1a96dfa7098ab789c09fef331f323e21ee75ed44acc2"
+   "gzipBytes": 995273,
+   "sha256": "5cd8d33a0a152a33da63fd8c508f291cdf4b7bb92dae73cac46e9c3a993afab8"
   },
   {
    "id": "dept-banks",
    "kind": "department",
-   "version": 2,
+   "version": 3,
    "titleEn": "Banks",
    "titleUr": "بینک",
    "questionCount": 1291,
    "file": "packs/dept-banks.json.gz",
-   "gzipBytes": 205691,
-   "sha256": "e329a4ec6a201afbd05715b8d45ea0a3ea2f68db7f2c63ece6562dc5e86ff02f"
+   "gzipBytes": 205812,
+   "sha256": "4bb13094d5f567ccdaace425530aee4d4ded3cbde979bc1106d5e16d5eae5c0c"
   },
   {
    "id": "dept-armed_forces",
    "kind": "department",
-   "version": 2,
+   "version": 3,
    "titleEn": "Armed Forces",
    "titleUr": "مسلح افواج",
-   "questionCount": 12724,
+   "questionCount": 12655,
    "file": "packs/dept-armed_forces.json.gz",
-   "gzipBytes": 2141744,
-   "sha256": "8d684539af48a840e45eee7796ee5dc7cb5f0b60a98f6f09bbcc0c56906b85f2"
+   "gzipBytes": 2133298,
+   "sha256": "b978a926bf43dc5f7cdd3197c2243650b6eaecb6db5ac7242906329daa02660c"
   },
   {
-   "id": "dept-other",
+   "id": "dept-other-ajkpsc",
    "kind": "department",
-   "version": 2,
-   "titleEn": "Other Departments",
-   "titleUr": "دیگر محکمے",
-   "questionCount": 66588,
-   "file": "packs/dept-other.json.gz",
-   "gzipBytes": 12271917,
-   "sha256": "eb661cde81af268035677497b0fb52e473352ded686244b542293bc36ff2c74c"
+   "version": 3,
+   "titleEn": "Other Departments — AJKPSC",
+   "titleUr": "دیگر محکمے — AJKPSC",
+   "questionCount": 200,
+   "file": "packs/dept-other-ajkpsc.json.gz",
+   "gzipBytes": 36545,
+   "sha256": "0cb77084075732f810bb2605434f051aa6710cc49b5550edbc603aad8d6161f9"
+  },
+  {
+   "id": "dept-other-ats",
+   "kind": "department",
+   "version": 3,
+   "titleEn": "Other Departments — ATS",
+   "titleUr": "دیگر محکمے — ATS",
+   "questionCount": 178,
+   "file": "packs/dept-other-ats.json.gz",
+   "gzipBytes": 27867,
+   "sha256": "6598fa8b7dad346b9affde7bffae82951f6b4ef6e86a75b74b80727bc77185f9"
+  },
+  {
+   "id": "dept-other-bpsc",
+   "kind": "department",
+   "version": 3,
+   "titleEn": "Other Departments — BPSC",
+   "titleUr": "دیگر محکمے — BPSC",
+   "questionCount": 1885,
+   "file": "packs/dept-other-bpsc.json.gz",
+   "gzipBytes": 356012,
+   "sha256": "d3916f03c5a2a2ab7ce662d843e4359d29350d58d596382f87087ad6892a90b8"
+  },
+  {
+   "id": "dept-other-css",
+   "kind": "department",
+   "version": 3,
+   "titleEn": "Other Departments — CSS",
+   "titleUr": "دیگر محکمے — CSS",
+   "questionCount": 1329,
+   "file": "packs/dept-other-css.json.gz",
+   "gzipBytes": 252986,
+   "sha256": "5863631add548f79fe1c1f2978cf1b45406b95732d309c29c140cb295957b94a"
+  },
+  {
+   "id": "dept-other-cts",
+   "kind": "department",
+   "version": 3,
+   "titleEn": "Other Departments — CTS",
+   "titleUr": "دیگر محکمے — CTS",
+   "questionCount": 565,
+   "file": "packs/dept-other-cts.json.gz",
+   "gzipBytes": 102158,
+   "sha256": "bb63ba37facac490801927f3e5bf84408290d9cc5d310b1f9833ddffd59bafd6"
+  },
+  {
+   "id": "dept-other-etea",
+   "kind": "department",
+   "version": 3,
+   "titleEn": "Other Departments — ETEA",
+   "titleUr": "دیگر محکمے — ETEA",
+   "questionCount": 8860,
+   "file": "packs/dept-other-etea.json.gz",
+   "gzipBytes": 1493155,
+   "sha256": "bd412ca0421b5a672f38912e621ec27aec7c3a03d7ca0f6f311e151c163a600a"
+  },
+  {
+   "id": "dept-other-fpsc-1",
+   "kind": "department",
+   "version": 3,
+   "titleEn": "Other Departments — FPSC",
+   "titleUr": "دیگر محکمے — FPSC",
+   "questionCount": 10193,
+   "file": "packs/dept-other-fpsc-1.json.gz",
+   "gzipBytes": 1808427,
+   "sha256": "d525c88acb0544b27fac476aca9abe4914b9f0393ec57455759d778b0d802309"
+  },
+  {
+   "id": "dept-other-fpsc-2",
+   "kind": "department",
+   "version": 3,
+   "titleEn": "Other Departments — FPSC",
+   "titleUr": "دیگر محکمے — FPSC",
+   "questionCount": 6830,
+   "file": "packs/dept-other-fpsc-2.json.gz",
+   "gzipBytes": 1279882,
+   "sha256": "56e1d41ec354e6b25a9120c9a6ae558108e184c56e0e4d10ae22904be67519fc"
+  },
+  {
+   "id": "dept-other-general-1",
+   "kind": "department",
+   "version": 3,
+   "titleEn": "Other Departments — General",
+   "titleUr": "دیگر محکمے — General",
+   "questionCount": 8028,
+   "file": "packs/dept-other-general-1.json.gz",
+   "gzipBytes": 1514986,
+   "sha256": "6af8c9924a78ae820d8626c44147f9fcda219f91967a4f7388289265a9037164"
+  },
+  {
+   "id": "dept-other-general-2",
+   "kind": "department",
+   "version": 3,
+   "titleEn": "Other Departments — General",
+   "titleUr": "دیگر محکمے — General",
+   "questionCount": 8664,
+   "file": "packs/dept-other-general-2.json.gz",
+   "gzipBytes": 1600319,
+   "sha256": "1d71bb75d367caffab44b25bc39b654f891555c5d15355f1b29d79895788b9b1"
+  },
+  {
+   "id": "dept-other-general-3",
+   "kind": "department",
+   "version": 3,
+   "titleEn": "Other Departments — General",
+   "titleUr": "دیگر محکمے — General",
+   "questionCount": 8401,
+   "file": "packs/dept-other-general-3.json.gz",
+   "gzipBytes": 1580784,
+   "sha256": "99477709e04347b1df16c63a371a07985146725370cc9c0e6a772a2713f60cd1"
+  },
+  {
+   "id": "dept-other-general-4",
+   "kind": "department",
+   "version": 3,
+   "titleEn": "Other Departments — General",
+   "titleUr": "دیگر محکمے — General",
+   "questionCount": 8613,
+   "file": "packs/dept-other-general-4.json.gz",
+   "gzipBytes": 1561763,
+   "sha256": "cdaa8ec54810d4d3551a761543ddf678912c35fff1fa876336bd36a2236a6677"
+  },
+  {
+   "id": "dept-other-general-5",
+   "kind": "department",
+   "version": 3,
+   "titleEn": "Other Departments — General",
+   "titleUr": "دیگر محکمے — General",
+   "questionCount": 8940,
+   "file": "packs/dept-other-general-5.json.gz",
+   "gzipBytes": 1597277,
+   "sha256": "92394d7dc0bb84c7f62e1388079d12579cb2f40a9b041de45b2a38b46c5dcc43"
+  },
+  {
+   "id": "dept-other-general-6",
+   "kind": "department",
+   "version": 3,
+   "titleEn": "Other Departments — General",
+   "titleUr": "دیگر محکمے — General",
+   "questionCount": 4717,
+   "file": "packs/dept-other-general-6.json.gz",
+   "gzipBytes": 829313,
+   "sha256": "fc7341567e674f19e03bff65a55f364701eedc662c6f2ac9999eeebb44aa3524"
+  },
+  {
+   "id": "dept-other-kppsc",
+   "kind": "department",
+   "version": 3,
+   "titleEn": "Other Departments — KPPSC",
+   "titleUr": "دیگر محکمے — KPPSC",
+   "questionCount": 165,
+   "file": "packs/dept-other-kppsc.json.gz",
+   "gzipBytes": 26036,
+   "sha256": "111eb2efcd3b15a75a04926a014b6db6ea48340a15868025ad2227139ef93d0f"
+  },
+  {
+   "id": "dept-other-nts",
+   "kind": "department",
+   "version": 3,
+   "titleEn": "Other Departments — NTS",
+   "titleUr": "دیگر محکمے — NTS",
+   "questionCount": 1928,
+   "file": "packs/dept-other-nts.json.gz",
+   "gzipBytes": 342337,
+   "sha256": "6e518d73dc800bda3450dd90b7301993c64063df3b23548603ecd23da7699006"
+  },
+  {
+   "id": "dept-other-ots",
+   "kind": "department",
+   "version": 3,
+   "titleEn": "Other Departments — OTS",
+   "titleUr": "دیگر محکمے — OTS",
+   "questionCount": 607,
+   "file": "packs/dept-other-ots.json.gz",
+   "gzipBytes": 111985,
+   "sha256": "717eea87ff70aee2a51b8bcac978272b940228240f9b213e50b558810fb8c9b5"
+  },
+  {
+   "id": "dept-other-pms",
+   "kind": "department",
+   "version": 3,
+   "titleEn": "Other Departments — PMS",
+   "titleUr": "دیگر محکمے — PMS",
+   "questionCount": 1546,
+   "file": "packs/dept-other-pms.json.gz",
+   "gzipBytes": 310322,
+   "sha256": "fbd738bf83110e3bdb5bbad60ea4e5df2aeac4202d5ee797b2bf04ae444e8978"
+  },
+  {
+   "id": "dept-other-ppsc-1",
+   "kind": "department",
+   "version": 3,
+   "titleEn": "Other Departments — PPSC",
+   "titleUr": "دیگر محکمے — PPSC",
+   "questionCount": 18370,
+   "file": "packs/dept-other-ppsc-1.json.gz",
+   "gzipBytes": 3313914,
+   "sha256": "46d682297cccfd0bccea5958106363db1e98bd68a472612d4542ee13ef963a3b"
+  },
+  {
+   "id": "dept-other-ppsc-2",
+   "kind": "department",
+   "version": 3,
+   "titleEn": "Other Departments — PPSC",
+   "titleUr": "دیگر محکمے — PPSC",
+   "questionCount": 17073,
+   "file": "packs/dept-other-ppsc-2.json.gz",
+   "gzipBytes": 3104341,
+   "sha256": "64e4570848b9cd999889dbe779dde799e3dafab32be59fc7c7a918ac3b7331ee"
+  },
+  {
+   "id": "dept-other-ppsc-3",
+   "kind": "department",
+   "version": 3,
+   "titleEn": "Other Departments — PPSC",
+   "titleUr": "دیگر محکمے — PPSC",
+   "questionCount": 7552,
+   "file": "packs/dept-other-ppsc-3.json.gz",
+   "gzipBytes": 1347894,
+   "sha256": "b0ece2ec386e3dfedaeefba4649fe53f79423439c028e86f2cff7ed70d2a2b65"
+  },
+  {
+   "id": "dept-other-ppsc-4",
+   "kind": "department",
+   "version": 3,
+   "titleEn": "Other Departments — PPSC",
+   "titleUr": "دیگر محکمے — PPSC",
+   "questionCount": 4796,
+   "file": "packs/dept-other-ppsc-4.json.gz",
+   "gzipBytes": 903124,
+   "sha256": "047e9a30381571a617335c9d50c75de1896a2c5c327e4c04f4608ddf8cf61ab0"
+  },
+  {
+   "id": "dept-other-pts",
+   "kind": "department",
+   "version": 3,
+   "titleEn": "Other Departments — PTS",
+   "titleUr": "دیگر محکمے — PTS",
+   "questionCount": 891,
+   "file": "packs/dept-other-pts.json.gz",
+   "gzipBytes": 161044,
+   "sha256": "e20c99af89565f7b8ad0bd785d0725d099e0d4983ea76b8aa0b7b9fc5cfbfb0e"
+  },
+  {
+   "id": "dept-other-spsc",
+   "kind": "department",
+   "version": 3,
+   "titleEn": "Other Departments — SPSC",
+   "titleUr": "دیگر محکمے — SPSC",
+   "questionCount": 6709,
+   "file": "packs/dept-other-spsc.json.gz",
+   "gzipBytes": 1277362,
+   "sha256": "8e4ee8f78009818544e98c3532e648147416ea36cf4aba2fb5e7f223830a571c"
+  },
+  {
+   "id": "dept-other-sts",
+   "kind": "department",
+   "version": 3,
+   "titleEn": "Other Departments — STS",
+   "titleUr": "دیگر محکمے — STS",
+   "questionCount": 5720,
+   "file": "packs/dept-other-sts.json.gz",
+   "gzipBytes": 939918,
+   "sha256": "0dd8f466fc0ac551b85aed427b001521d041ab99dbef9816d12bc7692d0bfadc"
+  },
+  {
+   "id": "dept-other-uts",
+   "kind": "department",
+   "version": 3,
+   "titleEn": "Other Departments — UTS",
+   "titleUr": "دیگر محکمے — UTS",
+   "questionCount": 228,
+   "file": "packs/dept-other-uts.json.gz",
+   "gzipBytes": 34670,
+   "sha256": "1055ab4d1cdbc398cad78faa8d85cb840a2badbbc7827bac0d7ab5bc0d91f72f"
   },
   {
    "id": "papers",
    "kind": "papers",
-   "version": 2,
+   "version": 3,
    "titleEn": "Past Papers",
    "titleUr": "ماضی کے پرچے",
    "questionCount": 7999,
    "file": "packs/papers.json.gz",
-   "gzipBytes": 1330668,
-   "sha256": "25257e4df47d6ea1d4d7047bd1ac152fb176dedcdd25616e6b3c626859306870"
+   "gzipBytes": 1332019,
+   "sha256": "17525a19dca9e66e64870f091c70d9df2f6956173d46e8895f0fd86edb355c23"
   }
  ]
 }

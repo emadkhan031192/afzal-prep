@@ -312,6 +312,52 @@ class S {
   String get feedbackNote =>
       t('افضل ای سروسز — 03161185662', 'Afzal E Services — 03161185662');
 
+  String get offeredPositions => t('پیش کردہ آسامیاں', 'Offered positions');
+  String get practiceSets => t('مشقی سیٹ', 'Practice sets');
+  String get papersAndSets => t('پرچے اور سیٹ', 'Papers and sets');
+  String papersSetsCount(int n) => t('$n پرچے/سیٹ', '$n papers/sets');
+  String get subtopics => t('ذیلی موضوعات', 'Subtopics');
+  String subtopicsCount(int n) => t('$n ذیلی موضوعات', '$n subtopics');
+  String get allTopicQuestions =>
+      t('موضوع کے تمام سوالات', 'All topic questions');
+  String get department => t('محکمہ', 'Department');
+  String get all => t('تمام', 'All');
+  String get filters => t('فلٹرز', 'Filters');
+  String get testOptions => t('ٹیسٹ کے اختیارات', 'Test options');
+  String get fullPaper => t('مکمل پرچہ', 'Full paper');
+  String get timer => t('ٹائمر', 'Timer');
+  String get timerAuto => t('خودکار', 'Auto');
+  String get on => t('آن', 'On');
+  String get off => t('آف', 'Off');
+  String get secondsPerQuestion =>
+      t('فی سوال وقت (سیکنڈ)', 'Time per question (seconds)');
+  String get negativeMarking => t('منفی نمبر', 'Negative marking');
+  String get deductionPerWrong =>
+      t('فی غلط جواب کٹوتی', 'Deduction per wrong answer');
+  String get shuffleQuestions =>
+      t('سوالات کی ترتیب بدلیں', 'Shuffle questions');
+  String get shuffleOptions => t('اختیارات کی ترتیب بدلیں', 'Shuffle options');
+  String get pauseTest => t('ٹیسٹ روکیں', 'Pause test');
+  String get resumeTest => t('ٹیسٹ جاری رکھیں', 'Resume test');
+  String get pausedTest => t('رکا ہوا ٹیسٹ', 'Paused test');
+  String pausedSub(int answered, int total) =>
+      t('$answered / $total جواب دیے گئے', '$answered / $total answered');
+  String get discardTest => t('ٹیسٹ ختم کریں', 'Discard test');
+  String get leaveTestTitle => t('ٹیسٹ چھوڑیں؟', 'Leave test?');
+  String get leaveTestBody => t(
+    'آپ بعد میں یہیں سے جاری رکھ سکتے ہیں۔',
+    'You can resume from exactly here later.',
+  );
+  String get reviewFlagged => t('نشان زدہ دیکھیں', 'Review flagged');
+  String flaggedCount(int n) => t('$n نشان زدہ', '$n flagged');
+  String get noFlagged => t('کوئی نشان زدہ سوال نہیں', 'No flagged questions');
+  String get grossMarks => t('کل نمبر', 'Gross marks');
+  String get netMarks => t('خالص نمبر', 'Net marks');
+  String get deducted => t('کٹوتی', 'Deducted');
+  String formatMarks(double value) => value == value.roundToDouble()
+      ? '${value.toInt()}'
+      : value.toStringAsFixed(2);
+
   String subjectName(PrepSubject s) => ur ? s.nameUr : s.nameEn;
   String topicName(PrepTopic topic) => ur ? topic.titleUr : topic.titleEn;
 }

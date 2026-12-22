@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'calculators_screen.dart';
 import 'content_screens.dart';
 import 'models.dart';
 import 'practice_screen.dart';
 import 'prep_controller.dart';
-import 'syllabus_screen.dart';
 import 'test_engine.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -100,7 +98,11 @@ class _PrepsTabState extends State<PrepsTab> {
             ),
             const SizedBox(height: 14),
             if (query.trim().isNotEmpty)
-              SearchResults(controller: c, query: query)
+              SearchResults(
+                controller: c,
+                query: query,
+                scope: tab == 2 ? SearchScope.byPost : SearchScope.global,
+              )
             else if (tab == 0)
               _subjectGrid(c)
             else if (tab == 1)
@@ -441,8 +443,6 @@ class _PrepsTabState extends State<PrepsTab> {
 
   Widget _byPost(PrepController c) {
     final services = c.data.services;
-    final recent = [...c.data.datedPapers]
-      ..sort((a, b) => (b.year ?? 0).compareTo(a.year ?? 0));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -455,7 +455,15 @@ class _PrepsTabState extends State<PrepsTab> {
                 Padding(
                   padding: const EdgeInsets.only(left: 8),
                   child: ActionChip(
-                    label: Text(service),
+                    label: Text(
+                      service,
+                      style: const TextStyle(
+                        color: PrepColors.ink,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    backgroundColor: Colors.white,
+                    side: const BorderSide(color: PrepColors.border),
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => FilteredPapersScreen(
@@ -469,65 +477,10 @@ class _PrepsTabState extends State<PrepsTab> {
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => SyllabusScreen(controller: c)),
-          ),
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: PrepColors.navy,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(9),
-                  decoration: BoxDecoration(
-                    color: Colors.white24,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.description_outlined,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        c.s.checkSyllabus,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      Text(
-                        c.s.t(
-                          'آنے والے اور پچھلے ٹیسٹ، تحریری شکل میں',
-                          'Upcoming and previous tests, in text form',
-                        ),
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.chevron_left, color: Colors.white),
-              ],
-            ),
-          ),
-        ),
         SectionTitle(text: c.s.departments),
         for (final dept in c.data.departments)
           Card(
+            key: Key('department-${dept.id}'),
             margin: const EdgeInsets.only(bottom: 8),
             child: ListTile(
               leading: const CircleAvatar(
@@ -559,17 +512,6 @@ class _PrepsTabState extends State<PrepsTab> {
               ),
             ),
           ),
-        SectionTitle(text: c.s.recentPapers),
-        for (final paper in recent.take(5))
-          PaperRow(controller: c, paper: paper),
-        const SizedBox(height: 4),
-        OutlinedButton.icon(
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => CalculatorsScreen(controller: c)),
-          ),
-          icon: const Icon(Icons.calculate_outlined, size: 18),
-          label: Text(c.s.calculators),
-        ),
       ],
     );
   }

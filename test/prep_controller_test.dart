@@ -98,4 +98,53 @@ void main() {
     expect(restored.hintsEnabled, isFalse);
     expect(restored.studiedQuestionIds, contains('1'));
   });
+  test('test settings and paused test persist and clear', () async {
+    final store = InMemoryPrepStore();
+    final controller = fixtureController(store: store);
+    const settings = TestSettings(
+      questionCount: 50,
+      timerMode: TimerMode.off,
+      secondsPerQuestion: 45,
+      negativeMarking: true,
+      negativeDeduction: 0.5,
+      shuffleQuestions: true,
+      shuffleOptions: true,
+    );
+    await controller.setTestSettings(settings);
+    final paused = InProgressTest(
+      title: 'Police Constable',
+      subtitle: 'ETEA',
+      style: TestStyle.omr,
+      sourceType: ContentSourceType.postPaper,
+      settings: settings,
+      questions: [fixtureQuestion('1'), fixtureQuestion('2')],
+      answers: {0: 1},
+      marked: {1},
+      current: 1,
+      remainingSeconds: 300,
+      elapsedSeconds: 42,
+      savedAtMillis: DateTime(2026, 12, 22).millisecondsSinceEpoch,
+    );
+    await controller.saveInProgressTest(paused);
+
+    final restored = await PrepController.load(
+      data: fixtureData(),
+      store: store,
+    );
+    expect(restored.testSettings.questionCount, 50);
+    expect(restored.testSettings.timerMode, TimerMode.off);
+    expect(restored.testSettings.negativeDeduction, 0.5);
+    expect(restored.testSettings.shuffleOptions, isTrue);
+    expect(restored.inProgressTest!.answers[0], 1);
+    expect(restored.inProgressTest!.marked, {1});
+    expect(restored.inProgressTest!.current, 1);
+    expect(restored.inProgressTest!.elapsedSeconds, 42);
+
+    await restored.clearInProgressTest();
+    final cleared = await PrepController.load(
+      data: fixtureData(),
+      store: store,
+    );
+    expect(cleared.inProgressTest, isNull);
+  });
 }

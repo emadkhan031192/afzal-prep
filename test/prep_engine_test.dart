@@ -136,4 +136,116 @@ void main() {
     final omrPool = pool.where((q) => q.options.length == 4).toList();
     expect(omrPool.map((q) => q.id), ['a']);
   });
+  test('negative marking math is gross/net honest', () {
+    final questions = [
+      fixtureQuestion('a', correctIndex: 0),
+      fixtureQuestion('b', correctIndex: 1),
+      fixtureQuestion('c', correctIndex: 2),
+      fixtureQuestion('d', correctIndex: 3),
+    ];
+    final score = scoreTest(questions, {0: 0, 1: 0}, negativeDeduction: 0.25);
+    expect(score.correct, 1);
+    expect(score.wrong, 1);
+    expect(score.skipped, 2);
+    expect(score.grossMarks, 1);
+    expect(score.deductedMarks, 0.25);
+    expect(score.netMarks, 0.75);
+    expect(score.netPercent, closeTo(0.75 / 4, 0.001));
+  });
+
+  test('count picker caps and full means all available', () {
+    expect(cappedQuestionCount(10, 25), 10);
+    expect(cappedQuestionCount(120, 50), 50);
+    expect(cappedQuestionCount(120, 0), 120);
+    final pool = [for (var i = 0; i < 30; i++) fixtureQuestion('$i')];
+    final prepared = prepareTestQuestions(
+      pool,
+      style: TestStyle.instant,
+      settings: const TestSettings(questionCount: 25),
+    );
+    expect(prepared, hasLength(25));
+    expect(prepared.map((q) => q.id), pool.take(25).map((q) => q.id));
+  });
+
+  test('shuffle is test-only and never mutates stored questions', () {
+    final pool = [for (var i = 0; i < 20; i++) fixtureQuestion('$i')];
+    final originalOptions = pool.first.options;
+    final prepared = prepareTestQuestions(
+      pool,
+      style: TestStyle.fullPaper,
+      settings: const TestSettings(
+        questionCount: 0,
+        shuffleQuestions: true,
+        shuffleOptions: true,
+      ),
+      seed: 7,
+    );
+    expect(prepared.map((q) => q.id).toSet(), hasLength(20));
+    expect(pool.map((q) => q.id), [for (var i = 0; i < 20; i++) '$i']);
+    expect(pool.first.options, originalOptions);
+    for (final q in prepared) {
+      expect(q.options[q.correctIndex], 'کے ٹو');
+    }
+  });
+
+  test('OMR preparation filters 4-option before count cap', () {
+    final pool = [
+      fixtureQuestion('five', optionCount: 5),
+      for (var i = 0; i < 30; i++) fixtureQuestion('q$i'),
+    ];
+    final prepared = prepareTestQuestions(
+      pool,
+      style: TestStyle.omr,
+      settings: const TestSettings(questionCount: 25),
+    );
+    expect(prepared, hasLength(25));
+    expect(prepared.every((q) => q.options.length == 4), isTrue);
+    expect(prepared.first.id, 'q0');
+  });
+
+  test('taxonomy parser: subtopics, positions, practice sets, migration', () {
+    final data = PrepData.fromCatalogJson('''
+      {
+        "version": 3, "totalQuestions": 4,
+        "idMigration": {"old-topic": "mountains"},
+        "subjects": [{
+          "id": "gk", "titleEn": "General Knowledge", "titleUr": "جنرل نالج",
+          "code": "GK", "color": "#D97706", "questionCount": 2,
+          "packId": "subject-gk",
+          "topics": [{"id": "mountains", "titleEn": "Mountains & Peaks",
+            "titleUr": "پہاڑ", "questionCount": 2, "packId": "subject-gk",
+            "subtopics": [{"id": "peaks", "titleEn": "Mountain Peaks",
+              "titleUr": "چوٹیاں", "questionCount": 2,
+              "packId": "subject-gk"}]}]
+        }],
+        "departments": [{
+          "id": "police", "titleEn": "Police", "titleUr": "پولیس",
+          "questionCount": 4, "packId": null,
+          "posts": [{"id": "constable", "titleEn": "Police Constable",
+            "titleUr": "پولیس کانسٹیبل", "questionCount": 2, "paperCount": 1,
+            "services": ["ETEA"],
+            "sets": [{"id": "set-1", "titleEn": "Constable Practice Set",
+              "service": "ETEA", "year": null, "questionCount": 2,
+              "departmentId": "police", "postId": "constable",
+              "packId": "dept-police-etea", "isDatedPaper": false}]}],
+          "practiceSets": [{"id": "practice-1",
+            "titleEn": "Police Practice Set", "service": "ETEA",
+            "year": null, "questionCount": 2, "departmentId": "police",
+            "postId": null, "packId": "dept-police-etea",
+            "isDatedPaper": false}]
+        }],
+        "papers": [], "popularTopics": [], "packs": []
+      }
+    ''');
+    expect(data.subjects.single.topics.single.subtopics.single.id, 'peaks');
+    expect(
+      data.allTopics.map((t) => t.topic.id),
+      containsAll(['mountains', 'peaks']),
+    );
+    expect(data.departments.single.posts.single.titleUr, 'پولیس کانسٹیبل');
+    expect(data.departments.single.posts.single.paperCount, 1);
+    expect(data.departments.single.practiceSets.single.postId, isNull);
+    expect(data.paperById('practice-1')!.isSet, isTrue);
+    expect(data.topicRefById('old-topic')!.topic.id, 'mountains');
+  });
 }

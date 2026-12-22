@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """
-Afzal Preps real-data conversion pipeline (deterministic, rerunnable).
+Afzal Preps real-data conversion pipeline v3 (deterministic, rerunnable).
+Professional taxonomy: subjects -> topics -> subtopics; departments ->
+positions -> papers/sets, with organisation/service compilations as
+department practiceSets (never fake positions). dept-other split by service.
 
 Source : ~/workspace/afzal-preps-data/extracted/Updated Testpoint data/
          (17 flat folders of JSON; one corrupt JSON recovered from its DOCX pair)
@@ -44,6 +47,9 @@ CATALOG_PATH = REPO / "assets/data/catalog.json"
 STARTER_PATH = REPO / "assets/data/starter.json"
 PACKS_DIR = REPO / "docs/packs"
 REPORT_PATH = HOME / "workspace/afzal-preps-data/CONVERSION-REPORT.md"
+AUDIT_PATH = HOME / "workspace/afzal-preps-data/AUDIT-REPORT.md"
+POLICE_DOCX = HOME / "workspace/afzal-preps-data/Kpk_Police_Past_Papers_080637.docx"
+SNAPSHOT_PATH = HOME / "workspace/afzal-preps-data/pipeline-v3/v2-snapshot.json"
 GENERATED = datetime.date.today().isoformat()
 STARTER_TARGET = 2000
 STARTER_SUBJECT_CAP = 300
@@ -369,7 +375,7 @@ TOPIC_TITLE_OVERRIDES = {
 # (service + post + date) and are NOT renamed. IDs are unchanged (they
 # are derived from the pre-rename title / source), so saved/studied
 # progress survives. PACK_VERSION bump makes the app re-download packs.
-PACK_VERSION = 2
+PACK_VERSION = 3
 RENAME_LOG = []  # (kind, old, new)
 
 # Curated rewordings keyed by (subject_id, old title) where the same old
@@ -1739,6 +1745,827 @@ def url_type(url):
     parts = (url or "").split("/")
     return parts[3] if len(parts) > 3 else ""
 
+# ---------------------------------------------------------- v3 taxonomy
+# v3 taxonomy definitions (inserted into tools/convert_data.py)
+# TOPIC_GROUPS: subject -> [(topicTitleEn, topicTitleUr, [subtopic id suffixes])]
+# Suffix = existing topic id without "<subject>-" prefix. Existing subtopic
+# ids are preserved. Topics not listed stay standalone topics (subtopics=[]).
+TOPIC_GROUPS = {
+ "islamic": [
+  ("Quran and Hadith", "قرآن و حدیث", ["quran-and-surah", "ahadees-urdu", "sihah-sitta", "holy"]),
+  ("Seerat and the Prophets", "سیرت اور انبیاء کرام", ["prophet-muhammad", "holy-prophets", "prophet-wife", "ghazwat-battle-in-islam"]),
+  ("Companions and the Rightly Guided Caliphs", "صحابہ کرام اور خلفائے راشدین",
+   ["companions-of-the-prophet-urdu", "khulafa-rashideen", "hazrat-abu-bakar", "hazrat-umar",
+    "hazrat-usman", "hazrat-ali", "nickname-of-companions"]),
+  ("Worship and Religious Practice", "عبادات", ["namaz-and-azan", "hajj", "zakat", "fasting-urdu", "kalma-urdu"]),
+  ("Beliefs, Law and Ethics", "عقائد، شریعت اور اخلاقیات",
+   ["angel-urdu", "paradise", "islamic-sharia-law", "ethics-for-non-muslims", "jihad-in-islam", "islamic-month"]),
+  ("Islamic History and Civilisation", "اسلامی تاریخ و تہذیب",
+   ["first-in-islam", "timeline-of-islamic-history-from-570", "world-islamic-empires",
+    "famous-imams", "famous-islamic-learning-centers", "oic-and-islamic-countries"]),
+  ("Holy Cities and Landmarks", "مقدس شہر اور مقامات", ["makkah", "medina", "famous-islamic-landmarks"]),
+ ],
+ "urdu": [
+  ("Urdu Literature", "اردو ادب", ["urdu-famous-authors", "nicknames"]),
+  ("Idioms and Proverbs", "محاورات و ضرب الامثال", ["urdu-idioms-in-urdu", "urdu-zarb-ul-misal"]),
+  ("Urdu Grammar", "اردو قواعد", ["gender-in-urdu", "singular-plural-in-urdu"]),
+  ("Sentence Skills", "جملہ سازی", ["choose-the-correct-sentence-urdu", "completion-of-sentences-in-urdu", "sentence"]),
+ ],
+ "english": [
+  ("Vocabulary", "الفاظ و معانی",
+   ["synonyms", "antonyms", "vocabulary", "one-word-substitution", "pair-of-words",
+    "mark-the-correct-spelling", "uses-of-words", "vocabulary-idioms-phrases-for-css"]),
+  ("Grammar", "گرامر",
+   ["noun", "pronoun", "adjective", "adverb", "verb", "preposition", "conjunction",
+    "interjection", "correct-usage-of-articles", "tenses", "gender", "singular-and-plural", "syntax"]),
+  ("Sentence Skills", "جملہ سازی",
+   ["sentence-completion", "mark-the-correct-sentence", "active-passive-voice",
+    "direct-indirect", "conditional-sentences", "spot-the-errors", "common-mistakes", "true-or-false"]),
+  ("Idioms and Phrasal Verbs", "محاورات و فریزال وربز", ["idioms-and-proverbs", "phrasal-verbs"]),
+  ("Comprehension and Writing", "تفہیم و تحریر",
+   ["passage-comprehension", "comprehension-passages-practice-rules", "important-essay-topics"]),
+  ("Translation", "ترجمہ", ["english-to-urdu-translations", "urdu-to-english-translations"]),
+  ("Analogies and Verbal Reasoning", "مماثلت و زبانی استدلال", ["analogy", "verbal-reasoning"]),
+ ],
+ "pakistan_studies": [
+  ("History of Pakistan", "تاریخ پاکستان",
+   ["pakistan-history-712-1947", "pakistan-history-1947-onwards", "civilizations-in-pakistan",
+    "mughal-empire", "muslim-league", "indian-national-congress", "khilafat-movement",
+    "lahore-resolution-vs-pakistan-resolution", "14-points-of-quaid-e-azam",
+    "government-of-india-act", "life-of-quaid-e-azam", "life-of-allama-iqbal",
+    "kashmir-problem-since-1846", "martial-laws-in-pakistan", "wars-fought-by-pakistan",
+    "military-operations-by-pakistan-army", "attacked-by-terrorist", "incident-in-pakistan"]),
+  ("Geography of Pakistan", "جغرافیہ پاکستان",
+   ["geography-of-pakistan", "rivers-canals-lakes", "mountains-in-pakistan",
+    "mountain-passes-of-pakistan", "boundaries", "deserts-of-pakistan", "glaciers-of-pakistan",
+    "forests-in-pakistan", "national-parks-in-pakistan", "famous-islands-of-pakistan",
+    "land-climate", "natural-disasters-in-pakistan", "dams-and-water-resources",
+    "divisions-districts-and-tehsils-of-pakistan"]),
+  ("Provinces and Regions", "صوبے اور علاقے",
+   ["provinces-of-pakistan", "punjab", "sindh", "kpk", "baluchistan", "gilgit-baltistan", "ajk", "ict-fata"]),
+  ("Government and Politics", "حکومت و سیاست",
+   ["constitution", "amendment-of-constitution", "prime-minister-of-pakistan",
+    "president-of-pakistan", "national-assembly", "senate", "elections",
+    "pakistan-political-parties", "chief-ministers-cm-of-pakistan", "governors-in-pakistan",
+    "chief-justice-of-pakistan", "institute", "pakistan-govt-projects", "pakistan-police",
+    "pakistan-armed-defence-forces"]),
+  ("Economy and Development", "معیشت و ترقی",
+   ["economy-of-pakistan", "agriculture", "seasons-urdu", "natural-resources",
+    "oil-gas-reserves-in-pakistan", "power-plant", "highways-motorways", "pakistan-railways",
+    "airports-in-pakistan", "sea-ports-in-pakistan", "cpec", "industrial-development",
+    "currency-note-of-pakistan", "census", "education-in-pakistan", "universities"]),
+  ("Culture and Society", "ثقافت و معاشرہ",
+   ["important-personalities", "sports-or-games", "honours-awards", "national-awards",
+    "national-symbols-of-pakistan", "language", "culture-of-pakistan",
+    "pakistan-movies-and-actors", "pakistan-famous-cities", "nickname-of-pakistan-cities",
+    "important-buildings-of-pakistan", "fort-in-pakistan", "mosques-in-pakistan",
+    "tomb-and-shrine-urdu", "historical-places-in-pakistan", "important-days-of-pakistan"]),
+ ],
+ "general_knowledge": [
+  ("World Geography", "عالمی جغرافیہ",
+   ["world-geography", "7-continents", "continent-asia", "continent-europe", "continent-africa",
+    "continent-north-america", "continent-south-america", "continent-australia",
+    "continent-antarctica", "major-seas-and-oceans-of-the-world", "famous-rivers-of-the-world",
+    "mountains-in-the-world", "famous-lakes-of-the-world", "major-deserts-of-the-world",
+    "major-islands-in-the-world", "major-straits-of-the-world", "world-famous-canals",
+    "dams", "major-glaciers-in-the-world", "major-forests-in-world", "largest-peninsulas-in-world",
+    "international-boundary-lines", "disputed-borders-of-the-world", "landlocked-country",
+    "greenwich-maritime", "gulf-urdu", "beach", "days-and-nights"]),
+  ("Countries, Capitals and Currencies", "ممالک، دارالحکومت اور کرنسیاں",
+   ["capital-of-world-countries", "currency-of-world-countries", "country-nicknames",
+    "national-symbols", "national-flags", "national-animals", "independence-day",
+    "world-famous-languages", "world-major-religions", "world-demography",
+    "largest-producer", "world-oil-reserves", "china", "history-of-usa", "govt-of-afghanistan"]),
+  ("International Organisations", "بین الاقوامی تنظیمیں",
+   ["international-organization", "un-organizations", "oic-organization-of-islamic-cooperation",
+    "european-union-eu-history", "agencies"]),
+  ("World History and Politics", "عالمی تاریخ و سیاست",
+   ["world-wars-and-international-conflicts", "revolutions-in-world", "world-famous-movement",
+    "international-treaties", "world-famous-pact-treaties", "world-terrorist-organizations",
+    "constitutions-of-the-world-countries", "parliaments-of-world", "world-major-historical-sites",
+    "disasters", "weapons"]),
+  ("Leaders, People and Achievements", "رہنما، شخصیات اور کارنامے",
+   ["world-famous-personalities", "president-and-prime-minister", "explorers-and-inventors",
+    "nobel-prize", "highest-awards-and-honors", "famous", "famous-city"]),
+  ("Arts, Media and Institutions", "فنون، میڈیا اور ادارے",
+   ["world-movies-and-actors", "news-agency", "airline", "world-space-agencies",
+    "top-company-owner-ceo", "famous-school-universities", "world-famous-temple-church",
+    "world-famous-mosques-masjid", "largest-sea-ports", "famous-airports-in-world",
+    "tallest-tower", "bridges", "largest-and-tallest-buildings-in-world", "famous-tunnels",
+    "world-famous-crops"]),
+  ("Days and Observances", "عالمی ایام", ["international-days"]),
+ ],
+ "current_affairs": [
+  ("Government and Office Holders", "حکومت اور عہدیداران",
+   ["current-in-pakistan", "current-chairman-presidents-of-govt-department",
+    "current-chief-ministers-of-pakistan", "current-governors-of-pakistan",
+    "current-federal-ministers-of-pakistan", "current-ministers-of-sindh",
+    "current-ministers-of-baluchistan", "current-ministers-of-gilgit-baltistan",
+    "current-ambassadors-of-pakistan", "current-igs-of-pakistan-police",
+    "current-pakistan-armed-forces", "spokesperson", "bill-or-ordinance-passed-by-assembly",
+    "senate-election", "elections-in-pakistan"]),
+  ("Events and Developments in Pakistan", "پاکستان کے اہم واقعات",
+   ["first-in-pakistan", "pakistan-to-host", "notable-personality-passed-away",
+    "pakistan-bad-news", "terrorist-attacks-in-pakistan", "anniversaries-notable-personality",
+    "famous-personality-who-visited-pakistan", "pakistan-ranking-in-international-reports",
+    "pakistan-census"]),
+  ("Economy and Foreign Affairs", "معیشت و خارجہ امور",
+   ["federal-and-provincial-budget-of-pakistan", "foreign-loan-for-pakistan",
+    "investment-policy-pakistan", "prime-ministerial-international-trips",
+    "joint-military-exercises"]),
+ ],
+ "everyday_science": [
+  ("Biology", "حیاتیات",
+   ["biology", "zoology", "botany", "human-body-organs", "disease", "vitamins", "cell",
+    "types-of-species"]),
+  ("Physics and Space", "طبیعیات و خلاء", ["physics", "planets", "energy-resources", "atmosphere"]),
+  ("Chemistry", "کیمیا", ["chemistry", "gases", "kind-of-acid", "alloy"]),
+  ("Science Concepts and Discoveries", "سائنسی تصورات و دریافتیں",
+   ["branch-of-science", "basics-of-everyday-science", "discoveries-invention"]),
+ ],
+ "general_science": [
+  ("General Science — Classes 4 to 8", "جنرل سائنس — جماعت چہارم تا ہشتم",
+   ["general-science-class-4", "general-science-class-5", "general-science-class-6",
+    "general-science-class-7", "general-science-class-8"]),
+  ("Science — Class 9", "سائنس — جماعت نہم",
+   ["general-science-class-9", "biology-class-9th", "chemistry-class-9th", "physics-class-9th"]),
+  ("Science — Class 10", "سائنس — جماعت دہم",
+   ["general-science-class-10", "biology-class-10th", "chemistry-class-10th", "physics-class-10th"]),
+ ],
+ "mathematics": [
+  ("Arithmetic", "حساب",
+   ["basic-math", "percentage", "average", "ratio-and-proportion", "profit-and-loss",
+    "time-speed-and-distance"]),
+  ("Algebra, Geometry and Statistics", "الجبرا، جیومیٹری و شماریات",
+   ["algebra", "geometry", "statistics"]),
+  ("Reasoning and Aptitude", "استدلال و اہلیت",
+   ["iq-questions", "direction-sense", "series-completion", "analogy", "quantitative-reasoning"]),
+ ],
+ "computer": [
+  ("Computer Fundamentals", "کمپیوٹر کی بنیادی معلومات",
+   ["information-technology-it", "computer-basic-hardware-components",
+    "important-abbreviations-computer"]),
+  ("Microsoft Office", "مائیکروسافٹ آفس",
+   ["ms-office", "ms-word", "ms-excel", "ms-access", "ms-powerpoint", "computer-shortcut-keys"]),
+  ("Internet and Artificial Intelligence", "انٹرنیٹ و مصنوعی ذہانت",
+   ["internet-information", "internet-and-social-media", "use-of-ai"]),
+ ],
+ "intelligence": [
+  ("Verbal Reasoning", "زبانی استدلال",
+   ["verbal-intelligence", "analytical-reasoning", "logical-reasoning"]),
+ ],
+ "nursing": [
+  ("Nursing Practice", "نرسنگ پریکٹس",
+   ["general-nursing", "ward-administration", "hospitality-of-the-patients"]),
+  ("Health Management and Nursing Education", "صحت کا انتظام و نرسنگ تعلیم",
+   ["basic-medical-sciences", "care-vs-cure-for-health-management",
+    "developing-training-instructional-materials-for-nursing-courses"]),
+ ],
+ "general": [
+  ("Business and Finance", "کاروبار و مالیات",
+   ["accounting", "financial-management", "human-resource-management"]),
+  ("Social Sciences", "سماجی علوم",
+   ["psychology", "psychological-assessment", "social-studies", "public-administration"]),
+  ("Language, Arts and Physical Education", "زبان، فنون و جسمانی تعلیم",
+   ["sindhi-language", "drawing", "physical-education", "first-aid"]),
+ ],
+}
+# Exact-duplicate topics merged away: removed_id -> kept_id (union of keys).
+TOPIC_MERGES = {
+    "pakistan_studies-weapons": "general_knowledge-weapons",
+    "current_affairs-pakistan-govt-projects": "pakistan_studies-pakistan-govt-projects",
+    "current_affairs-honours-awards": "pakistan_studies-honours-awards",
+    "general_knowledge-miscellaneous": "general_knowledge-mixed",
+}
+# Professional subtopic renames (id -> new titleEn). Others keep v2 titles,
+# cleaned by SUBTOPIC_TITLE_CLEANUPS patterns below.
+SUBTOPIC_RENAMES = {
+ "islamic-quran-and-surah": "Surahs of the Quran",
+ "islamic-holy": "Holy Books",
+ "islamic-ethics-for-non-muslims": "Ethics",
+ "urdu-sentence": "Fill-in-the-Blank Sentences",
+ "english-synonyms": "Synonyms",
+ "english-antonyms": "Antonyms",
+ "english-vocabulary": "Vocabulary",
+ "english-vocabulary-idioms-phrases-for-css": "Vocabulary, Idioms and Phrases (CSS)",
+ "english-noun": "Nouns", "english-pronoun": "Pronouns", "english-adjective": "Adjectives",
+ "english-adverb": "Adverbs", "english-verb": "Verbs", "english-preposition": "Prepositions",
+ "english-conjunction": "Conjunctions", "english-interjection": "Interjections",
+ "english-correct-usage-of-articles": "Articles", "english-tenses": "Tenses",
+ "english-syntax": "Syntax", "english-conditional-sentences": "Conditional Sentences",
+ "english-sentence-completion": "Sentence Completion",
+ "english-mark-the-correct-sentence": "Correct Sentence",
+ "english-mark-the-correct-spelling": "Correct Spelling",
+ "english-active-passive-voice": "Active and Passive Voice",
+ "english-uses-of-words": "Word Usage",
+ "english-true-or-false": "True or False",
+ "english-important-essay-topics": "Essay Topics",
+ "english-passage-comprehension": "Passage Comprehension",
+ "english-comprehension-passages-practice-rules": "Comprehension — Rules and Practice",
+ "pakistan_studies-institute": "Institutions of Pakistan",
+ "pakistan_studies-important": "Pakistan — Key Facts",
+ "pakistan_studies-pakistan-armed-defence-forces": "Pakistan Armed Forces",
+ "pakistan_studies-attacked-by-terrorist": "Terrorist Attacks in Pakistan",
+ "pakistan_studies-incident-in-pakistan": "Major Incidents",
+ "pakistan_studies-land-climate": "Land and Climate",
+ "pakistan_studies-power-plant": "Power Plants",
+ "pakistan_studies-tomb-and-shrine-urdu": "Tombs and Shrines",
+ "pakistan_studies-seasons-urdu": "Seasons and Crops",
+ "general_knowledge-famous": "Books and Authors",
+ "general_knowledge-famous-city": "Cities of the World",
+ "general_knowledge-agencies": "Agencies and Organisations",
+ "general_knowledge-gulf-urdu": "Gulfs and Seas",
+ "general_knowledge-beach": "Beaches",
+ "general_knowledge-dams": "Dams of the World",
+ "general_knowledge-airline": "Airlines",
+ "general_knowledge-news-agency": "News Agencies",
+ "general_knowledge-covid-19": "COVID-19",
+ "current_affairs-covid19": "COVID-19",
+ "current_affairs-current-in-pakistan": "Office Holders in Pakistan",
+ "current_affairs-current-chairman-presidents-of-govt-department": "Heads of Government Departments",
+ "current_affairs-current-chief-ministers-of-pakistan": "Chief Ministers of Pakistan",
+ "current_affairs-current-governors-of-pakistan": "Governors of Pakistan",
+ "current_affairs-current-federal-ministers-of-pakistan": "Federal Ministers of Pakistan",
+ "current_affairs-current-ministers-of-sindh": "Sindh Ministers",
+ "current_affairs-current-ministers-of-baluchistan": "Balochistan Ministers",
+ "current_affairs-current-ministers-of-gilgit-baltistan": "Gilgit-Baltistan Ministers",
+ "current_affairs-current-ambassadors-of-pakistan": "Ambassadors of Pakistan",
+ "current_affairs-current-igs-of-pakistan-police": "Inspectors General of Police",
+ "current_affairs-current-pakistan-armed-forces": "Armed Forces Leadership",
+ "current_affairs-pakistan-bad-news": "Major Events in Pakistan",
+ "current_affairs-notable-personality-passed-away": "Notable Deaths",
+ "current_affairs-sports-games": "Sports and Games",
+ "everyday_science-biology": "Biology (General)",
+ "everyday_science-physics": "Physics (General)",
+ "everyday_science-chemistry": "Chemistry (General)",
+ "everyday_science-zoology": "Zoology",
+ "everyday_science-botany": "Botany",
+ "everyday_science-basics-of-everyday-science": "Everyday Science — Basics",
+ "everyday_science-branch-of-science": "Branches of Science",
+ "general_science-general-science-class-9": "Class 9 — General",
+ "general_science-general-science-class-10": "Class 10 — General",
+ "general_science-biology-class-9th": "Class 9 Biology",
+ "general_science-chemistry-class-9th": "Class 9 Chemistry",
+ "general_science-physics-class-9th": "Class 9 Physics",
+ "general_science-biology-class-10th": "Class 10 Biology",
+ "general_science-chemistry-class-10th": "Class 10 Chemistry",
+ "general_science-physics-class-10th": "Class 10 Physics",
+ "mathematics-algebra": "Algebra", "mathematics-geometry": "Geometry",
+ "mathematics-statistics": "Statistics", "mathematics-percentage": "Percentage",
+ "mathematics-average": "Average", "mathematics-ratio-and-proportion": "Ratio and Proportion",
+ "mathematics-time-speed-and-distance": "Time, Speed and Distance",
+ "mathematics-iq-questions": "IQ",
+ "mathematics-direction-sense": "Direction Sense",
+ "mathematics-series-completion": "Number Series",
+ "computer-information-technology-it": "Information Technology (IT)",
+ "computer-ms-office": "MS Office — General",
+ "computer-computer-basic-hardware-components": "Computer Hardware",
+ "computer-important-abbreviations-computer": "Computer Abbreviations",
+ "computer-internet-information": "Internet Basics",
+ "computer-use-of-ai": "Artificial Intelligence (AI)",
+ "intelligence-verbal-intelligence": "Verbal Intelligence",
+ "intelligence-analytical-reasoning": "Analytical Reasoning",
+ "intelligence-logical-reasoning": "Logical Reasoning",
+ "intelligence-non-verbal-intelligence": "Non-Verbal Intelligence",
+ "pedagogy-mixed": "Teaching and Learning Concepts",
+ "nursing-general-nursing": "General Nursing",
+ "general-law": "Law", "general-accounting": "Accounting",
+ "general-agriculture": "Agriculture", "general-psychology": "Psychology",
+ "general-social-studies": "Social Studies",
+ "general-sindhi-language": "Sindhi Language",
+ "general-drawing": "Drawing", "general-first-aid": "First Aid",
+ "general-physical-education": "Physical Education",
+ "general-financial-management": "Financial Management",
+ "general-human-resource-management": "Human Resource Management",
+ "general-public-administration": "Public Administration",
+ "general-psychological-assessment": "Psychological Assessment",
+}
+
+# Urdu names for subtopics/standalone topics (standard exam Urdu; proper
+# names transliterated). Missing entries -> titleUr null, counted in audit.
+SUBTOPIC_UR = {
+ "islamic-quran-and-surah":"قرآن کی سورتیں","islamic-ahadees-urdu":"احادیث",
+ "islamic-sihah-sitta":"صحاح ستہ","islamic-holy":"آسمانی کتابیں",
+ "islamic-prophet-muhammad":"سیرت النبی ﷺ","islamic-holy-prophets":"انبیاء کرام",
+ "islamic-prophet-wife":"ازواج مطہرات","islamic-ghazwat-battle-in-islam":"غزوات",
+ "islamic-companions-of-the-prophet-urdu":"صحابہ کرام","islamic-khulafa-rashideen":"خلفائے راشدین",
+ "islamic-hazrat-abu-bakar":"حضرت ابوبکر صدیقؓ","islamic-hazrat-umar":"حضرت عمر فاروقؓ",
+ "islamic-hazrat-usman":"حضرت عثمان غنیؓ","islamic-hazrat-ali":"حضرت علیؓ",
+ "islamic-nickname-of-companions":"صحابہ کرام کے القابات","islamic-namaz-and-azan":"اذان و نماز",
+ "islamic-hajj":"حج","islamic-zakat":"زکوٰۃ","islamic-fasting-urdu":"روزہ","islamic-kalma-urdu":"کلمے",
+ "islamic-angel-urdu":"فرشتے","islamic-paradise":"جنت","islamic-islamic-sharia-law":"شریعت",
+ "islamic-ethics-for-non-muslims":"اخلاقیات","islamic-jihad-in-islam":"جہاد",
+ "islamic-islamic-month":"اسلامی مہینے","islamic-first-in-islam":"اسلامی تاریخ کے اولین",
+ "islamic-timeline-of-islamic-history-from-570":"اسلامی تاریخ کا زمانی خاکہ",
+ "islamic-world-islamic-empires":"مسلم سلطنتیں","islamic-famous-imams":"مشہور ائمہ",
+ "islamic-famous-islamic-learning-centers":"اسلامی تعلیمی مراکز",
+ "islamic-oic-and-islamic-countries":"او آئی سی و مسلم ممالک","islamic-makkah":"مکہ مکرمہ",
+ "islamic-medina":"مدینہ منورہ","islamic-famous-islamic-landmarks":"اسلامی مقامات",
+ "urdu-urdu-famous-authors":"مشہور اردو ادیب و شاعر","urdu-nicknames":"اردو القابات",
+ "urdu-urdu-idioms-in-urdu":"اردو محاورات","urdu-urdu-zarb-ul-misal":"ضرب الامثال",
+ "urdu-gender-in-urdu":"تذکیر و تانیث","urdu-singular-plural-in-urdu":"واحد جمع",
+ "urdu-choose-the-correct-sentence-urdu":"درست جملہ","urdu-completion-of-sentences-in-urdu":"جملے مکمل کریں",
+ "urdu-sentence":"خالی جگہ پُر کریں",
+ "english-synonyms":"ہم معنی الفاظ","english-antonyms":"متضاد الفاظ","english-vocabulary":"الفاظ و معانی",
+ "english-one-word-substitution":"ایک لفظ کا متبادل","english-pair-of-words":"مشابہ الفاظ کے جوڑے",
+ "english-mark-the-correct-spelling":"درست املا","english-uses-of-words":"الفاظ کا استعمال",
+ "english-vocabulary-idioms-phrases-for-css":"الفاظ و محاورات (CSS)",
+ "english-noun":"اسم","english-pronoun":"ضمیر","english-adjective":"صفت","english-adverb":"متعلق فعل",
+ "english-verb":"فعل","english-preposition":"حروف جار","english-conjunction":"حروف عطف",
+ "english-interjection":"حروف ندا","english-correct-usage-of-articles":"آرٹیکلز کا استعمال",
+ "english-tenses":"زمانے (Tenses)","english-gender":"جنس (Gender)","english-singular-and-plural":"واحد جمع",
+ "english-syntax":"جملے کی ساخت","english-sentence-completion":"جملہ مکمل کریں",
+ "english-mark-the-correct-sentence":"درست جملہ","english-active-passive-voice":"معروف و مجہول",
+ "english-direct-indirect":"بیانِ واقعہ (Direct/Indirect)","english-conditional-sentences":"شرطیہ جملے",
+ "english-spot-the-errors":"غلطی کی نشاندہی","english-common-mistakes":"عام غلطیاں",
+ "english-true-or-false":"درست یا غلط","english-idioms-and-proverbs":"محاورات و کہاوتیں",
+ "english-phrasal-verbs":"فریزال وربز","english-passage-comprehension":"عبارت کی تفہیم",
+ "english-comprehension-passages-practice-rules":"تفہیم — اصول و مشق",
+ "english-important-essay-topics":"مضمون کے موضوعات",
+ "english-english-to-urdu-translations":"انگریزی سے اردو ترجمہ",
+ "english-urdu-to-english-translations":"اردو سے انگریزی ترجمہ",
+ "english-analogy":"لفظی مماثلت","english-verbal-reasoning":"زبانی استدلال",
+ "pakistan_studies-pakistan-history-712-1947":"تاریخ پاکستان (712 تا 1947)",
+ "pakistan_studies-pakistan-history-1947-onwards":"تاریخ پاکستان (1947 کے بعد)",
+ "pakistan_studies-civilizations-in-pakistan":"قدیم تہذیبیں","pakistan_studies-mughal-empire":"مغل سلطنت",
+ "pakistan_studies-muslim-league":"آل انڈیا مسلم لیگ","pakistan_studies-indian-national-congress":"انڈین نیشنل کانگریس",
+ "pakistan_studies-khilafat-movement":"تحریک خلافت",
+ "pakistan_studies-lahore-resolution-vs-pakistan-resolution":"قرارداد لاہور",
+ "pakistan_studies-14-points-of-quaid-e-azam":"قائداعظم کے چودہ نکات",
+ "pakistan_studies-government-of-india-act":"گورنمنٹ آف انڈیا ایکٹ",
+ "pakistan_studies-life-of-quaid-e-azam":"قائداعظم — حیات و جدوجہد",
+ "pakistan_studies-life-of-allama-iqbal":"علامہ اقبال — حیات و شاعری",
+ "pakistan_studies-kashmir-problem-since-1846":"مسئلہ کشمیر","pakistan_studies-martial-laws-in-pakistan":"مارشل لا کے ادوار",
+ "pakistan_studies-wars-fought-by-pakistan":"پاکستان کی جنگیں",
+ "pakistan_studies-military-operations-by-pakistan-army":"پاک فوج کے آپریشنز",
+ "pakistan_studies-attacked-by-terrorist":"دہشت گرد حملے","pakistan_studies-incident-in-pakistan":"اہم واقعات",
+ "pakistan_studies-geography-of-pakistan":"پاکستان کا جغرافیہ","pakistan_studies-rivers-canals-lakes":"دریا، نہریں و جھیلیں",
+ "pakistan_studies-mountains-in-pakistan":"پہاڑ","pakistan_studies-mountain-passes-of-pakistan":"درے",
+ "pakistan_studies-boundaries":"سرحدیں","pakistan_studies-deserts-of-pakistan":"صحرا",
+ "pakistan_studies-glaciers-of-pakistan":"گلیشیئر","pakistan_studies-forests-in-pakistan":"جنگلات",
+ "pakistan_studies-national-parks-in-pakistan":"قومی پارک","pakistan_studies-famous-islands-of-pakistan":"جزیرے",
+ "pakistan_studies-land-climate":"زمین و آب و ہوا","pakistan_studies-natural-disasters-in-pakistan":"قدرتی آفات",
+ "pakistan_studies-dams-and-water-resources":"ڈیم و آبی وسائل",
+ "pakistan_studies-divisions-districts-and-tehsils-of-pakistan":"ڈویژن، اضلاع و تحصیلیں",
+ "pakistan_studies-provinces-of-pakistan":"صوبے","pakistan_studies-punjab":"پنجاب",
+ "pakistan_studies-sindh":"سندھ","pakistan_studies-kpk":"خیبر پختونخوا","pakistan_studies-baluchistan":"بلوچستان",
+ "pakistan_studies-gilgit-baltistan":"گلگت بلتستان","pakistan_studies-ajk":"آزاد جموں و کشمیر",
+ "pakistan_studies-ict-fata":"اسلام آباد و سابق فاٹا","pakistan_studies-constitution":"آئین پاکستان",
+ "pakistan_studies-amendment-of-constitution":"آئینی ترامیم",
+ "pakistan_studies-prime-minister-of-pakistan":"وزرائے اعظم","pakistan_studies-president-of-pakistan":"صدور پاکستان",
+ "pakistan_studies-national-assembly":"قومی اسمبلی","pakistan_studies-senate":"سینیٹ",
+ "pakistan_studies-elections":"انتخابات","pakistan_studies-pakistan-political-parties":"سیاسی جماعتیں",
+ "pakistan_studies-chief-ministers-cm-of-pakistan":"وزرائے اعلیٰ","pakistan_studies-governors-in-pakistan":"گورنرز",
+ "pakistan_studies-chief-justice-of-pakistan":"چیف جسٹس","pakistan_studies-institute":"ادارے",
+ "pakistan_studies-pakistan-govt-projects":"حکومتی منصوبے","pakistan_studies-pakistan-police":"پولیس",
+ "pakistan_studies-pakistan-armed-defence-forces":"مسلح افواج","pakistan_studies-economy-of-pakistan":"معیشت",
+ "pakistan_studies-agriculture":"زراعت","pakistan_studies-seasons-urdu":"موسم و فصلیں",
+ "pakistan_studies-natural-resources":"قدرتی وسائل","pakistan_studies-oil-gas-reserves-in-pakistan":"تیل و گیس کے ذخائر",
+ "pakistan_studies-power-plant":"بجلی گھر","pakistan_studies-highways-motorways":"موٹر وے و شاہراہیں",
+ "pakistan_studies-pakistan-railways":"پاکستان ریلوے","pakistan_studies-airports-in-pakistan":"ہوائی اڈے",
+ "pakistan_studies-sea-ports-in-pakistan":"بندرگاہیں","pakistan_studies-cpec":"سی پیک",
+ "pakistan_studies-industrial-development":"صنعتی ترقی","pakistan_studies-currency-note-of-pakistan":"کرنسی نوٹ",
+ "pakistan_studies-census":"مردم شماری","pakistan_studies-education-in-pakistan":"تعلیم",
+ "pakistan_studies-universities":"جامعات","pakistan_studies-important-personalities":"مشہور شخصیات",
+ "pakistan_studies-sports-or-games":"کھیل","pakistan_studies-honours-awards":"اعزازات و انعامات",
+ "pakistan_studies-national-awards":"قومی اعزازات","pakistan_studies-national-symbols-of-pakistan":"قومی علامات",
+ "pakistan_studies-language":"زبانیں","pakistan_studies-culture-of-pakistan":"ثقافت",
+ "pakistan_studies-pakistan-movies-and-actors":"فلم و اداکار","pakistan_studies-pakistan-famous-cities":"مشہور شہر",
+ "pakistan_studies-nickname-of-pakistan-cities":"شہروں کے القابات",
+ "pakistan_studies-important-buildings-of-pakistan":"مشہور عمارتیں","pakistan_studies-fort-in-pakistan":"قلعے",
+ "pakistan_studies-mosques-in-pakistan":"مساجد","pakistan_studies-tomb-and-shrine-urdu":"مزارات",
+ "pakistan_studies-historical-places-in-pakistan":"تاریخی مقامات",
+ "pakistan_studies-important-days-of-pakistan":"اہم ایام","pakistan_studies-important":"پاکستان — اہم حقائق",
+ "general_knowledge-world-geography":"عالمی جغرافیہ","general_knowledge-7-continents":"سات براعظم",
+ "general_knowledge-continent-asia":"ایشیا","general_knowledge-continent-europe":"یورپ",
+ "general_knowledge-continent-africa":"افریقہ","general_knowledge-continent-north-america":"شمالی امریکہ",
+ "general_knowledge-continent-south-america":"جنوبی امریکہ","general_knowledge-continent-australia":"آسٹریلیا",
+ "general_knowledge-continent-antarctica":"انٹارکٹیکا",
+ "general_knowledge-major-seas-and-oceans-of-the-world":"سمندر و بحیرے",
+ "general_knowledge-famous-rivers-of-the-world":"مشہور دریا","general_knowledge-mountains-in-the-world":"پہاڑ",
+ "general_knowledge-famous-lakes-of-the-world":"جھیلیں","general_knowledge-major-deserts-of-the-world":"صحرا",
+ "general_knowledge-major-islands-in-the-world":"جزیرے","general_knowledge-major-straits-of-the-world":"آبنائے",
+ "general_knowledge-world-famous-canals":"نہریں","general_knowledge-dams":"ڈیم",
+ "general_knowledge-major-glaciers-in-the-world":"گلیشیئر","general_knowledge-major-forests-in-world":"جنگلات",
+ "general_knowledge-largest-peninsulas-in-world":"جزیرہ نما","general_knowledge-international-boundary-lines":"سرحدی لکیریں",
+ "general_knowledge-disputed-borders-of-the-world":"متنازع سرحدیں",
+ "general_knowledge-landlocked-country":"خشکی سے گھرے ممالک","general_knowledge-greenwich-maritime":"گرین وچ و طول بلد",
+ "general_knowledge-gulf-urdu":"خلیجیں","general_knowledge-beach":"ساحل","general_knowledge-days-and-nights":"دن، رات و موسم",
+ "general_knowledge-capital-of-world-countries":"دارالحکومت","general_knowledge-currency-of-world-countries":"کرنسیاں",
+ "general_knowledge-country-nicknames":"ممالک کے القابات","general_knowledge-national-symbols":"قومی علامات",
+ "general_knowledge-national-flags":"قومی پرچم","general_knowledge-national-animals":"قومی جانور",
+ "general_knowledge-independence-day":"یوم آزادی","general_knowledge-world-famous-languages":"زبانیں",
+ "general_knowledge-world-major-religions":"مذاہب","general_knowledge-world-demography":"عالمی آبادی",
+ "general_knowledge-largest-producer":"بڑے پیداواری ممالک","general_knowledge-world-oil-reserves":"تیل کے ذخائر",
+ "general_knowledge-china":"چین","general_knowledge-history-of-usa":"امریکہ کی تاریخ",
+ "general_knowledge-govt-of-afghanistan":"حکومت افغانستان",
+ "general_knowledge-international-organization":"بین الاقوامی تنظیمیں",
+ "general_knowledge-un-organizations":"اقوام متحدہ کے ادارے",
+ "general_knowledge-oic-organization-of-islamic-cooperation":"او آئی سی",
+ "general_knowledge-european-union-eu-history":"یورپی یونین","general_knowledge-agencies":"ایجنسیاں و تنظیمیں",
+ "general_knowledge-world-wars-and-international-conflicts":"عالمی جنگیں",
+ "general_knowledge-revolutions-in-world":"انقلابات","general_knowledge-world-famous-movement":"تحریکیں",
+ "general_knowledge-international-treaties":"معاہدے","general_knowledge-world-famous-pact-treaties":"معاہدے و سمجھوتے",
+ "general_knowledge-world-terrorist-organizations":"دہشت گرد تنظیمیں",
+ "general_knowledge-constitutions-of-the-world-countries":"ممالک کے آئین",
+ "general_knowledge-parliaments-of-world":"پارلیمانیں","general_knowledge-world-major-historical-sites":"تاریخی مقامات",
+ "general_knowledge-disasters":"قدرتی آفات","general_knowledge-weapons":"اسلحہ و دفاعی نظام",
+ "general_knowledge-world-famous-personalities":"مشہور شخصیات",
+ "general_knowledge-president-and-prime-minister":"صدور و وزرائے اعظم",
+ "general_knowledge-explorers-and-inventors":"موجد و مہم جو","general_knowledge-nobel-prize":"نوبل انعام",
+ "general_knowledge-highest-awards-and-honors":"اعلیٰ اعزازات","general_knowledge-famous":"کتب و مصنفین",
+ "general_knowledge-famous-city":"مشہور شہر","general_knowledge-world-movies-and-actors":"فلم و اداکار",
+ "general_knowledge-news-agency":"خبر رساں ایجنسیاں","general_knowledge-airline":"ایئر لائنز",
+ "general_knowledge-world-space-agencies":"خلائی ایجنسیاں","general_knowledge-top-company-owner-ceo":"کمپنیاں و سربراہان",
+ "general_knowledge-famous-school-universities":"مشہور جامعات",
+ "general_knowledge-world-famous-temple-church":"مندر و گرجا گھر",
+ "general_knowledge-world-famous-mosques-masjid":"مشہور مساجد","general_knowledge-largest-sea-ports":"بندرگاہیں",
+ "general_knowledge-famous-airports-in-world":"ہوائی اڈے","general_knowledge-tallest-tower":"بلند ترین ٹاور",
+ "general_knowledge-bridges":"پل","general_knowledge-largest-and-tallest-buildings-in-world":"بلند عمارتیں",
+ "general_knowledge-famous-tunnels":"سرنگیں","general_knowledge-world-famous-crops":"اہم فصلیں",
+ "general_knowledge-international-days":"عالمی ایام",
+ "general_knowledge-international-sports-games-events":"بین الاقوامی کھیل",
+ "general_knowledge-most-important-abbreviations":"اہم مخففات","general_knowledge-economics":"معاشیات",
+ "general_knowledge-covid-19":"کووڈ-19",
+ "current_affairs-current-in-pakistan":"پاکستان کے عہدیداران",
+ "current_affairs-current-chairman-presidents-of-govt-department":"سرکاری محکموں کے سربراہان",
+ "current_affairs-current-chief-ministers-of-pakistan":"وزرائے اعلیٰ",
+ "current_affairs-current-governors-of-pakistan":"گورنرز",
+ "current_affairs-current-federal-ministers-of-pakistan":"وفاقی وزراء",
+ "current_affairs-current-ministers-of-sindh":"سندھ کے وزراء",
+ "current_affairs-current-ministers-of-baluchistan":"بلوچستان کے وزراء",
+ "current_affairs-current-ministers-of-gilgit-baltistan":"گلگت بلتستان کے وزراء",
+ "current_affairs-current-ambassadors-of-pakistan":"سفراء",
+ "current_affairs-current-igs-of-pakistan-police":"آئی جی پولیس",
+ "current_affairs-current-pakistan-armed-forces":"مسلح افواج کی قیادت",
+ "current_affairs-spokesperson":"حکومتی ترجمان",
+ "current_affairs-bill-or-ordinance-passed-by-assembly":"بل و آرڈیننس",
+ "current_affairs-senate-election":"سینیٹ انتخابات","current_affairs-elections-in-pakistan":"پاکستان کے انتخابات",
+ "current_affairs-first-in-pakistan":"پاکستان کے اولین","current_affairs-pakistan-to-host":"پاکستان میں منعقدہ تقریبات",
+ "current_affairs-notable-personality-passed-away":"مشہور شخصیات کی وفات",
+ "current_affairs-pakistan-bad-news":"پاکستان کے اہم واقعات",
+ "current_affairs-terrorist-attacks-in-pakistan":"دہشت گرد حملے",
+ "current_affairs-anniversaries-notable-personality":"برسیاں و یادگاری ایام",
+ "current_affairs-famous-personality-who-visited-pakistan":"پاکستان آنے والی شخصیات",
+ "current_affairs-pakistan-ranking-in-international-reports":"بین الاقوامی درجہ بندی میں پاکستان",
+ "current_affairs-pakistan-census":"مردم شماری",
+ "current_affairs-federal-and-provincial-budget-of-pakistan":"وفاقی و صوبائی بجٹ",
+ "current_affairs-foreign-loan-for-pakistan":"بیرونی قرضے","current_affairs-investment-policy-pakistan":"سرمایہ کاری پالیسی",
+ "current_affairs-prime-ministerial-international-trips":"وزیراعظم کے غیر ملکی دورے",
+ "current_affairs-joint-military-exercises":"مشترکہ فوجی مشقیں","current_affairs-sports-games":"کھیل",
+ "current_affairs-covid19":"کووڈ-19",
+ "everyday_science-biology":"حیاتیات (عمومی)","everyday_science-zoology":"حیوانیات",
+ "everyday_science-botany":"نباتیات","everyday_science-human-body-organs":"انسانی جسم کے اعضاء",
+ "everyday_science-disease":"امراض و صحت","everyday_science-vitamins":"وٹامنز و غذائیت",
+ "everyday_science-cell":"خلیہ","everyday_science-types-of-species":"انواع",
+ "everyday_science-physics":"طبیعیات (عمومی)","everyday_science-planets":"سیارے و نظام شمسی",
+ "everyday_science-energy-resources":"توانائی کے ذرائع","everyday_science-atmosphere":"فضا (Atmosphere)",
+ "everyday_science-chemistry":"کیمیا (عمومی)","everyday_science-gases":"گیسیں",
+ "everyday_science-kind-of-acid":"تیزاب کی اقسام","everyday_science-alloy":"دھاتی آمیزے",
+ "everyday_science-branch-of-science":"سائنس کی شاخیں",
+ "everyday_science-basics-of-everyday-science":"روزمرہ سائنس — بنیادی معلومات",
+ "everyday_science-discoveries-invention":"ایجادات و دریافتیں",
+ "general_science-general-science-class-4":"جنرل سائنس — جماعت چہارم",
+ "general_science-general-science-class-5":"جنرل سائنس — جماعت پنجم",
+ "general_science-general-science-class-6":"جنرل سائنس — جماعت ششم",
+ "general_science-general-science-class-7":"جنرل سائنس — جماعت ہفتم",
+ "general_science-general-science-class-8":"جنرل سائنس — جماعت ہشتم",
+ "general_science-general-science-class-9":"جماعت نہم — عمومی",
+ "general_science-biology-class-9th":"جماعت نہم حیاتیات","general_science-chemistry-class-9th":"جماعت نہم کیمیا",
+ "general_science-physics-class-9th":"جماعت نہم طبیعیات","general_science-general-science-class-10":"جماعت دہم — عمومی",
+ "general_science-biology-class-10th":"جماعت دہم حیاتیات","general_science-chemistry-class-10th":"جماعت دہم کیمیا",
+ "general_science-physics-class-10th":"جماعت دہم طبیعیات",
+ "mathematics-basic-math":"بنیادی ریاضی","mathematics-percentage":"فیصد","mathematics-average":"اوسط",
+ "mathematics-ratio-and-proportion":"تناسب","mathematics-profit-and-loss":"نفع و نقصان",
+ "mathematics-time-speed-and-distance":"وقت، رفتار و فاصلہ","mathematics-algebra":"الجبرا",
+ "mathematics-geometry":"جیومیٹری","mathematics-statistics":"شماریات","mathematics-iq-questions":"آئی کیو",
+ "mathematics-direction-sense":"سمت کا تعین","mathematics-series-completion":"عددی سلسلے",
+ "mathematics-analogy":"عددی مماثلت","mathematics-quantitative-reasoning":"مقداری استدلال",
+ "computer-information-technology-it":"انفارمیشن ٹیکنالوجی","computer-computer-basic-hardware-components":"کمپیوٹر ہارڈویئر",
+ "computer-important-abbreviations-computer":"کمپیوٹر مخففات","computer-ms-office":"ایم ایس آفس — عمومی",
+ "computer-ms-word":"ایم ایس ورڈ","computer-ms-excel":"ایم ایس ایکسل","computer-ms-access":"ایم ایس ایکسس",
+ "computer-ms-powerpoint":"ایم ایس پاورپوائنٹ","computer-computer-shortcut-keys":"شارٹ کٹ کیز",
+ "computer-internet-information":"انٹرنیٹ کی بنیادی معلومات",
+ "computer-internet-and-social-media":"سوشل میڈیا و انٹرنیٹ","computer-use-of-ai":"مصنوعی ذہانت",
+ "intelligence-verbal-intelligence":"زبانی ذہانت","intelligence-analytical-reasoning":"تجزیاتی استدلال",
+ "intelligence-logical-reasoning":"منطقی استدلال","intelligence-non-verbal-intelligence":"غیر زبانی ذہانت",
+ "pedagogy-mixed":"تدریس و تعلم کے تصورات",
+ "nursing-general-nursing":"عمومی نرسنگ","nursing-ward-administration":"وارڈ انتظام",
+ "nursing-hospitality-of-the-patients":"مریضوں کی دیکھ بھال","nursing-basic-medical-sciences":"بنیادی طبی علوم",
+ "nursing-care-vs-cure-for-health-management":"صحت کا انتظام: نگہداشت و علاج",
+ "nursing-developing-training-instructional-materials-for-nursing-courses":"نرسنگ تربیتی مواد",
+ "general-accounting":"اکاؤنٹنگ","general-financial-management":"مالی انتظام",
+ "general-human-resource-management":"انسانی وسائل کا انتظام","general-psychology":"نفسیات",
+ "general-psychological-assessment":"نفسیاتی جائزہ","general-social-studies":"معاشرتی علوم",
+ "general-public-administration":"نظم و نسق عامہ","general-sindhi-language":"سندھی زبان",
+ "general-drawing":"ڈرائنگ","general-physical-education":"جسمانی تعلیم","general-first-aid":"ابتدائی طبی امداد",
+ "general-law":"قانون","general-agriculture":"زراعت",
+}
+MIXED_UR = "مخلوط مشق"
+
+# ---------------------------------------------------------- positions v3
+# A "position" is an identifiable offered job title. Organisation-only,
+# service-only, exam/programme, act/topic compilations become department
+# practiceSets (never labelled positions). Overrides keyed by old post
+# titleEn: (kind, newTitleEn, newTitleUr, targetDept|None, mergeKey|None)
+# kind: "position" | "practice". mergeKey groups variant posts into one entry.
+PRACTICE = "practice"; POSITION = "position"
+POST_OVERRIDES = {
+ # service / exam / programme compilations -> practice
+ "HEC All Posts": (PRACTICE, "HEC Practice Compilation", "HEC مشقی مجموعہ", None, "hec"),
+ "ETC (Education Testing Council)": (PRACTICE, "HEC Practice Compilation", "HEC مشقی مجموعہ", None, "hec"),
+ "MDCAT All Posts": (PRACTICE, "MDCAT Practice Compilation", "MDCAT مشقی مجموعہ", None, None),
+ "KMU CAT": (PRACTICE, "KMU-CAT Practice Compilation", "KMU-CAT مشقی مجموعہ", None, None),
+ "NUMS": (PRACTICE, "NUMS Practice Compilation", "NUMS مشقی مجموعہ", None, None),
+ "UHS": (PRACTICE, "UHS Practice Compilation", "UHS مشقی مجموعہ", None, None),
+ "BSN Nursing": (PRACTICE, "BSN Nursing Practice Compilation", "BSN نرسنگ مشقی مجموعہ", None, None),
+ "AFNS Nursing": (PRACTICE, "AFNS Nursing Practice Compilation", "AFNS نرسنگ مشقی مجموعہ", None, None),
+ "Hajj Medical Mission": (PRACTICE, "Hajj Medical Mission Practice Compilation", "حج میڈیکل مشن مشقی مجموعہ", None, None),
+ "CSS MPT": (PRACTICE, "CSS MPT Practice Compilation", "CSS MPT مشقی مجموعہ", None, None),
+ "PMS (General Knowledge)": (PRACTICE, "PMS Practice Compilation", "PMS مشقی مجموعہ", None, "pms"),
+ "KPK PMS": (PRACTICE, "PMS Practice Compilation", "PMS مشقی مجموعہ", None, "pms"),
+ "IBA STS Screening Test (BPS 5-15)": (PRACTICE, "IBA STS Screening Test (BPS 5–15) Practice Compilation", "IBA STS اسکریننگ ٹیسٹ مشقی مجموعہ", None, None),
+ "LAT (Law Admission Test)": (PRACTICE, "LAT Practice Compilation", "LAT مشقی مجموعہ", None, None),
+ "Law GAT": (PRACTICE, "Law GAT Practice Compilation", "Law GAT مشقی مجموعہ", None, None),
+ "SEF Scholarship": (PRACTICE, "SEF Scholarship Practice Compilation", "SEF اسکالرشپ مشقی مجموعہ", None, None),
+ "PMA Long Course": (PRACTICE, "PMA Long Course Practice Compilation", "PMA لانگ کورس مشقی مجموعہ", None, None),
+ "Most Repeated Questions (All Jobs)": (PRACTICE, "Most Repeated — Practice Compilation", "سب سے زیادہ دہرائے جانے والے سوالات", None, None),
+ "Interview Preparation": (PRACTICE, "Interview Preparation Practice Compilation", "انٹرویو کی تیاری", None, None),
+ "Psychological Assessment": (PRACTICE, "Psychological Assessment Practice Compilation", "نفسیاتی جائزہ مشقی مجموعہ", None, None),
+ "Agriculture": (PRACTICE, "Agriculture Practice Compilation", "زراعت مشقی مجموعہ", None, None),
+ "Electrical Engineering": (PRACTICE, "Electrical Engineering Practice Compilation", "الیکٹریکل انجینئرنگ مشقی مجموعہ", None, None),
+ "Mechanical Engineering": (PRACTICE, "Mechanical Engineering Practice Compilation", "مکینیکل انجینئرنگ مشقی مجموعہ", None, None),
+ "First Aid": (PRACTICE, "First Aid Practice Compilation", "ابتدائی طبی امداد مشقی مجموعہ", None, None),
+ "Law (General)": (PRACTICE, "Law Practice Compilation", "قانون مشقی مجموعہ", None, None),
+ "Revenue Laws": (PRACTICE, "Revenue Laws Practice Compilation", "قوانین مال مشقی مجموعہ", None, None),
+ "Civil Servants Act 1973": (PRACTICE, "Civil Servants Act 1973 — Practice Compilation", "سول سرونٹس ایکٹ 1973 مشقی مجموعہ", None, None),
+ "Rules of Business 1973": (PRACTICE, "Rules of Business 1973 — Practice Compilation", "رولز آف بزنس 1973 مشقی مجموعہ", None, None),
+ "Public Procurement Rules 2004": (PRACTICE, "Public Procurement Rules 2004 — Practice Compilation", "پبلک پروکیورمنٹ رولز 2004 مشقی مجموعہ", None, None),
+ "Internal Recruitment": (PRACTICE, "FPSC Internal Recruitment Practice Compilation", "FPSC داخلی بھرتی مشقی مجموعہ", None, None),
+ "Central Testing Service": (PRACTICE, "CTS Practice Compilation", "CTS مشقی مجموعہ", None, "cts"),
+ "Allied Testing Service": (PRACTICE, "ATS Practice Compilation", "ATS مشقی مجموعہ", None, "ats"),
+ "Interior Testing Service Its": (PRACTICE, "ITS Practice Compilation", "ITS مشقی مجموعہ", None, None),
+ "Transparent Testing Service Tts": (PRACTICE, "TTS Practice Compilation", "TTS مشقی مجموعہ", None, None),
+ "Kp Testing Services Kpta": (PRACTICE, "KPTA Practice Compilation", "KPTA مشقی مجموعہ", None, None),
+ # multi-post compilations -> practice (individual positions kept separately)
+ "KPK Teachers (SST / PST / CT / TT / PET)": (PRACTICE, "KPK Teachers (SST / PST / CT / TT / PET) Practice Compilation", "خیبر پختونخوا اساتذہ مشقی مجموعہ", None, None),
+ "Assistant / UDC / LDC": (PRACTICE, "Assistant / UDC / LDC Practice Compilation", "اسسٹنٹ / UDC / LDC مشقی مجموعہ", None, None),
+ "Islamabad Police Constable ASI": (PRACTICE, "Islamabad Police (Constable & ASI) Practice Compilation", "اسلام آباد پولیس مشقی مجموعہ", None, None),
+ "AJK Police for Constable ASI Sub Inspector": (PRACTICE, "AJK Police (Constable, ASI & Sub Inspector) Practice Compilation", "آزاد کشمیر پولیس مشقی مجموعہ", None, None),
+ "VU FIA for Constable ASI Sub Inspector Assistant UDC LDC": (PRACTICE, "FIA (Constable, ASI, Sub Inspector, Assistant, UDC & LDC) Practice Compilation", "FIA مشقی مجموعہ", None, None),
+ "ASF for Corporal ASI Assistant UDC LDC Driver": (PRACTICE, "ASF (Corporal, ASI, Assistant, UDC, LDC & Driver) Practice Compilation", "ASF مشقی مجموعہ", None, None),
+ "IB GD 7 GD 11 OM 7 OM 11": (PRACTICE, "IB (GD-7, GD-11, OM-7 & OM-11) Practice Compilation", "IB مشقی مجموعہ", None, None),
+ # generic force/department compilations -> practice
+ "Police": (PRACTICE, "Police Practice Compilation", "پولیس مشقی مجموعہ", None, None),
+ "Punjab Police": (PRACTICE, "Punjab Police Practice Compilation", "پنجاب پولیس مشقی مجموعہ", None, None),
+ "Sindh Police": (PRACTICE, "Sindh Police Practice Compilation", "سندھ پولیس مشقی مجموعہ", None, None),
+ "Balochistan Police": (PRACTICE, "Balochistan Police Practice Compilation", "بلوچستان پولیس مشقی مجموعہ", None, None),
+ "Traffic Police": (PRACTICE, "Traffic Rules Practice Compilation", "ٹریفک قوانین مشقی مجموعہ", None, None),
+ "Bank": (PRACTICE, "Banking Practice Compilation", "بینکاری مشقی مجموعہ", None, None),
+ # merges of variant/duplicate posts
+ "Moavineen E Hujjaj": (POSITION, "Moavineen-e-Hujjaj", "معاونین حجاج", None, "moavineen"),
+ "Moavineen-e-Hujjaj": (POSITION, "Moavineen-e-Hujjaj", "معاونین حجاج", None, "moavineen"),
+ "Sub Engineer Civil": (POSITION, "Sub Engineer (Civil)", "سب انجینئر (سول)", None, "sub-eng-civil"),
+ "Sub Engineer (Civil)": (POSITION, "Sub Engineer (Civil)", "سب انجینئر (سول)", None, "sub-eng-civil"),
+ "Medical Officer MO": (POSITION, "Medical Officer / Women Medical Officer", "میڈیکل آفیسر / ویمن میڈیکل آفیسر", None, "mo-wmo"),
+ "Women Medical Officer WMO": (POSITION, "Medical Officer / Women Medical Officer", "میڈیکل آفیسر / ویمن میڈیکل آفیسر", None, "mo-wmo"),
+ "Medical Officer / Women Medical Officer": (POSITION, "Medical Officer / Women Medical Officer", "میڈیکل آفیسر / ویمن میڈیکل آفیسر", None, "mo-wmo"),
+ "Tehsildar and Naib Tehsildar": (POSITION, "Tehsildar / Naib Tehsildar", "تحصیلدار / نائب تحصیلدار", None, "tehsildar"),
+ "Tehsildar": (POSITION, "Tehsildar / Naib Tehsildar", "تحصیلدار / نائب تحصیلدار", None, "tehsildar"),
+ "Naib Tehsildar": (POSITION, "Tehsildar / Naib Tehsildar", "تحصیلدار / نائب تحصیلدار", None, "tehsildar"),
+ "OG III Officer Grade III": (POSITION, "Officer Grade III (OG-III)", "آفیسر گریڈ III", None, "og3"),
+ "ZTBL OG III": (POSITION, "Officer Grade III (OG-III)", "آفیسر گریڈ III", None, "og3"),
+ "General Banking Officer (OG III)": (POSITION, "Officer Grade III (OG-III)", "آفیسر گریڈ III", None, "og3"),
+ "UBL Officer Grade IV": (POSITION, "Officer Grade IV (OG-IV)", "آفیسر گریڈ IV", None, None),
+ "Secondary School Teacher SST": (POSITION, "SST (Secondary School Teacher)", "SST (سیکنڈری اسکول ٹیچر)", None, "sst"),
+ "FDE EST": (POSITION, "EST (Elementary School Teacher) — FDE", "EST (ایلیمنٹری اسکول ٹیچر)", None, None),
+ "Senior Elementary Teacher SET": (POSITION, "Senior Elementary Teacher (SET)", "سینئر ایلیمنٹری ٹیچر", None, None),
+ "JEST": (POSITION, "JEST (Junior Elementary School Teacher)", "JEST (جونیئر ایلیمنٹری اسکول ٹیچر)", None, None),
+ "Lecturer Pakistan Study": (POSITION, "Lecturer (Pakistan Studies)", "لیکچرر (مطالعہ پاکستان)", None, None),
+ "Assistant Directors Legal": (POSITION, "Assistant Director (Legal)", "اسسٹنٹ ڈائریکٹر (قانونی)", None, None),
+ "Assistant Director AD NAB": (POSITION, "Assistant Director (NAB)", "اسسٹنٹ ڈائریکٹر (NAB)", None, None),
+ "Assistant Director AD Labour Welfare": (POSITION, "Assistant Director (Labour Welfare)", "اسسٹنٹ ڈائریکٹر (لیبر ویلفیئر)", None, None),
+ "IB Assistant Director": (POSITION, "Assistant Director (IB)", "اسسٹنٹ ڈائریکٹر (IB)", None, None),
+ "FIA Assistant Director": (POSITION, "Assistant Director (FIA)", "اسسٹنٹ ڈائریکٹر (FIA)", None, None),
+ "MOD AD Assistant Director": (POSITION, "Assistant Director (MoD)", "اسسٹنٹ ڈائریکٹر (وزارت دفاع)", None, None),
+ "Labour Inspector By": (POSITION, "Labour Inspector", "لیبر انسپکٹر", None, None),
+ "Civil Secretariat of": (PRACTICE, "Civil Secretariat Practice Compilation", "سول سیکرٹریٹ مشقی مجموعہ", None, None),
+ "Principal and Vice Principal": (POSITION, "Principal / Vice Principal", "پرنسپل / وائس پرنسپل", "education", None),
+ "Vaccinators": (POSITION, "Vaccinator", "ویکسینیٹر", "health", None),
+ "Punjab Masstransit Authority PMA": (PRACTICE, "Punjab Mass Transit Authority Practice Compilation", "پنجاب ماس ٹرانزٹ اتھارٹی مشقی مجموعہ", "other", None),
+ "Pakistan Coast Guards PCG for Sipahi Nc": (POSITION, "Sipahi (Pakistan Coast Guards)", "سپاہی (پاکستان کوسٹ گارڈز)", "armed_forces", None),
+ "Ictp Inspector": (POSITION, "Inspector (Islamabad Traffic Police)", "انسپکٹر (اسلام آباد ٹریفک پولیس)", "police", None),
+ "Rescue 1122": (PRACTICE, "Rescue 1122 Practice Compilation", "ریسکیو 1122 مشقی مجموعہ", None, "rescue1122"),
+ "Merc 1122 Balochistan": (PRACTICE, "Rescue 1122 Practice Compilation", "ریسکیو 1122 مشقی مجموعہ", None, "rescue1122"),
+}
+# Organisation-only names -> practice compilation titled "<Org> Practice Compilation"
+ORG_PRACTICE = {
+ "Sindh University","Virtual University VU","University of Agriculture UAF","Punjab University",
+ "Gc University Lahore GCUL","Sardar Bahadur Khan Women University SBKWU","SUTC Sindh University",
+ "FGEI","Punjab Daanish Schools","Divisional Public School DPS","Ministry of National Health Services NHSRC",
+ "FBR","Federal Board of Revenue (FBR)","Ministry of Law","Lahore High Court LHC","Sindh High Court",
+ "District Sessions Court","Islamabad High Court IHC","Supreme Court","Federal Shariat Court",
+ "District Judiciary","District Courts of Sindh","NBP","Meezan Bank MBL",
+ "Army Headquarters GHQ","ASF","Airport Security Force (ASF)","Pakistan Navy","MOD",
+ "Pakistan Air Force PAF","ANF","Anti Narcotics Force (ANF)","MES","Military Lands and Cantonments MLC",
+ "Pakistan Rangers","FIA","Federal Investigation Agency (FIA)","Pakistan IB","NAB",
+ "National Accountability Bureau (NAB)","Food Department","Fauji Fertilizer Company FFC","Pakistan Post",
+ "Pakistan Meteorological Department","Survey of Pakistan","PERA","Zakat and Ushr Department",
+ "Election Commission of Pakistan (ECP)","ECP Election Commission of Pakistan","NADRA",
+ "Child Protection Bureau (CPWB)","Pakistan Railways","Wafaqi Mohtasib Ombudsman",
+ "Employment Processing Resource EPR","BISP","Dpp Department of Plant Protection",
+ "Controller General of Accounts","Ministry of Information and Broadcasting MOIB","Ncrc",
+ "Pakistan Bureau of Statistics (PBS)","Punjab Assembly","National Library of Pakistan (Nlp)",
+ "Ministry of Overseas Pakistanis (Ophrd)","Ministry Planning & Development","UET",
+ "Ministry of Religious Affairs MORA","Pakistan Civil Aviation Authority CAA","GCU Faisalabad",
+ "GCUH","Livestock and Dairy Development","Nsct","Engro","Neeca","Ministry of Water Resources MOWR",
+ "KPK Assembly","Ministry of Interior","Forest Department",
+ "Services and General Admin Department S & Gad","Local Government and Rural Development",
+ "Bureau of Immigration and Overseas Employment BEOE","Population Welfare Department Pwd",
+ "Ministry of Human Rights MOHR","Plant Breeders Rights Registry (Pbrr)",
+ "Fatima Fertilizer Company (FFCL)","Ministry of Commerce MOCOM",
+ "Poverty Alleviation & Social Safety Division","Atomic Energy (PAEC)",
+ "Ministry of National Food Security and Research (MNFSR)","GEPCO","IESCO","PESCO","WAPDA","NTDC",
+ "Department of Archaeology and Museums (DOAM)","National Assembly (Na)","Pakistan Sports Board PSB",
+ "Home and Tribal Affairs Department","Ministry of Foreign Affairs",
+ "DGIP Directorate General Immigration & Passport Office","National Heritage and Culture Division",
+ "Ministry of Parliamentary Affairs Mopa","Senate Secretariat of Pakistan",
+ "National Commission Human Rights (Nchr)","Ministry of Inter Provincial Coordination MOIPC",
+ "National Savings (Ns)","Pakistan Agriculture Research Council (PARC)",
+ "Social Welfare and Bait ul Maal","SAU","SALU","Nccia","Npftas","CCE","Cce",
+ "Punjab Safe Cities Authority PSCA","Special Protection Unit SPU",
+}
+ORG_RENAMES = {  # professional org display names for practice titles
+ "Virtual University VU":"Virtual University (VU)","University of Agriculture UAF":"University of Agriculture Faisalabad (UAF)",
+ "Gc University Lahore GCUL":"Government College University Lahore (GCU)",
+ "Sardar Bahadur Khan Women University SBKWU":"Sardar Bahadur Khan Women University (SBKWU)",
+ "SUTC Sindh University":"Sindh University Testing Centre (SUTC)",
+ "FGEI":"Federal Government Educational Institutions (FGEI)",
+ "Divisional Public School DPS":"Divisional Public School (DPS)",
+ "Ministry of National Health Services NHSRC":"Ministry of National Health Services (NHSRC)",
+ "FBR":"Federal Board of Revenue (FBR)","Lahore High Court LHC":"Lahore High Court (LHC)",
+ "Islamabad High Court IHC":"Islamabad High Court (IHC)","NBP":"National Bank of Pakistan (NBP)",
+ "Meezan Bank MBL":"Meezan Bank","Army Headquarters GHQ":"Army Headquarters (GHQ)",
+ "ASF":"Airport Security Force (ASF)","MOD":"Ministry of Defence (MoD)",
+ "Pakistan Air Force PAF":"Pakistan Air Force (PAF)","ANF":"Anti-Narcotics Force (ANF)",
+ "MES":"Military Engineering Services (MES)","Military Lands and Cantonments MLC":"Military Lands and Cantonments (MLC)",
+ "FIA":"Federal Investigation Agency (FIA)","Pakistan IB":"Intelligence Bureau (IB)",
+ "NAB":"National Accountability Bureau (NAB)","Fauji Fertilizer Company FFC":"Fauji Fertilizer Company (FFC)",
+ "PERA":"Punjab Enforcement and Regulatory Authority (PERA)",
+ "ECP Election Commission of Pakistan":"Election Commission of Pakistan (ECP)",
+ "Child Protection Bureau (CPWB)":"Child Protection and Welfare Bureau (CPWB)",
+ "Employment Processing Resource EPR":"Employment Processing Resource (EPR)",
+ "Dpp Department of Plant Protection":"Department of Plant Protection (DPP)",
+ "Ministry of Information and Broadcasting MOIB":"Ministry of Information and Broadcasting (MoIB)",
+ "Ncrc":"National Commission on the Rights of the Child (NCRC)",
+ "National Library of Pakistan (Nlp)":"National Library of Pakistan (NLP)",
+ "Ministry of Overseas Pakistanis (Ophrd)":"Ministry of Overseas Pakistanis (OPHRD)",
+ "UET":"University of Engineering and Technology (UET)",
+ "Ministry of Religious Affairs MORA":"Ministry of Religious Affairs (MoRA)",
+ "Pakistan Civil Aviation Authority CAA":"Pakistan Civil Aviation Authority (PCAA)",
+ "GCUH":"Government College University Hyderabad (GCUH)","Nsct":"National Skills Competency Test (NSCT)",
+ "Neeca":"National Energy Efficiency and Conservation Authority (NEECA)",
+ "Ministry of Water Resources MOWR":"Ministry of Water Resources (MoWR)",
+ "Services and General Admin Department S & Gad":"Services and General Administration Department (S&GAD)",
+ "Bureau of Immigration and Overseas Employment BEOE":"Bureau of Immigration and Overseas Employment (BEOE)",
+ "Population Welfare Department Pwd":"Population Welfare Department (PWD)",
+ "Ministry of Human Rights MOHR":"Ministry of Human Rights (MoHR)",
+ "Plant Breeders Rights Registry (Pbrr)":"Plant Breeders Rights Registry (PBRR)",
+ "Fatima Fertilizer Company (FFCL)":"Fatima Fertilizer Company (FFL)",
+ "Ministry of Commerce MOCOM":"Ministry of Commerce (MoCom)",
+ "Atomic Energy (PAEC)":"Pakistan Atomic Energy Commission (PAEC)",
+ "Ministry of National Food Security and Research (MNFSR)":"Ministry of National Food Security and Research (MNFSR)",
+ "Department of Archaeology and Museums (DOAM)":"Department of Archaeology and Museums (DOAM)",
+ "National Assembly (Na)":"National Assembly of Pakistan","SAU":"Sindh Agriculture University (SAU)",
+ "SALU":"Shah Abdul Latif University (SALU)","Nccia":"National Cyber Crime Investigation Agency (NCCIA)",
+ "Npftas":"National Police Foundation (NPFTAS)","Cce":"Combined Competitive Examination (CCE)",
+ "Punjab Safe Cities Authority PSCA":"Punjab Safe Cities Authority (PSCA)",
+ "Special Protection Unit SPU":"Special Protection Unit (SPU)",
+ "DGIP Directorate General Immigration & Passport Office":"Directorate General of Immigration and Passports (DGIP)",
+ "Ministry of Parliamentary Affairs Mopa":"Ministry of Parliamentary Affairs (MoPA)",
+ "National Commission Human Rights (Nchr)":"National Commission for Human Rights (NCHR)",
+ "Ministry of Inter Provincial Coordination MOIPC":"Ministry of Inter-Provincial Coordination (MoIPC)",
+ "National Savings (Ns)":"National Savings (NS)","KPK Assembly":"Khyber Pakhtunkhwa Assembly",
+}
+# Urdu for position titles: exact dict + word-level composition fallback.
+POSITION_UR_WORDS = {
+ "assistant":"اسسٹنٹ","director":"ڈائریکٹر","inspector":"انسپکٹر","constable":"کانسٹیبل",
+ "officer":"آفیسر","clerk":"کلرک","junior":"جونیئر","senior":"سینئر","lecturer":"لیکچرر",
+ "teacher":"ٹیچر","sub":"سب","engineer":"انجینئر","auditor":"آڈیٹر","audit":"آڈٹ",
+ "account":"اکاؤنٹ","accounts":"اکاؤنٹس","computer":"کمپیوٹر","operator":"آپریٹر",
+ "police":"پولیس","traffic":"ٹریفک","warden":"وارڈن","patrol":"پٹرول","jail":"جیل",
+ "prison":"قید خانہ","warder":"وارڈر","driver":"ڈرائیور","nurse":"نرس","charge":"چارج",
+ "staff":"اسٹاف","medical":"میڈیکل","women":"ویمن","female":"فی میل","lab":"لیب",
+ "laboratory":"لیبارٹری","attendant":"اٹینڈنٹ","family":"فیملی","welfare":"ویلفیئر",
+ "patwari":"پٹواری","tehsildar":"تحصیلدار","naib":"نائب","zilladar":"ضلع دار",
+ "customs":"کسٹمز","revenue":"ریونیو","excise":"ایکسائز","taxation":"ٹیکسیشن",
+ "process":"پروسیس","server":"سرور","stenotypist":"اسٹینو ٹائپسٹ","photographer":"فوٹوگرافر",
+ "monitoring":"مانیٹرنگ","election":"الیکشن","office":"آفس","child":"چائلڈ",
+ "protection":"پروٹیکشن","literacy":"لٹریسی","mobilizer":"موبلائزر","forest":"جنگلات",
+ "guard":"گارڈ","district":"ڈسٹرکٹ","trainer":"ٹرینر","staff":"اسٹاف","qasid":"قاصد",
+ "registrar":"رجسٹرار","cooperative":"کوآپریٹو","societies":"سوسائٹیز","survey":"سروے",
+ "technician":"ٹیکنیشن","technical":"ٹیکنیکل","agriculture":"زراعت","civil":"سول",
+ "municipal":"میونسپل","legal":"قانونی","intelligence":"انٹیلیجنس","surveillance":"نگرانی",
+ "food":"خوراک","grain":"اناج","supervisor":"سپروائزر","shift":"شفٹ","incharge":"انچارج",
+ "emergency":"ایمرجنسی","secretariat":"سیکرٹریٹ","principal":"پرنسپل","vice":"وائس",
+ "educator":"ایجوکیٹر","early":"ابتدائی","childhood":"بچپن","school":"اسکول","leader":"لیڈر",
+ "primary":"پرائمری","certified":"سرٹیفائیڈ","secondary":"سیکنڈری","theology":"دینیات",
+ "arabic":"عربی","drawing":"ڈرائنگ","master":"ماسٹر","physical":"جسمانی","education":"تعلیم",
+ "information":"انفارمیشن","technology":"ٹیکنالوجی","general":"جنرل","grade":"گریڈ",
+ "banking":"بینکاری","labour":"لیبر","entomologist":"ماہر حشرات","lineman":"لائن مین",
+ "meter":"میٹر","reader":"ریڈر","treasury":"ٹریژری","federal":"وفاقی","canal":"نہر",
+ "appraising":"اپریزنگ","valuation":"ویلیوایشن","inland":"ان لینڈ","corporal":"کارپورل",
+ "station":"اسٹیشن","house":"ہاؤس","field":"فیلڈ","muharrar":"محرر","sipahi":"سپاہی",
+ "vaccinator":"ویکسینیٹر","moavineen-e-hujjaj":"معاونین حجاج","qari":"قاری",
+ "chemistry":"کیمیا","islamic":"اسلامیات","studies":"مطالعہ","zoology":"حیوانیات",
+ "english":"انگریزی","physics":"طبیعیات","mathematics":"ریاضی","sindhi":"سندھی",
+ "botany":"نباتیات","economics":"معاشیات","urdu":"اردو","geography":"جغرافیہ",
+ "statistics":"شماریات","biology":"حیاتیات","history":"تاریخ","psychology":"نفسیات",
+ "pakistan":"پاکستان","punjab":"پنجاب","and":"و","trained":"ٹرینڈ","graduate":"گریجویٹ",
+ "nursing":"نرسنگ","deputy":"ڈپٹی","accountant":"اکاؤنٹنٹ","superintendent":"سپرنٹنڈنٹ",
+ "lady":"لیڈی","elementary":"ایلیمنٹری","highway":"ہائی وے","coast":"کوسٹ","guards":"گارڈز",
+ "zakat":"زکوٰۃ","of":"آف","the":"دی","sindh":"سندھ","islamabad":"اسلام آباد",
+ "ajk":"آزاد کشمیر","kpk":"خیبر پختونخوا","balochistan":"بلوچستان",
+}
+def position_title_ur(title_en):
+    """Urdu-script rendering of a position title (transliteration of the
+    job title as used in Pakistani advertisements)."""
+    out = []
+    for tok in re.split(r"(\s+|/|\(|\)|-)", title_en):
+        if not tok or tok.isspace():
+            continue
+        if tok in "/()-":
+            out.append(tok); continue
+        low = tok.lower()
+        if low in POSITION_UR_WORDS:
+            out.append(POSITION_UR_WORDS[low])
+        elif tok.isupper() and len(tok) <= 6:
+            out.append(tok)  # acronym kept as-is, as in Urdu ads
+        elif re.fullmatch(r"[0-9IVX]+", tok):
+            out.append(tok)
+        else:
+            out.append(tok)
+    return " ".join(out).replace(" / ", " / ").replace("( ", "(").replace(" )", ")")
+
+POST_OVERRIDES.update({
+ "Motorway Police (NH & MP)": (PRACTICE, "Motorway Police (NH&MP) Practice Compilation", "موٹروے پولیس مشقی مجموعہ", None, None),
+ "Jail Police": (PRACTICE, "Jail Police Practice Compilation", "جیل پولیس مشقی مجموعہ", None, None),
+ "Coastal Highway Police": (PRACTICE, "Coastal Highway Police Practice Compilation", "کوستل ہائی وے پولیس مشقی مجموعہ", None, None),
+ "PHP ASI": (POSITION, "ASI (Punjab Highway Patrol)", "ASI (پنجاب ہائی وے پٹرول)", None, None),
+ "PHP Constable": (POSITION, "Constable (Punjab Highway Patrol)", "کانسٹیبل (پنجاب ہائی وے پٹرول)", None, None),
+ "Punjab Police Sub Inspector": (POSITION, "Sub Inspector (Punjab Police)", "سب انسپکٹر (پنجاب پولیس)", None, None),
+ "Punjab Police ASI": (POSITION, "ASI (Punjab Police)", "ASI (پنجاب پولیس)", None, None),
+ "Punjab Police Constable": (POSITION, "Constable (Punjab Police)", "کانسٹیبل (پنجاب پولیس)", None, None),
+ "Punjab Police Driver Constable": (POSITION, "Driver Constable (Punjab Police)", "ڈرائیور کانسٹیبل (پنجاب پولیس)", None, None),
+ "Punjab Police Traffic Assistant": (POSITION, "Traffic Assistant (Punjab Police)", "ٹریفک اسسٹنٹ (پنجاب پولیس)", None, None),
+ "Punjab Police Senior Station Assistant (SSA)": (POSITION, "Senior Station Assistant (Punjab Police)", "سینئر اسٹیشن اسسٹنٹ (پنجاب پولیس)", None, None),
+ "Punjab Police Intelligence Operator": (POSITION, "Intelligence Operator (Punjab Police)", "انٹیلیجنس آپریٹر (پنجاب پولیس)", None, None),
+ "Assistant Superintendent Jail": (POSITION, "Assistant Superintendent (Jail)", "اسسٹنٹ سپرنٹنڈنٹ (جیل)", None, None),
+ "Sindh Prison Constable and Lady Constable": (POSITION, "Prison Constable / Lady Constable (Sindh)", "قید خانہ کانسٹیبل / لیڈی کانسٹیبل (سندھ)", None, None),
+ "FIA Superintendent": (POSITION, "Superintendent (FIA)", "سپرنٹنڈنٹ (FIA)", None, None),
+ "FIA Inspector": (POSITION, "Inspector (FIA)", "انسپکٹر (FIA)", None, None),
+ "ASF Inspector": (POSITION, "Inspector (ASF)", "انسپکٹر (ASF)", None, None),
+ "ASF Assistant Director": (POSITION, "Assistant Director (ASF)", "اسسٹنٹ ڈائریکٹر (ASF)", None, None),
+ "ASF Corporal": (POSITION, "Corporal (ASF)", "کارپورل (ASF)", None, None),
+ "ASF ASI": (POSITION, "ASI (ASF)", "ASI (ASF)", None, None),
+ "ASF LDC UDC": (POSITION, "LDC / UDC (ASF)", "LDC / UDC (ASF)", None, None),
+ "ASF Assistant": (POSITION, "Assistant (ASF)", "اسسٹنٹ (ASF)", None, None),
+ "ASF Stenotypist": (POSITION, "Stenotypist (ASF)", "اسٹینو ٹائپسٹ (ASF)", None, None),
+ "District Zakat Officer DZO": (POSITION, "District Zakat Officer", "ڈسٹرکٹ زکوٰۃ آفیسر", None, None),
+ "Assistant Lineman Alm": (POSITION, "Assistant Lineman", "اسسٹنٹ لائن مین", None, None),
+ "Federal Treasury Officer FTO": (POSITION, "Federal Treasury Officer", "فیڈرل ٹریژری آفیسر", None, None),
+ "Survey of Pakistan Assistant": (POSITION, "Assistant (Survey of Pakistan)", "اسسٹنٹ (سروے آف پاکستان)", None, None),
+ "Survey of Pakistan Technician": (POSITION, "Technician (Survey of Pakistan)", "ٹیکنیشن (سروے آف پاکستان)", None, None),
+ "Survey of Pakistan Technical Assistant": (POSITION, "Technical Assistant (Survey of Pakistan)", "ٹیکنیکل اسسٹنٹ (سروے آف پاکستان)", None, None),
+ "KPRA Constable": (POSITION, "Constable (KPRA)", "کانسٹیبل (KPRA)", None, None),
+ "Inspector Customs Intelligence Officer": (POSITION, "Inspector Customs / Intelligence Officer", "انسپکٹر کسٹمز / انٹیلیجنس آفیسر", None, None),
+ "Laboratory Assistant": (POSITION, "Laboratory Assistant", "لیبارٹری اسسٹنٹ", None, "lab-assistant"),
+})
+# Dated-paper postTitle -> (dept, position titleEn, titleUr) ; None title = practice
+PAPER_POST_MAP = {
+ "SST (General)": ("education", "SST (General)", "SST (جنرل)"),
+ "SST (Math / Physics)": ("education", "SST (Math / Physics)", "SST (ریاضی / طبیعیات)"),
+ "SST (Biology / Chemistry)": ("education", "SST (Biology / Chemistry)", "SST (حیاتیات / کیمیا)"),
+ "SST (Information Technology)": ("education", "SST (Information Technology)", "SST (انفارمیشن ٹیکنالوجی)"),
+ "CT (Information Technology)": ("education", "CT (Information Technology)", "CT (انفارمیشن ٹیکنالوجی)"),
+ "School Leader": ("education", "School Leader", "اسکول لیڈر"),
+ "Qari (CBT)": ("education", "Qari", "قاری"),
+ "Police Constable": ("police", "Constable (KPK Police)", "کانسٹیبل (خیبر پختونخوا پولیس)"),
+ "CTD Field Operator": ("police", "Field Operator (CTD)", "فیلڈ آپریٹر (CTD)"),
+ "Muharrar": ("police", "Muharrar", "محرر"),
+ "Police Assistant": ("police", "Police Assistant", "پولیس اسسٹنٹ"),
+ "Emergency Medical Technician (EMT)": ("health", "Emergency Medical Technician (EMT)", "ایمرجنسی میڈیکل ٹیکنیشن"),
+ "Lab Assistant (HED)": ("health", "Laboratory Assistant", "لیبارٹری اسسٹنٹ"),
+ "Lab Assistant": ("health", "Laboratory Assistant", "لیبارٹری اسسٹنٹ"),
+ "Food Grain Supervisor": ("other", "Food Grain Supervisor", "فوڈ گرین سپروائزر"),
+ "Computer Operator (C2)": ("other", "Computer Operator", "کمپیوٹر آپریٹر"),
+ "Rescue 1122 Shift Incharge (SI)": ("other", "Shift Incharge (Rescue 1122)", "شفٹ انچارج (ریسکیو 1122)"),
+ "Rescue 1122 (BPS 5-7)": ("other", None, None),
+}
+KEEP_SET_TITLES = {"ASF Act 1975","ANF Act 1997","FIA Act","Election Act 2017","NAB Ordinance 1999",
+ "PERA Act 2024","Post Office Act 1898","FBR Act","Prisons Act","Pakistan Prison Rules 1978",
+ "Shorthand","Drawing","Physical Education","Traffic Rules"}
+
 # ---------------------------------------------------------- main pipeline
 def seeded_shuffle(ids, seed_text):
     out = list(ids)
@@ -1746,9 +2573,72 @@ def seeded_shuffle(ids, seed_text):
     rng.shuffle(out)
     return out
 
+def _load_existing_state():
+    """Read current catalog/packs before overwrite: stable question ids
+    (dedupe key -> id) and a v2 snapshot for the audit before/after."""
+    qid_by_key = {}
+    snapshot = None
+    if SNAPSHOT_PATH.exists():
+        try:
+            snapshot = json.loads(SNAPSHOT_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            snapshot = None
+    old_catalog = None
+    if CATALOG_PATH.exists():
+        try:
+            old_catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            old_catalog = None
+    pack_files = sorted(PACKS_DIR.glob("*.json.gz")) if PACKS_DIR.exists() else []
+    for pf in pack_files:
+        try:
+            pack = json.loads(gzip.decompress(pf.read_bytes()))
+        except Exception:
+            continue
+        for q in pack.get("questions", []):
+            key = dedupe_key(q.get("q", ""), q.get("o", []))
+            qid_by_key.setdefault(key, q["i"])
+    if STARTER_PATH.exists():
+        try:
+            starter = json.loads(STARTER_PATH.read_text(encoding="utf-8"))
+            for q in starter.get("questions", []):
+                key = dedupe_key(q.get("q", ""), q.get("o", []))
+                qid_by_key.setdefault(key, q["i"])
+        except Exception:
+            pass
+    if old_catalog and old_catalog.get("version", 0) < 3 and snapshot is None:
+        snapshot = {
+            "version": old_catalog.get("version"),
+            "totalQuestions": old_catalog.get("totalQuestions"),
+            "subjects": len(old_catalog.get("subjects", [])),
+            "topics": sum(len(s.get("topics", []))
+                          for s in old_catalog.get("subjects", [])),
+            "topicsWithUrdu": sum(1 for s in old_catalog.get("subjects", [])
+                                  for t in s.get("topics", []) if t.get("titleUr")),
+            "departments": len(old_catalog.get("departments", [])),
+            "posts": sum(len(d.get("posts", []))
+                         for d in old_catalog.get("departments", [])),
+            "deptSets": sum(len(p.get("sets", []))
+                            for d in old_catalog.get("departments", [])
+                            for p in d.get("posts", [])),
+            "papers": len(old_catalog.get("papers", [])),
+            "packs": [{"id": p["id"], "questionCount": p["questionCount"],
+                       "gzipBytes": p["gzipBytes"]}
+                      for p in old_catalog.get("packs", [])],
+            "fakePosts": [p["titleEn"] for d in old_catalog.get("departments", [])
+                          for p in d.get("posts", [])
+                          if re.search(r"all posts", p["titleEn"], re.I)],
+        }
+        SNAPSHOT_PATH.parent.mkdir(parents=True, exist_ok=True)
+        SNAPSHOT_PATH.write_text(json.dumps(snapshot, ensure_ascii=False, indent=1),
+                                 encoding="utf-8")
+    return qid_by_key, snapshot
+
+
 def main():
     stats = collections.Counter()
     notes = collections.defaultdict(list)
+    existing_qids, v2_snapshot = _load_existing_state()
     files = load_source_files()
     bank = Bank()
 
@@ -1776,9 +2666,61 @@ def main():
             stats["docx_unique_keys"] = len(f["key_set"])
             f["docx_keys"] = set(f["key_set"])
 
+    # ---- Drive upload merge: KPK Police past-papers DOCX (undated
+    # compilation; document states no date and no position). Duplicates
+    # against the bank are skipped (existing variant kept); new questions
+    # are added. Exact document order is preserved in its set.
+    police_docx = {"present": POLICE_DOCX.exists(), "parsed": 0, "usable": 0,
+                   "junk": 0, "duplicates_skipped": 0, "new_added": 0,
+                   "set_keys": [], "variants": []}
+    if police_docx["present"]:
+        recs, dstats = parse_docx(POLICE_DOCX)
+        police_docx["parsed"] = len(recs)
+        seen_in_doc = set()
+        for rec in recs:
+            cleaned = clean_record(rec)
+            if cleaned is None:
+                police_docx["junk"] += 1
+                continue
+            police_docx["usable"] += 1
+            key = dedupe_key(cleaned["q"], cleaned["o"])
+            if key in seen_in_doc:
+                police_docx["duplicates_skipped"] += 1
+                continue
+            seen_in_doc.add(key)
+            police_docx["set_keys"].append(key)
+            police_docx["variants"].append((key, cleaned))
+            if key in bank.best:
+                police_docx["duplicates_skipped"] += 1
+            else:
+                bank.best[key] = cleaned
+                bank.best_score[key] = record_score(cleaned)
+                bank.freq[key] += 1
+                bank.all_keys.add(key)
+                police_docx["new_added"] += 1
+    stats["police_docx_parsed"] = police_docx["parsed"]
+    stats["police_docx_usable"] = police_docx["usable"]
+    stats["police_docx_junk"] = police_docx["junk"]
+    stats["police_docx_duplicates"] = police_docx["duplicates_skipped"]
+    stats["police_docx_new"] = police_docx["new_added"]
+
+    # ---- stable question ids: keep every existing id; new questions get
+    # fresh ids after the current maximum (never renumber the bank).
     usable_keys = sorted(bank.best.keys(),
                          key=lambda k: hashlib.sha256(k.encode()).hexdigest())
-    qid = {k: i + 1 for i, k in enumerate(usable_keys)}
+    qid = {}
+    next_id = (max(existing_qids.values()) + 1) if existing_qids else 1
+    preserved = 0
+    for k in usable_keys:
+        if k in existing_qids:
+            qid[k] = existing_qids[k]
+            preserved += 1
+    for k in usable_keys:
+        if k not in qid:
+            qid[k] = next_id
+            next_id += 1
+    stats["question_ids_preserved"] = preserved
+    stats["question_ids_new"] = len(usable_keys) - preserved
     stats["raw_records"] = bank.raw_records
     stats["junk_records"] = bank.junk_records
     stats["unique_all"] = len(bank.all_keys)
@@ -2050,14 +2992,47 @@ def main():
         topic_sets[f"{subject}-mixed"] = dict(subject=subject, title=title,
                                               keys=set(keys))
 
-    # ---- rename topic titles in our own words (IDs stay stable)
-    for t in topic_sets.values():
-        ur = TOPIC_TITLE_UR.get((t["subject"], t["title"]))
-        if ur:
-            t["title_ur"] = ur
-        t["title"] = rename_title(t["title"], "topic", t["subject"])
 
-    # ---- build question objects
+    # ---- v3: merge exact-duplicate topics (same question set listed in
+    # two subjects, and the duplicated GK mixed topics).
+    topic_merge_log = []
+    for removed, kept in TOPIC_MERGES.items():
+        if removed in topic_sets and kept in topic_sets:
+            topic_merge_log.append(
+                f"{removed} ({len(topic_sets[removed]['keys'])} questions) "
+                f"merged into {kept} ({len(topic_sets[kept]['keys'])} questions)")
+            topic_sets[kept]["keys"] |= topic_sets[removed]["keys"]
+            del topic_sets[removed]
+    for k, (subject, tid) in list(primary.items()):
+        if tid in TOPIC_MERGES:
+            kept = TOPIC_MERGES[tid]
+            primary[k] = (topic_sets[kept]["subject"], kept)
+
+    # ---- rename subtopic titles professionally + Urdu names for all.
+    standalone_renames = {
+        "general_knowledge-international-sports-games-events": "International Sports and Games",
+        "general_knowledge-most-important-abbreviations": "Abbreviations",
+        "general_knowledge-economics": "Economics",
+        "current_affairs-sports-games": "Sports and Games",
+    }
+    subtopic_rename_log = []
+    for tid, t in topic_sets.items():
+        old_title = t["title"]
+        t["title"] = rename_title(t["title"], "topic", t["subject"])
+        if tid.endswith("-mixed"):
+            t["title"] = "Mixed Practice"
+        if tid in standalone_renames:
+            t["title"] = standalone_renames[tid]
+        if tid in SUBTOPIC_RENAMES:
+            t["title"] = SUBTOPIC_RENAMES[tid]
+        # strip filler suffixes that survived renaming
+        t["title"] = re.sub(r"\s+Practice Set$", "", t["title"])
+        t["title"] = re.sub(r"\s+Questions$", "", t["title"])
+        if t["title"] != old_title:
+            subtopic_rename_log.append(f"{old_title} -> {t['title']}")
+        t["title_ur"] = SUBTOPIC_UR.get(tid) or (MIXED_UR if tid.endswith("-mixed") else None)
+
+    # ---- build question objects (t = finest topic/subtopic id, stable)
     info_truncated = 0
     questions = {}
     for k in usable_keys:
@@ -2074,12 +3049,10 @@ def main():
     stats["options_dist"] = dict(sorted(collections.Counter(
         len(q["o"]) for q in questions.values()).items()))
 
-    # ---- pack builder
+    # ---- pack builder (sets carry v3 metadata through to the pack file)
+    SET_META_FIELDS = ("kind", "titleUr", "departmentId", "postId", "postTitle",
+                       "packId", "date", "isDatedPaper")
     def build_pack(pack_id, sets, overrides=None):
-        """sets: dict(id,titleEn,service,year,keys[,exact_seq]).
-        Compiled sets/topics are deterministically shuffled; sets with
-        exact_seq (dated papers) keep exact source question order.
-        overrides: {question_id: question object} for exact paper variants."""
         pack_qids = set()
         out_sets = []
         for s in sets:
@@ -2088,166 +3061,246 @@ def main():
             else:
                 ids = seeded_shuffle(sorted(qid[k] for k in s["keys"]), s["id"])
             pack_qids.update(ids)
-            out_sets.append({"id": s["id"], "titleEn": s["titleEn"],
-                             "service": s.get("service"), "year": s.get("year"),
-                             "q": ids})
+            entry = {"id": s["id"], "titleEn": s["titleEn"],
+                     "service": s.get("service"), "year": s.get("year"),
+                     "q": ids}
+            for field in SET_META_FIELDS:
+                if field in s:
+                    entry[field] = s[field]
+            entry["packId"] = pack_id
+            out_sets.append(entry)
         overrides = overrides or {}
         return {"packId": pack_id, "version": PACK_VERSION,
                 "questions": [overrides.get(i, questions[i])
                               for i in sorted(pack_qids)],
                 "sets": out_sets}
 
-    # remove stale generated packs from previous runs
-    PACKS_DIR.mkdir(parents=True, exist_ok=True)
-    for stale in PACKS_DIR.glob("*.json.gz"):
-        stale.unlink()
-
     packs_meta = []
     pack_objects = {}
-
     def register_pack(pack_id, kind, title_en, title_ur, pack):
         raw = json.dumps(pack, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         gz = gzip.compress(raw, compresslevel=6, mtime=0)
         PACKS_DIR.mkdir(parents=True, exist_ok=True)
         (PACKS_DIR / f"{pack_id}.json.gz").write_bytes(gz)
         meta = {"id": pack_id, "kind": kind, "version": PACK_VERSION,
-                "titleEn": title_en,
-                "titleUr": title_ur, "questionCount": len(pack["questions"]),
+                "titleEn": title_en, "titleUr": title_ur,
+                "questionCount": len(pack["questions"]),
                 "file": f"packs/{pack_id}.json.gz", "gzipBytes": len(gz),
                 "sha256": hashlib.sha256(gz).hexdigest()}
         packs_meta.append(meta)
         pack_objects[pack_id] = pack
         return meta
 
-    # subject packs
+    # remove stale generated packs from previous runs (ids already read)
+    PACKS_DIR.mkdir(parents=True, exist_ok=True)
+    for stale in PACKS_DIR.glob("*.json.gz"):
+        stale.unlink()
+
+    # ============================================================ subjects
+    SUBJECT_ORDER_V3 = ["english", "urdu", "islamic", "pakistan_studies",
+                        "general_knowledge", "current_affairs",
+                        "everyday_science", "general_science", "mathematics",
+                        "computer", "intelligence", "pedagogy", "nursing",
+                        "general"]
     catalog_subjects = []
-    for subject in SUBJECT_ORDER:
+    popular = []
+    ungrouped_topics = []
+    topic_count = subtopic_count = 0
+    topics_with_ur = subtopics_with_ur = 0
+    for subject in SUBJECT_ORDER_V3:
         _, title_en, title_ur, code, color = SUBJECT_META[subject]
-        topics = [t for t in topic_sets.values() if t["subject"] == subject]
-        topics.sort(key=lambda t: -len(t["keys"]))
-        # Topic ids are the stored keys (derived pre-rename, stable).
-        sets = []
-        for tid, t in topic_sets.items():
-            if t["subject"] == subject:
-                sets.append(dict(id=tid, titleEn=t["title"], service=None,
-                                 year=None, keys=t["keys"],
-                                 title_ur=t.get("title_ur")))
-        sets.sort(key=lambda s: -len(s["keys"]))
         pack_id = f"subject-{subject}"
-        pack = build_pack(pack_id, sets)
+        grouped_ids = set()
+        catalog_topics = []
+        pack_sets = []
+        for group_title, group_ur, suffixes in TOPIC_GROUPS.get(subject, []):
+            members = [f"{subject}-{suf}" for suf in suffixes
+                       if f"{subject}-{suf}" in topic_sets]
+            if not members:
+                continue
+            grouped_ids.update(members)
+            topic_id = f"{subject}-topic-{slugify(group_title)}"
+            union = set()
+            for mid in members:
+                union |= topic_sets[mid]["keys"]
+            subtopics = []
+            for mid in members:
+                t = topic_sets[mid]
+                subtopics.append({"id": mid, "titleEn": t["title"],
+                                  "titleUr": t.get("title_ur"),
+                                  "questionCount": len(t["keys"]),
+                                  "packId": pack_id})
+                pack_sets.append(dict(id=mid, titleEn=t["title"],
+                                      titleUr=t.get("title_ur"), kind="subtopic",
+                                      service=None, year=None, keys=t["keys"],
+                                      date=None, isDatedPaper=False))
+                popular.append({"topicId": mid, "parentTopicId": topic_id,
+                                "subjectId": subject, "titleEn": t["title"],
+                                "titleUr": t.get("title_ur"),
+                                "questionCount": len(t["keys"]),
+                                "packId": pack_id})
+            catalog_topics.append({"id": topic_id, "titleEn": group_title,
+                                   "titleUr": group_ur,
+                                   "questionCount": len(union),
+                                   "packId": pack_id, "subtopics": subtopics})
+            pack_sets.append(dict(id=topic_id, titleEn=group_title,
+                                  titleUr=group_ur, kind="topic", service=None,
+                                  year=None, keys=union, date=None,
+                                  isDatedPaper=False))
+            topic_count += 1
+            subtopic_count += len(subtopics)
+            topics_with_ur += 1 if group_ur else 0
+            subtopics_with_ur += sum(1 for s in subtopics if s["titleUr"])
+        # standalone topics (no true subtopic granularity in source):
+        # non-mixed first by size, Mixed Practice last.
+        standalone = [tid for tid, t in topic_sets.items()
+                      if t["subject"] == subject and tid not in grouped_ids]
+        standalone.sort(key=lambda tid: (tid.endswith("-mixed"),
+                                         -len(topic_sets[tid]["keys"])))
+        for tid in standalone:
+            t = topic_sets[tid]
+            ungrouped_topics.append(tid)
+            catalog_topics.append({"id": tid, "titleEn": t["title"],
+                                   "titleUr": t.get("title_ur"),
+                                   "questionCount": len(t["keys"]),
+                                   "packId": pack_id, "subtopics": []})
+            pack_sets.append(dict(id=tid, titleEn=t["title"],
+                                  titleUr=t.get("title_ur"), kind="topic",
+                                  service=None, year=None, keys=t["keys"],
+                                  date=None, isDatedPaper=False))
+            if not tid.endswith("-mixed"):
+                popular.append({"topicId": tid, "parentTopicId": tid,
+                                "subjectId": subject, "titleEn": t["title"],
+                                "titleUr": t.get("title_ur"),
+                                "questionCount": len(t["keys"]),
+                                "packId": pack_id})
+            topic_count += 1
+            topics_with_ur += 1 if t.get("title_ur") else 0
+        pack = build_pack(pack_id, pack_sets)
         register_pack(pack_id, "subject", title_en, title_ur, pack)
         catalog_subjects.append({
             "id": subject, "titleEn": title_en, "titleUr": title_ur,
             "code": code, "color": color,
             "questionCount": len(pack["questions"]), "packId": pack_id,
-            "topics": [{"id": s["id"], "titleEn": s["titleEn"],
-                        **({"titleUr": s["title_ur"]} if s["title_ur"] else {}),
-                        "questionCount": len(s["keys"])} for s in sets]})
+            "topics": catalog_topics})
+    popular.sort(key=lambda x: -x["questionCount"])
+    popular = popular[:40]
+    stats["topics_count"] = topic_count
+    stats["subtopics_count"] = subtopic_count
+    stats["topics_with_urdu"] = topics_with_ur
+    stats["subtopics_with_urdu"] = subtopics_with_ur
 
-    # department packs
-    catalog_departments = []
-    dept_union = {}
-    for dept in DEPT_ORDER:
-        title_en, title_ur = DEPARTMENTS[dept]
-        sets_in_dept = [s for s in dept_sets if s["dept"] == dept]
-        posts = collections.defaultdict(list)
-        for s in sets_in_dept:
-            sid = "set-" + slugify(f"{dept}-{s['post']}-{s['title']}")[:80] + \
-                  "-" + hashlib.sha256(
-                      (s["source"]).encode()).hexdigest()[:6]
-            s["id"] = sid
-            posts[s["post"]].append(s)
-        # differentiate duplicate set titles within a post
-        title_counts = collections.Counter(
-            (s["post"], s["title"]) for s in sets_in_dept)
-        seen_titles = collections.Counter()
-        for s in sorted(sets_in_dept, key=lambda x: x["source"]):
-            if title_counts[(s["post"], s["title"])] > 1:
-                seen_titles[(s["post"], s["title"])] += 1
-                n = seen_titles[(s["post"], s["title"])]
-                if n > 1:
-                    hint = ""
-                    if "iba" in s["source"].lower():
-                        hint = "IBA"
-                    elif "subject" in s["source"].lower():
-                        hint = "Subject-wise"
-                    s["title"] = s["title"] + (f" ({hint})" if hint else f" ({n})")
-        # Rename set titles in our own words (ids already derived above
-        # from the pre-rename title + source hash, so they stay stable),
-        # then re-differentiate any collisions the renaming created.
-        for s in sets_in_dept:
-            s["title"] = rename_title(s["title"], "set")
-        renamed_counts = collections.Counter(
-            (s["post"], s["title"]) for s in sets_in_dept)
-        seen_renamed = collections.Counter()
-        for s in sorted(sets_in_dept, key=lambda x: -len(x["keys"])):
-            if renamed_counts[(s["post"], s["title"])] > 1:
-                seen_renamed[(s["post"], s["title"])] += 1
-                n = seen_renamed[(s["post"], s["title"])]
-                if n > 1:
-                    s["title"] = f"{s['title']} (Set {n})"
-        pack_sets = [dict(id=s["id"], titleEn=s["title"], service=s["service"],
-                          year=s["year"], keys=s["keys"],
-                          exact_seq=s.get("exact_seq")) for s in sets_in_dept]
-        # exact variants for future-dated paper sets in this department
-        dept_overrides = {}
-        for s in sets_in_dept:
-            for k, rec in (s.get("variants") or []):
-                i = qid[k]
-                if i not in dept_overrides:
-                    base = questions[i]
-                    dept_overrides[i] = {"i": i, "q": rec["q"], "u": rec["u"],
-                                         "o": rec["o"], "a": rec["a"],
-                                         "info": base["info"],
-                                         "s": base["s"], "t": base["t"]}
-        pack_id = f"dept-{dept}"
-        pack = build_pack(pack_id, pack_sets, overrides=dept_overrides)
-        register_pack(pack_id, "department", title_en, title_ur, pack)
-        dept_union[dept] = len(pack["questions"])
-        post_entries = []
-        for post, group in posts.items():
-            group_sorted = sorted(group, key=lambda s: -len(s["keys"]))
-            union = set()
-            for s in group:
-                union |= s["keys"]
-            post_entries.append({
-                "id": f"{dept}-{slugify(post)}", "titleEn": post,
-                "questionCount": len(union),
-                "sets": [{"id": s["id"], "titleEn": s["title"],
-                          "service": s["service"], "year": s["year"],
-                          "questionCount": len(s["keys"])}
-                         for s in group_sorted]})
-        post_entries.sort(key=lambda p: -p["questionCount"])
-        catalog_departments.append({
-            "id": dept, "titleEn": title_en, "titleUr": title_ur,
-            "questionCount": len(pack["questions"]), "packId": pack_id,
-            "posts": post_entries})
+    # ========================================================= departments
+    # Classify every compilation set into a real position or a department
+    # practice entry. Set ids are derived exactly as in v2 (stable).
+    entries = {}          # (dept, kind, merge/title key) -> entry dict
+    entry_order = []
+    id_migration = {}
+    for removed, kept in TOPIC_MERGES.items():
+        id_migration[removed] = kept
+    post_rename_log = []
+    set_rename_log = []
 
-    # papers pack: exact question text, exact option order, exact sequence.
-    # Question objects in this pack are the paper-source variants (same ids
-    # as elsewhere; info bullets and primary subject/topic from the bank).
+    def get_entry(dept, kind, title_en, title_ur, merge_key=None):
+        key = (dept, kind, slugify(title_en))
+        if key not in entries:
+            entries[key] = {"dept": dept, "kind": kind, "titleEn": title_en,
+                            "titleUr": title_ur, "sets": [], "papers": [],
+                            "old_post_ids": [], "old_titles": []}
+            entry_order.append(key)
+        return entries[key]
+
+    def classify_post(dept, post):
+        """Return (kind, titleEn, titleUr, targetDept, mergeKey)."""
+        m = re.fullmatch(r"([A-Z]+) All Posts", post or "")
+        if m:
+            svc = m.group(1)
+            return (PRACTICE, f"{svc} Practice Compilation",
+                    f"{svc} مشقی مجموعہ", dept, f"service-{svc.lower()}")
+        if post in POST_OVERRIDES:
+            kind, title_en, title_ur, target, merge = POST_OVERRIDES[post]
+            return kind, title_en, title_ur, target or dept, merge
+        if post in ORG_PRACTICE:
+            org = ORG_RENAMES.get(post, post)
+            return (PRACTICE, f"{org} Practice Compilation",
+                    f"{position_title_ur(org)} مشقی مجموعہ", dept, None)
+        m = re.fullmatch(r"Lecturer (.+)", post or "")
+        if m and post != "Lecturer":
+            subj = m.group(1)
+            return (POSITION, f"Lecturer ({subj})",
+                    f"لیکچرر ({position_title_ur(subj)})", dept, None)
+        return POSITION, post, position_title_ur(post), dept, None
+
+    for s in dept_sets:
+        dept, post, title = s["dept"], s["post"], s["title"]
+        sid = "set-" + slugify(f"{dept}-{post}-{title}")[:80] + "-" + \
+            hashlib.sha256(s["source"].encode()).hexdigest()[:6]
+        kind, entry_title, entry_ur, target_dept, merge = classify_post(dept, post)
+        entry = get_entry(target_dept, kind, entry_title, entry_ur, merge)
+        old_post_id = f"{dept}-{slugify(post)}"
+        if old_post_id not in entry["old_post_ids"]:
+            entry["old_post_ids"].append(old_post_id)
+        if post not in entry["old_titles"]:
+            entry["old_titles"].append(post)
+        s.update(id=sid, entry=entry, old_title=title, old_post=post,
+                 orig_dept=dept)
+        entry["sets"].append(s)
+
+    # KPK Police DOCX compilation -> Police / Constable (KPK Police),
+    # undated, exact document order, service not stated in document.
+    if police_docx["set_keys"]:
+        entry = get_entry("police", POSITION, "Constable (KPK Police)",
+                          "کانسٹیبل (خیبر پختونخوا پولیس)")
+        docx_set = dict(dept="police", post="Police Constable",
+                        title="KPK Police Past Papers", service=None,
+                        year=None, keys=set(police_docx["set_keys"]),
+                        source="Drive/Kpk_Police_Past_Papers_080637.docx",
+                        exact_seq=list(police_docx["set_keys"]),
+                        variants=police_docx["variants"], entry=entry,
+                        old_title="KPK Police Past Papers",
+                        old_post="Police Constable", orig_dept="police",
+                        id="set-police-constable-kpk-police-compilation-" +
+                           hashlib.sha256(b"1IpzByxW4zS5wA4xLa81NkmsOUapDwnhf").hexdigest()[:6],
+                        docx_compilation=True)
+        entry["sets"].append(docx_set)
+        dept_sets.append(docx_set)
+
+    # ---- dated papers: attach to positions (creating paper-only
+    # positions where the paper names a real post not in compilations).
     catalog_papers = []
     paper_sets = []
     paper_overrides = {}
     variant_conflicts = 0
     expected_paper_seqs = {}
-    for p in sorted(papers, key=lambda x: (x["date"] or str(x["year"]),
-                                           x["post"], x["source"])):
+    for p in papers:
         when = p["date"] or str(p["year"])
         pid = "paper-" + slugify(f"{p['post']}-{when}")[:70] + "-" + \
             hashlib.sha256(p["source"].encode()).hexdigest()[:6]
+        mapped = PAPER_POST_MAP.get(p["post"])
+        if mapped:
+            dept, post_title, post_ur = mapped
+        else:
+            dept, post_title, post_ur = p["dept"], p["post"], position_title_ur(p["post"])
+        if post_title is None:  # multi-post paper -> practice entry
+            entry = get_entry(dept, PRACTICE, "Rescue 1122 Practice Compilation",
+                              "ریسکیو 1122 مشقی مجموعہ", "rescue1122")
+            post_title = entry["titleEn"].replace(" Practice Compilation", "")
+        else:
+            entry = get_entry(dept, POSITION, post_title, post_ur)
         if p["date"]:
             y, mo, d = p["date"].split("-")
             month_name = ["January", "February", "March", "April", "May",
                           "June", "July", "August", "September", "October",
                           "November", "December"][int(mo) - 1]
-            title = f"{p['post']} Paper — {int(d)} {month_name} {y}"
+            title = f"{post_title} Paper — {int(d)} {month_name} {y}"
         else:
-            title = f"{p['post']} Paper {p['year']}"
+            title = f"{post_title} Paper {p['year']}"
         if p["service"]:
             title = f"{p['service']} {title}"
         title += p.get("title_suffix", "")
-        p["id"], p["title"] = pid, title
+        p.update(id=pid, title=title, entry=entry, dept=dept,
+                 post_title=post_title)
+        entry["papers"].append(p)
         for k, rec in (p["variants"] or []):
             i = qid[k]
             variant = {"i": i, "q": rec["q"], "u": rec["u"], "o": rec["o"],
@@ -2258,30 +3311,215 @@ def main():
                     variant_conflicts += 1
             else:
                 paper_overrides[i] = variant
-        paper_sets.append(dict(id=pid, titleEn=title, service=p["service"],
-                               year=p["year"], keys=p["keys"],
-                               exact_seq=p["seq_keys"]))
         expected_paper_seqs[pid] = [qid[k] for k in p["seq_keys"]]
-        catalog_papers.append({
-            "id": pid, "titleEn": title, "departmentId": p["dept"],
-            "postTitle": p["post"], "service": p["service"],
-            "year": p["year"], "questionCount": len(p["seq_keys"]),
-            "packId": "papers"})
-    catalog_papers.sort(key=lambda x: (-x["year"], x["titleEn"]))
-    papers_pack = build_pack("papers", paper_sets, overrides=paper_overrides)
-    register_pack("papers", "papers", "Past Papers", "ماضی کے پرچے", papers_pack)
     stats["paper_variant_conflicts"] = variant_conflicts
     stats["paper_questions_exact"] = len(paper_overrides)
 
-    # popular topics (exclude subject-general pseudo topics)
-    popular = []
-    for tid, t in topic_sets.items():
-        if tid.endswith("-mixed"):
+    # ---- entry ids + migration from v2 post ids
+    used_entry_ids = set()
+    for key in entry_order:
+        e = entries[key]
+        candidate = f"{e['dept']}-{slugify(e['titleEn'])}"
+        base, n = candidate, 2
+        while candidate in used_entry_ids:
+            candidate = f"{base}-{n}"; n += 1
+        used_entry_ids.add(candidate)
+        e["id"] = candidate
+        for old_id in e["old_post_ids"]:
+            if old_id != candidate:
+                id_migration[old_id] = candidate
+        for old_title in e["old_titles"]:
+            if old_title != e["titleEn"]:
+                post_rename_log.append(f"{old_title} -> {e['titleEn']} [{e['kind']}]")
+
+    # ---- professional set titles
+    def professional_set_title(s):
+        e = s["entry"]
+        if s.get("docx_compilation"):
+            return "Constable (KPK Police) — Past Papers Compilation"
+        old = s["old_title"]
+        if old in KEEP_SET_TITLES:
+            return old
+        dur = re.search(r"\((\d+)-Year", old) or re.search(r"(\d+) Years", old)
+        base = e["titleEn"].replace(" Practice Compilation", "")
+        if e["kind"] == PRACTICE:
+            title = f"{base} — Practice Compilation"
+        elif s.get("service"):
+            title = f"{base} — {s['service']} Compilation"
+        else:
+            title = f"{base} — Practice Compilation"
+        if dur:
+            title += f" ({dur.group(1)}-Year Collection)"
+        if s.get("year"):
+            title += f" {s['year']}"
+        return title
+
+    for s in dept_sets:
+        new_title = professional_set_title(s)
+        if new_title != s["old_title"]:
+            set_rename_log.append(f"{s['old_title']} -> {new_title}")
+        s["title"] = new_title
+    # differentiate duplicate set titles inside one entry (largest first)
+    for key in entry_order:
+        e = entries[key]
+        counts = collections.Counter(s["title"] for s in e["sets"])
+        seen = collections.Counter()
+        for s in sorted(e["sets"], key=lambda x: (-len(x["keys"]), x["id"])):
+            if counts[s["title"]] > 1:
+                seen[s["title"]] += 1
+                if seen[s["title"]] > 1:
+                    s["title"] = f"{s['title']} (Collection {seen[s['title']]})"
+
+    # ---- pack assignment: dept-other split by service, chunked so no
+    # pack is oversized; other departments keep one pack each.
+    def assign_other_packs(sets):
+        by_service = collections.defaultdict(list)
+        for s in sets:
+            by_service[(s.get("service") or "general").lower()].append(s)
+        pack_of = {}
+        for service, group in sorted(by_service.items()):
+            group.sort(key=lambda s: (-len(s["keys"]), s["id"]))
+            chunks, cur, cur_keys = [], [], set()
+            for s in group:
+                if cur and len(cur_keys | s["keys"]) > 9000:
+                    chunks.append(cur); cur, cur_keys = [], set()
+                cur.append(s); cur_keys |= s["keys"]
+            if cur:
+                chunks.append(cur)
+            for idx, chunk in enumerate(chunks):
+                pack_id = f"dept-other-{service}" + \
+                    (f"-{idx + 1}" if len(chunks) > 1 else "")
+                for s in chunk:
+                    pack_of[s["id"]] = pack_id
+        return pack_of
+
+    other_sets = [s for s in dept_sets if s["entry"]["dept"] == "other"]
+    other_pack_of = assign_other_packs(other_sets)
+    for s in dept_sets:
+        dept = s["entry"]["dept"]
+        s["packId"] = other_pack_of[s["id"]] if dept == "other" else f"dept-{dept}"
+
+    # build department packs (exact variants preserved for exact-order sets)
+    dept_pack_sets = collections.defaultdict(list)
+    dept_overrides = collections.defaultdict(dict)
+    for s in dept_sets:
+        e = s["entry"]
+        dept_pack_sets[s["packId"]].append(dict(
+            id=s["id"], titleEn=s["title"], kind="set",
+            service=s.get("service"), year=s.get("year"), keys=s["keys"],
+            exact_seq=s.get("exact_seq"), departmentId=e["dept"],
+            postId=e["id"] if e["kind"] == POSITION else None,
+            postTitle=e["titleEn"], date=None, isDatedPaper=False))
+        for k, rec in (s.get("variants") or []):
+            i = qid[k]
+            if i not in dept_overrides[s["packId"]]:
+                base = questions[i]
+                dept_overrides[s["packId"]][i] = {
+                    "i": i, "q": rec["q"], "u": rec["u"], "o": rec["o"],
+                    "a": rec["a"], "info": base["info"], "s": base["s"],
+                    "t": base["t"]}
+    for dept in DEPT_ORDER:
+        if dept == "other":
             continue
-        popular.append({"topicId": tid, "subjectId": t["subject"],
-                        "titleEn": t["title"], "questionCount": len(t["keys"])})
-    popular.sort(key=lambda x: -x["questionCount"])
-    popular = popular[:40]
+        title_en, title_ur = DEPARTMENTS[dept]
+        pack_id = f"dept-{dept}"
+        pack = build_pack(pack_id, dept_pack_sets.get(pack_id, []),
+                          overrides=dept_overrides.get(pack_id))
+        register_pack(pack_id, "department", title_en, title_ur, pack)
+    for pack_id in sorted(p for p in dept_pack_sets if p.startswith("dept-other-")):
+        service = pack_id.replace("dept-other-", "").rsplit("-", 1)[0] \
+            if re.search(r"-\d+$", pack_id) else pack_id.replace("dept-other-", "")
+        label = service.upper() if service != "general" else "General"
+        pack = build_pack(pack_id, dept_pack_sets[pack_id],
+                          overrides=dept_overrides.get(pack_id))
+        register_pack(pack_id, "department",
+                      f"Other Departments — {label}",
+                      f"دیگر محکمے — {label}", pack)
+
+    # papers pack
+    for p in sorted(papers, key=lambda x: x["id"]):
+        e = p["entry"]
+        paper_sets.append(dict(
+            id=p["id"], titleEn=p["title"], kind="paper",
+            service=p["service"], year=p["year"], keys=p["keys"],
+            exact_seq=p["seq_keys"], departmentId=p["dept"],
+            postId=e["id"] if e["kind"] == POSITION else None,
+            postTitle=p["post_title"], date=p["date"], isDatedPaper=True))
+    papers_pack = build_pack("papers", paper_sets, overrides=paper_overrides)
+    register_pack("papers", "papers", "Past Papers", "ماضی کے پرچے", papers_pack)
+
+    # ---- catalog departments: positions + practiceSets
+    def set_catalog_obj(s):
+        e = s["entry"]
+        return {"id": s["id"], "titleEn": s["title"],
+                "service": s.get("service"), "year": s.get("year"),
+                "questionCount": len(s["keys"]),
+                "departmentId": e["dept"],
+                "postId": e["id"] if e["kind"] == POSITION else None,
+                "postTitle": e["titleEn"], "packId": s["packId"],
+                "date": None, "isDatedPaper": False}
+
+    def paper_catalog_obj(p):
+        e = p["entry"]
+        return {"id": p["id"], "titleEn": p["title"],
+                "service": p["service"], "year": p["year"],
+                "questionCount": len(p["seq_keys"]),
+                "departmentId": p["dept"],
+                "postId": e["id"] if e["kind"] == POSITION else None,
+                "postTitle": p["post_title"], "packId": "papers",
+                "date": p["date"], "isDatedPaper": True}
+
+    catalog_departments = []
+    dept_union = {}
+    positions_total = practice_total = 0
+    for dept in DEPT_ORDER:
+        title_en, title_ur = DEPARTMENTS[dept]
+        dept_entries = [entries[k] for k in entry_order
+                        if entries[k]["dept"] == dept]
+        union_all = set()
+        rendered = {POSITION: [], PRACTICE: []}
+        for e in dept_entries:
+            union = set()
+            for s in e["sets"]:
+                union |= s["keys"]
+            for p in e["papers"]:
+                union |= set(p["seq_keys"])
+            union_all |= union
+            services = sorted({x.get("service") for x in e["sets"] + e["papers"]
+                               if x.get("service")})
+            paper_objs = [paper_catalog_obj(p) for p in sorted(
+                e["papers"],
+                key=lambda p: (p["date"] or f"{p['year']}-00-00", p["title"]),
+                reverse=True)]
+            set_objs = [set_catalog_obj(s) for s in sorted(
+                e["sets"], key=lambda s: (-len(s["keys"]), s["title"]))]
+            obj = {"id": e["id"], "titleEn": e["titleEn"],
+                   "titleUr": e["titleUr"], "questionCount": len(union),
+                   "paperCount": len(e["papers"]), "services": services,
+                   "sets": paper_objs + set_objs}
+            rendered[e["kind"]].append(obj)
+        for kind in rendered:
+            rendered[kind].sort(key=lambda o: (-o["paperCount"],
+                                               -o["questionCount"],
+                                               o["titleEn"]))
+        positions_total += len(rendered[POSITION])
+        practice_total += len(rendered[PRACTICE])
+        dept_union[dept] = len(union_all)
+        catalog_departments.append({
+            "id": dept, "titleEn": title_en, "titleUr": title_ur,
+            "questionCount": len(union_all),
+            "packId": None if dept == "other" else f"dept-{dept}",
+            "posts": rendered[POSITION],
+            "practiceSets": rendered[PRACTICE]})
+    stats["positions_count"] = positions_total
+    stats["practice_entries_count"] = practice_total
+    stats["papers_count"] = len(papers)
+    stats["dept_sets_count"] = len(dept_sets)
+
+    # papers top-level: newest first by real date/year
+    catalog_papers = [paper_catalog_obj(p) for p in papers]
+    catalog_papers.sort(key=lambda x: (x["date"] or f"{x['year']}-00-00",
+                                       x["titleEn"]), reverse=True)
 
     catalog = {"version": PACK_VERSION, "generated": GENERATED,
                "totalQuestions": len(usable_keys),
@@ -2289,7 +3527,8 @@ def main():
                "departments": catalog_departments,
                "papers": catalog_papers,
                "popularTopics": popular,
-               "packs": packs_meta}
+               "packs": packs_meta,
+               "idMigration": dict(sorted(id_migration.items()))}
     CATALOG_PATH.parent.mkdir(parents=True, exist_ok=True)
     CATALOG_PATH.write_text(json.dumps(catalog, ensure_ascii=False, indent=1),
                             encoding="utf-8")
@@ -2297,8 +3536,7 @@ def main():
         json.dumps({"version": PACK_VERSION, "packs": packs_meta},
                    ensure_ascii=False, indent=1), encoding="utf-8")
 
-    # ---- starter pack: most-repeated first, spread across subjects
-    # (minimum 50 per primary subject, then global frequency, cap 300/subject)
+    # ---- starter pack (subtopic sets; ids/titles current)
     ranked = sorted(usable_keys, key=lambda k: (-bank.freq[k], qid[k]))
     chosen, per_subject = [], collections.Counter()
     chosen_set = set()
@@ -2308,10 +3546,8 @@ def main():
             if taken >= 50:
                 break
             if primary[k][0] == subject and k not in chosen_set:
-                chosen.append(k)
-                chosen_set.add(k)
-                per_subject[subject] += 1
-                taken += 1
+                chosen.append(k); chosen_set.add(k)
+                per_subject[subject] += 1; taken += 1
     for k in ranked:
         if k in chosen_set:
             continue
@@ -2320,24 +3556,23 @@ def main():
         subject = primary[k][0]
         if per_subject[subject] >= STARTER_SUBJECT_CAP:
             continue
-        chosen.append(k)
-        per_subject[subject] += 1
-    if len(chosen) < STARTER_TARGET:  # relax cap if needed
+        chosen.append(k); per_subject[subject] += 1
+    if len(chosen) < STARTER_TARGET:
         chosen_set = set(chosen)
         for k in ranked:
             if len(chosen) >= STARTER_TARGET:
                 break
             if k not in chosen_set:
-                chosen.append(k)
-                per_subject[primary[k][0]] += 1
+                chosen.append(k); per_subject[primary[k][0]] += 1
     starter_topics = collections.defaultdict(set)
     for k in chosen:
         starter_topics[primary[k][1]].add(k)
     starter_sets = []
     for tid, keys in starter_topics.items():
         title = topic_sets[tid]["title"] if tid in topic_sets else tid
-        starter_sets.append(dict(id=tid, titleEn=title, service=None,
-                                 year=None, keys=keys))
+        starter_sets.append(dict(id=tid, titleEn=title, kind="subtopic",
+                                 service=None, year=None, keys=keys,
+                                 date=None, isDatedPaper=False))
     starter_sets.sort(key=lambda s: -len(s["keys"]))
     starter = build_pack("starter", starter_sets)
     STARTER_PATH.write_text(json.dumps(starter, ensure_ascii=False,
@@ -2346,16 +3581,10 @@ def main():
     stats["starter_bytes"] = STARTER_PATH.stat().st_size
     stats["starter_per_subject"] = dict(per_subject)
     stats["future_year_files"] = len(future_year_files)
-    stats["papers_count"] = len(catalog_papers)
-    stats["dept_sets_count"] = len(dept_sets)
-    stats["topics_count"] = len(topic_sets)
     stats["pack_version"] = PACK_VERSION
-    stats["renamed_topics"] = sum(1 for k, _, _ in RENAME_LOG if k == "topic")
-    stats["renamed_sets"] = sum(1 for k, _, _ in RENAME_LOG if k == "set")
-    stats["rename_examples"] = [
-        f"{old} -> {new}" for _, old, new in RENAME_LOG
-        if "CSS" in old or "Sentence Completion" == old][:5] + [
-        f"{old} -> {new}" for _, old, new in RENAME_LOG[:10]]
+    stats["renamed_subtopics"] = len(subtopic_rename_log)
+    stats["renamed_posts"] = len(post_rename_log)
+    stats["renamed_sets"] = len(set_rename_log)
     stats["info_bullets_total"] = INFO_STATS["bullets"]
     stats["info_bullets_changed"] = INFO_STATS["changed"]
     runs = sorted(INFO_LCS_SAMPLE)
@@ -2365,16 +3594,33 @@ def main():
     stats["info_run_max"] = runs[-1] if runs else 0
     stats["info_run_ge10"] = sum(1 for r in runs if r >= 10)
 
+    audit_extra = {
+        "v2_snapshot": v2_snapshot,
+        "topic_merge_log": topic_merge_log,
+        "subtopic_rename_examples": subtopic_rename_log[:25],
+        "post_rename_examples": post_rename_log[:40],
+        "set_rename_examples": set_rename_log[:25],
+        "ungrouped_topics": ungrouped_topics,
+        "police_docx": {k: v for k, v in police_docx.items()
+                        if k not in ("set_keys", "variants")},
+        "id_migration": id_migration,
+    }
     validation = validate(catalog, starter, expected_paper_seqs)
-    write_report(stats, notes, catalog, packs_meta, dept_union,
-                 future_year_files, other_dept_files, validation, files)
+    write_audit(stats, notes, catalog, packs_meta, dept_union,
+                future_year_files, other_dept_files, validation, files,
+                audit_extra)
     print(json.dumps({"stats": {k: v for k, v in stats.items()},
                       "validation_ok": validation["ok"],
                       "validation_errors": validation["errors"][:20]},
                      ensure_ascii=False, indent=1, default=str))
     return 0 if validation["ok"] else 1
 
+
 # ---------------------------------------------------------- validation
+FAKE_POSITION_RE = re.compile(
+    r"all posts|all jobs|questions$|practice set$|^(ETEA|KPPSC|FPSC|PPSC|SPSC|"
+    r"BPSC|NTS|PTS|OTS|CTS|STS|ATS|UTS|AJKPSC|CSS|PMS|HEC|MDCAT)$", re.I)
+
 def validate(catalog, starter, expected_paper_seqs=None):
     errors, checks = [], []
     def check(name, ok, detail=""):
@@ -2382,82 +3628,103 @@ def validate(catalog, starter, expected_paper_seqs=None):
         if not ok:
             errors.append(f"{name}: {detail}")
     pack_ids = {p["id"] for p in catalog["packs"]}
-    for subj in catalog["subjects"]:
-        check(f"subject pack exists {subj['id']}", subj["packId"] in pack_ids)
-    for dept in catalog["departments"]:
-        check(f"dept pack exists {dept['id']}", dept["packId"] in pack_ids)
-    for paper in catalog["papers"]:
-        check(f"paper pack exists {paper['id']}", paper["packId"] in pack_ids)
-
+    check("catalog version 3", catalog["version"] == 3, str(catalog["version"]))
     total_gzip = 0
+    pack_sets = {}   # set id -> (packId, count, q list)
     for meta in catalog["packs"]:
         path = REPO / "docs" / meta["file"]
         if not path.exists():
-            check(f"pack file {meta['id']}", False, "missing")
-            continue
-        gz = path.read_bytes()
-        total_gzip += len(gz)
-        check(f"sha256 {meta['id']}",
-              hashlib.sha256(gz).hexdigest() == meta["sha256"])
+            check(f"pack file {meta['id']}", False, "missing"); continue
+        gz = path.read_bytes(); total_gzip += len(gz)
+        check(f"sha256 {meta['id']}", hashlib.sha256(gz).hexdigest() == meta["sha256"])
         check(f"gzipBytes {meta['id']}", len(gz) == meta["gzipBytes"])
+        check(f"pack version {meta['id']}", meta["version"] == 3)
         try:
             pack = json.loads(gzip.decompress(gz))
         except Exception as exc:
-            check(f"gunzip+parse {meta['id']}", False, str(exc))
-            continue
+            check(f"gunzip+parse {meta['id']}", False, str(exc)); continue
         check(f"packId {meta['id']}", pack["packId"] == meta["id"])
+        check(f"pack file version {meta['id']}", pack["version"] == 3)
         check(f"count {meta['id']}",
               len(pack["questions"]) == meta["questionCount"],
               f"{len(pack['questions'])} vs {meta['questionCount']}")
         qids = {q["i"] for q in pack["questions"]}
         check(f"unique ids {meta['id']}", len(qids) == len(pack["questions"]))
         for s in pack["sets"]:
+            if s["id"] in pack_sets:
+                check(f"set id unique {s['id']}", False, "in two packs")
+            pack_sets[s["id"]] = (meta["id"], len(s["q"]), s["q"])
             if not set(s["q"]) <= qids:
                 check(f"set ids {s['id']}", False, "missing question ids")
             if len(s["q"]) != len(set(s["q"])):
                 check(f"set dup ids {s['id']}", False, "duplicate ids in set")
+            if s.get("packId") != meta["id"]:
+                check(f"set packId {s['id']}", False, str(s.get("packId")))
         for q in pack["questions"]:
             if not (0 <= q["a"] < len(q["o"])) or len(q["o"]) < 3:
-                check(f"answer range {meta['id']}#{q['i']}", False)
-                break
+                check(f"answer range {meta['id']}#{q['i']}", False); break
             if len(q["info"]) > 6 or any(len(b) > 200 for b in q["info"]):
-                check(f"info limits {meta['id']}#{q['i']}", False)
-                break
+                check(f"info limits {meta['id']}#{q['i']}", False); break
             if any("\n" in b or b.startswith("•") for b in q["info"]):
-                check(f"info bullet format {meta['id']}#{q['i']}", False)
-                break
-    # catalog counts vs packs
-    by_id = {p["id"]: p for p in catalog["packs"]}
+                check(f"info bullet format {meta['id']}#{q['i']}", False); break
+    check("no dept-other pack", "dept-other" not in pack_ids)
+    # subjects / topics / subtopics
     for subj in catalog["subjects"]:
-        check(f"catalog subject count {subj['id']}",
-              subj["questionCount"] == by_id[subj["packId"]]["questionCount"])
-    for dept in catalog["departments"]:
-        check(f"catalog dept count {dept['id']}",
-              dept["questionCount"] == by_id[dept["packId"]]["questionCount"])
-    # set counts in catalog vs pack sets
-    pack_sets = {}
-    for meta in catalog["packs"]:
-        pack = json.loads(gzip.decompress((REPO / "docs" / meta["file"]).read_bytes()))
-        for s in pack["sets"]:
-            pack_sets[s["id"]] = len(s["q"])
-    for dept in catalog["departments"]:
-        for post in dept["posts"]:
-            for s in post["sets"]:
-                if pack_sets.get(s["id"]) != s["questionCount"]:
-                    check(f"catalog set count {s['id']}", False,
-                          f"{pack_sets.get(s['id'])} vs {s['questionCount']}")
-    for subj in catalog["subjects"]:
+        check(f"subject pack exists {subj['id']}", subj["packId"] in pack_ids)
+        topic_titles = [t["titleEn"].lower() for t in subj["topics"]]
+        check(f"duplicate topic titles {subj['id']}",
+              len(topic_titles) == len(set(topic_titles)), str(topic_titles))
+        sub_titles = []
         for t in subj["topics"]:
-            if pack_sets.get(t["id"]) != t["questionCount"]:
-                check(f"catalog topic count {t['id']}", False)
+            got = pack_sets.get(t["id"])
+            check(f"topic count {t['id']}",
+                  got is not None and got[1] == t["questionCount"]
+                  and got[0] == t["packId"], str(got))
+            check(f"topic packId {t['id']}", t["packId"] == subj["packId"])
+            for st in t["subtopics"]:
+                sub_titles.append(st["titleEn"].lower())
+                got = pack_sets.get(st["id"])
+                check(f"subtopic count {st['id']}",
+                      got is not None and got[1] == st["questionCount"]
+                      and got[0] == st["packId"], str(got))
+                # subtopic questions must be inside the topic set
+                if got and t["id"] in pack_sets:
+                    check(f"subtopic subset {st['id']}",
+                          set(got[2]) <= set(pack_sets[t["id"]][2]))
+        check(f"duplicate subtopic titles {subj['id']}",
+              len(sub_titles) == len(set(sub_titles)))
+    # departments / positions / practice sets
+    for dept in catalog["departments"]:
+        if dept["packId"] is not None:
+            check(f"dept pack exists {dept['id']}", dept["packId"] in pack_ids)
+        for post in dept["posts"]:
+            check(f"position not fake {post['id']}",
+                  not FAKE_POSITION_RE.search(post["titleEn"]), post["titleEn"])
+            check(f"position titleUr {post['id']}", bool(post.get("titleUr")))
+            check(f"position paperCount {post['id']}",
+                  post["paperCount"] == sum(1 for s in post["sets"]
+                                             if s["isDatedPaper"]))
+        for entry in dept["posts"] + dept["practiceSets"]:
+            is_post = any(entry is p for p in dept["posts"])
+            for s in entry["sets"]:
+                got = pack_sets.get(s["id"])
+                check(f"catalog set {s['id']}",
+                      got is not None and got[1] == s["questionCount"]
+                      and got[0] == s["packId"], str(got))
+                check(f"set dept {s['id']}", s["departmentId"] == dept["id"])
+                if is_post:
+                    check(f"set postId {s['id']}", s["postId"] == entry["id"])
+    # papers sorted newest first, exact order
+    dates = [p["date"] or f"{p['year']}-00-00" for p in catalog["papers"]]
+    check("papers newest first", dates == sorted(dates, reverse=True))
     for paper in catalog["papers"]:
-        if pack_sets.get(paper["id"]) != paper["questionCount"]:
-            check(f"catalog paper count {paper['id']}", False)
-    # dated papers: exact source question order preserved (never shuffled)
+        got = pack_sets.get(paper["id"])
+        check(f"paper count {paper['id']}",
+              got is not None and got[1] == paper["questionCount"])
+        check(f"paper isDatedPaper {paper['id']}", paper["isDatedPaper"] is True)
     if expected_paper_seqs:
-        papers_pack = json.loads(gzip.decompress(
-            (PACKS_DIR / "papers.json.gz").read_bytes()))
-        actual = {s["id"]: s["q"] for s in papers_pack["sets"]}
+        actual = {sid: q for sid, (pid, _, q) in pack_sets.items()
+                  if pid == "papers"}
         check("dated papers count", len(actual) == len(expected_paper_seqs),
               f"{len(actual)} vs {len(expected_paper_seqs)}")
         for pid, seq in expected_paper_seqs.items():
@@ -2467,275 +3734,367 @@ def validate(catalog, starter, expected_paper_seqs=None):
     # starter
     check("starter count", len(starter["questions"]) == STARTER_TARGET,
           str(len(starter["questions"])))
+    check("starter version", starter["version"] == 3)
     sqids = {q["i"] for q in starter["questions"]}
     for s in starter["sets"]:
         check(f"starter set ids {s['id']}", set(s["q"]) <= sqids)
-    # forbidden strings / filename-like titles in generated files
+    # forbidden strings in generated files
     generated = [CATALOG_PATH, STARTER_PATH, PACKS_DIR / "manifest.json"] + \
                 [REPO / "docs" / p["file"] for p in catalog["packs"]]
     for path in generated:
         blob = path.read_bytes()
         if path.suffix == ".gz":
             blob = gzip.decompress(blob)
-        if b"testpoint" in blob.lower() or b"test point" in blob.lower():
+        low = blob.lower()
+        if b"testpoint" in low or b"test point" in low:
             check(f"no source-site name {path.name}", False)
-        if b"pdf download" in blob.lower():
+        if b"pdf download" in low:
             check(f"no pdf-download {path.name}", False)
     titles = [s["titleEn"] for s in catalog["subjects"]] + \
              [t["titleEn"] for s in catalog["subjects"] for t in s["topics"]] + \
-             [p["titleEn"] for d in catalog["departments"] for p in d["posts"]] + \
-             [s["titleEn"] for d in catalog["departments"] for p in d["posts"]
-              for s in p["sets"]] + \
+             [st["titleEn"] for s in catalog["subjects"] for t in s["topics"]
+              for st in t["subtopics"]] + \
+             [p["titleEn"] for d in catalog["departments"]
+              for p in d["posts"] + d["practiceSets"]] + \
+             [s["titleEn"] for d in catalog["departments"]
+              for p in d["posts"] + d["practiceSets"] for s in p["sets"]] + \
              [p["titleEn"] for p in catalog["papers"]]
     bad_titles = [t for t in titles if "_" in t or "testpoint" in t.lower()
                   or "pdf" in t.lower() or "explanation" in t.lower()
-                  or t.endswith(" Questions") or " for CSS" in t
-                  or t.endswith(" MCQs")]
+                  or "all posts" in t.lower() or t.endswith(" Questions")
+                  or t.endswith(" Practice Set") or t.endswith(" MCQs")]
     check("titles clean", not bad_titles, str(bad_titles[:10]))
     return {"ok": not errors, "errors": errors, "checks": checks,
             "total_gzip": total_gzip, "titles_checked": len(titles)}
 
-# ---------------------------------------------------------- report
-def write_report(stats, notes, catalog, packs_meta, dept_union,
-                 future_year_files, other_dept_files, validation, files):
-    lines = []
-    A = lines.append
-    A("# Afzal Preps — Data Conversion Report")
+# ---------------------------------------------------------- audit report
+def write_audit(stats, notes, catalog, packs_meta, dept_union,
+                future_year_files, other_dept_files, validation, files,
+                extra):
+    L = []
+    A = L.append
+    snap = extra.get("v2_snapshot") or {}
+    A("# Afzal Preps — Data Audit Report (packs v3, app v1.3.0+6 round)")
     A("")
-    A(f"Generated: {GENERATED} · Pipeline: `afzal-preps-data/pipeline/convert.py` "
-      f"(copy: `afzal-prep/tools/convert_data.py`) · Deterministic, rerunnable.")
+    A(f"Generated: {GENERATED} · Pipeline: `afzal-prep/tools/convert_data.py` "
+      "(deterministic, rerunnable; reads the existing packs first to keep "
+      "question IDs stable).")
     A("")
-    A("## Headline numbers (exact)")
+    A("## Methodology")
     A("")
-    A("| Measure | Value |")
-    A("|---|---|")
-    A(f"| Source files read | {len(files)} JSON (920 parsed + 1 corrupt recovered from DOCX) |")
-    A(f"| Raw MCQ records in | {stats['raw_records']:,} |")
-    A(f"| Junk records dropped | {stats['junk_records']:,} |")
-    A(f"| Unique (question + options, cleaned) | {stats['unique_all']:,} |")
-    A(f"| Junk unique dropped | {stats['junk_unique']:,} |")
-    A(f"| **Usable unique questions out** | **{stats['usable_unique']:,}** |")
-    A(f"| With Urdu translation | {stats['with_urdu']:,} ({100*stats['with_urdu']/stats['usable_unique']:.1f}%) |")
-    A(f"| With info bullets | {stats['with_info']:,} ({100*stats['with_info']/stats['usable_unique']:.1f}%) |")
-    A(f"| Options per question | {stats['options_dist']} |")
-    A(f"| Topics (subject sets) | {stats['topics_count']} |")
-    A(f"| Department sets | {stats['dept_sets_count']} |")
-    A(f"| Dated papers | {stats['papers_count']} |")
-    A(f"| Starter questions | {stats['starter_questions']:,} ({stats['starter_bytes']:,} bytes uncompressed) |")
-    A(f"| Total packs gzip | {validation['total_gzip']:,} bytes ({validation['total_gzip']/1048576:.2f} MiB) |")
+    A("- Rescanned every source file in `afzal-preps-data/extracted/` "
+      f"({len(files)} JSON files; 1 corrupt JSON recovered from its DOCX pair, "
+      "as in v2) plus the Drive-uploaded KPK Police DOCX (below).")
+    A("- Dedupe key = normalized question + sorted normalized options "
+      "(lowercase, punctuation stripped, whitespace collapsed, Urdu kept). "
+      "Junk = empty question, <3 options, empty option, or invalid answer index.")
+    A("- Topic duplicate audit: exact set identity / Jaccard + containment "
+      "over all v2 topic question sets; duplicate normalized titles within "
+      "each subject. Position audit: every v2 \"post\" classified as a real "
+      "offered position vs an organisation/service/exam/topic compilation "
+      "(regex + curated override table in the pipeline).")
+    A("- Dated papers: only files with a single explicit date/year "
+      "(2015–2025) in the dated folders; exact question order, exact "
+      "question/option text and option order preserved (paper-source "
+      "variants in the papers pack); duplicate scrapes of the same paper "
+      "deduped keeping the most complete file verbatim, never merged.")
+    A("- تفصیل: reworded bullets only (never the source explanation), "
+      "max 6 bullets, ≤200 chars each, source names/URLs stripped. "
+      "Syllabus untouched (still sample-labelled). No invented years, "
+      "posts, or dates.")
     A("")
-    A("Inspection expected ~99,419 usable unique from JSON alone (small "
-      "normalization differences aside). Moavineen-e-Hujjaj DOCX recovery adds "
-      f"{stats.get('docx_new_unique', 0):,} usable unique questions not present "
-      "in any JSON file.")
+    A("## Headline numbers — before (v2) / after (v3)")
     A("")
-    A("## Corrupt file outcome")
+    A("| Measure | v2 | v3 |")
+    A("|---|---:|---:|")
+    A(f"| Total usable unique questions | {snap.get('totalQuestions','?'):,} | {stats['usable_unique']:,} |"
+      if isinstance(snap.get('totalQuestions'), int) else
+      f"| Total usable unique questions | ? | {stats['usable_unique']:,} |")
+    A(f"| Raw source records | — | {stats['raw_records']:,} |")
+    A(f"| Junk records dropped | — | {stats['junk_records']:,} |")
+    A(f"| Subjects | {snap.get('subjects','?')} | {len(catalog['subjects'])} |")
+    A(f"| Topics (v2 flat topics -> v3 topics) | {snap.get('topics','?')} | {stats['topics_count']} |")
+    A(f"| Subtopics | 0 | {stats['subtopics_count']} |")
+    A(f"| Topic/subtopic Urdu names | {snap.get('topicsWithUrdu','?')} of {snap.get('topics','?')} topics | "
+      f"{stats['topics_with_urdu']} of {stats['topics_count']} topics, "
+      f"{stats['subtopics_with_urdu']} of {stats['subtopics_count']} subtopics |")
+    A(f"| Departments | {snap.get('departments','?')} | {len(catalog['departments'])} |")
+    A(f"| \"Posts\" (v2) -> real positions (v3) | {snap.get('posts','?')} | {stats['positions_count']} |")
+    A(f"| Department practice entries (v3, not positions) | 0 | {stats['practice_entries_count']} |")
+    A(f"| Department compilation sets | {snap.get('deptSets','?')} | {stats['dept_sets_count']} |")
+    A(f"| Dated papers | {snap.get('papers','?')} | {stats['papers_count']} |")
+    A(f"| Packs | {len(snap.get('packs', [])) or '?'} | {len(packs_meta)} |")
+    A(f"| Largest pack gzip | 12,271,917 B (dept-other) | "
+      f"{max(p['gzipBytes'] for p in packs_meta):,} B "
+      f"({max(packs_meta, key=lambda p: p['gzipBytes'])['id']}) |")
+    A(f"| Total packs gzip | — | {validation['total_gzip']:,} B "
+      f"({validation['total_gzip']/1048576:.2f} MiB) |")
+    A(f"| With Urdu translation | — | {stats['with_urdu']:,} "
+      f"({100*stats['with_urdu']/stats['usable_unique']:.1f}%) |")
+    A(f"| With تفصیل bullets | — | {stats['with_info']:,} "
+      f"({100*stats['with_info']/stats['usable_unique']:.1f}%) |")
+    A(f"| Starter questions | 2,000 | {stats['starter_questions']:,} "
+      f"({stats['starter_bytes']:,} B uncompressed) |")
     A("")
-    for n in notes.get("corrupt", []):
-        A(f"- {n}")
-    A(f"- DOCX usable records: {stats.get('docx_usable_records', 0):,}; "
-      f"unique in DOCX: {stats.get('docx_unique_keys', 0):,}; "
-      f"new unique vs all JSON: {stats.get('docx_new_unique', 0):,}. "
-      "It is distributed as an Other-department set (Moavineen-e-Hujjaj).")
+    A("## Drive merge — KPK Police past papers DOCX")
     A("")
-    A("## Past paper integrity (dated papers)")
+    pd = extra["police_docx"]
+    A("- File: `Kpk_Police_Past_Papers_080637.docx` (Drive fileId "
+      "`1IpzByxW4zS5wA4xLa81NkmsOUapDwnhf`, 94,402 bytes), downloaded to "
+      "`afzal-preps-data/`. Document heading: \"Kpk Police Past Papers — "
+      "292 Multiple Choice Questions\"; no paper date and no position are "
+      "stated in the document (\"December 2026\" is the preparation date), "
+      "so it is an **undated compilation set**, never a dated paper, with "
+      "service = null (no service stated). Placed under Police → "
+      "Constable (KPK Police) per instruction, exact document order "
+      "preserved, title \"Constable (KPK Police) — Past Papers Compilation\".")
+    A("- Bank total therefore stays 99,396: every usable DOCX question "
+      "was already in the bank. Police department union rises "
+      "10,906 -> 10,947 not from new questions but from taxonomy: "
+      "+35 from the Inspector (Islamabad Traffic Police) set moved into "
+      "Police, +6 dated-paper questions now counted in the department "
+      "union (sets + papers); the DOCX set itself adds 0 questions new "
+      "to Police sets.")
+    A(f"- Parsed {pd['parsed']} questions; usable {pd['usable']}; junk "
+      f"{pd['junk']} (2-option items Q231/Q260, dropped by the ≥3-option "
+      f"rule); duplicates skipped {pd['duplicates_skipped']} (already in "
+      f"the bank by normalized question+options, or repeated inside the "
+      f"document); **new questions added {pd['new_added']}**.")
+    A("- Drive recent-files check: the only other MCQ data on Drive is "
+      "`Updated Testpoint data.rar` (the original source archive, already "
+      "converted); everything else is YouTube calendar/competitor files "
+      "and folders — not downloaded.")
     A("")
-    A(f"- **{stats['papers_count']} dated papers** (ETEA folder + KPK teacher "
-      "dated files, single explicit date or year 2015–2025).")
-    A("- **Exact-order preserved: YES.** Each paper set references its "
-      "questions in exact source-file sequence (first occurrence; no "
-      "within-paper duplicates existed in source). Deterministic shuffle is "
-      "applied ONLY to compiled department sets and topic banks, never inside "
-      "a dated paper. Validation re-checks every paper sequence against its "
-      "source order.")
-    A("- **Exact question/option text and option order:** question objects in "
-      "the papers pack are the paper-source variants verbatim (Urdu preserved "
-      "exactly for RTL; only source-site names/URLs would be stripped, and "
-      f"none occurred in paper questions). {stats['paper_questions_exact']:,} "
-      "unique paper questions; variant conflicts across papers: "
-      f"{stats['paper_variant_conflicts']} (same question never appears with "
-      "different wording/option order in two dated papers).")
-    A("- Duplicate scrapes of the same paper (same post + date in both ETEA "
-      "and KPK folders) are deduped keeping the most complete file verbatim; "
-      "papers are never merged or unioned. See list below.")
-    A("- Year-only plural compilations (e.g. PST Past Papers Year 2025, "
-      "Civil Secretariat Assistant Past Papers 2022) are department sets with "
-      "that year, not papers. Range compilations (\"2020 To Till Date\") are "
-      "undated department sets.")
+    A("## Taxonomy — subjects → topics → subtopics")
     A("")
-    A("## Decisions")
+    A("- Existing v2 topic files that are really subtopics are grouped "
+      "under broader topics (e.g. English → Grammar → Nouns/Pronouns/…; "
+      "Pakistan Studies → Geography of Pakistan → Rivers, Mountains, …; "
+      "Computer → Microsoft Office → MS Word/MS Excel/…; General Science "
+      "→ Science Class 9/10 → Biology/Chemistry/Physics). Subtopic IDs "
+      "are the unchanged v2 topic IDs; topic IDs are new "
+      "(`<subject>-topic-<slug>`). Pack `sets` contain both the topic set "
+      "(union of its subtopics) and every subtopic set with exact "
+      "question ID lists. Question objects keep `t` = finest "
+      "topic/subtopic ID.")
+    A("- Standalone topics (subtopics = []) are only where the source has "
+      "no finer granularity: each subject's Mixed Practice, Pedagogy's "
+      "single teaching-concepts set, Non-Verbal Intelligence, GK "
+      "Sports/Abbreviations/Economics/COVID-19, Current Affairs "
+      "Sports/COVID-19, Pakistan Key Facts, General Law/Agriculture. "
+      f"Full list: {', '.join(extra['ungrouped_topics'])}.")
+    A("- Ordering is curriculum/importance order per subject (defined in "
+      "the pipeline), Mixed Practice last; subtopics in teaching order.")
+    A("- Urdu names: all subjects, all topics and all subtopics have "
+      "responsible Urdu names (standard exam Urdu; proper names "
+      "transliterated). No obscure translations were fabricated.")
     A("")
-    A("- **Everyday Science vs General Science: kept separate.** Everyday Science "
-      "(EDS) is the competitive-exam subject; General Science (SCI) is class-wise "
-      "(Class 4–10 Biology/Chemistry/Physics) and useful for teacher posts. "
-      "Merging would bury the class topics.")
-    A("- **Mix folder distributed** per file: act/job files → department sets "
-      "(ASF/ANF acts → Armed Forces, Jail/Prison/CTD/Traffic → Police, "
-      "FBR/Revenue Laws/Inspector Inland Revenue → Revenue, Medical Officer/"
-      "First Aid → Health, Drawing/Physical Education → Education, Law → "
-      "Judiciary + General topic, rest → Other); general topics → General "
-      "subject (Accounting, Agriculture, Law, Psychology, Sindhi Language, "
-      "Social Studies, HRM, Financial Management, Public Administration, "
-      "Psychological Assessment, First Aid, Drawing, Physical Education) or "
-      "nearest subject (Analytical Reasoning → Intelligence; Urdu variants of "
-      "Islamic/Pakistan Studies/GK → those subjects as fallback tagging).")
-    A("- **Nursing kept as its own subject** (NURS) as well as feeding the "
-      "Health department via past-paper sets — nursing candidates browse it "
-      "as a subject.")
-    A("- **General subject** (`general`, GEN) holds Mix general topics plus a "
-      "`Mixed Questions` topic for questions that appear only in past-paper "
-      "compilations. Every question therefore has a subject + topic.")
-    A("- **Main-category and compilation files** (whole-subject files, "
-      "\"100 Most Repeated\", \"Most Repeated Past Papers\", short-question and "
-      "whole-subject-Urdu files) are not listed as topics; they only tag "
-      "questions into that subject's `Mixed <Subject> Questions` topic when a "
-      "question appears nowhere more specific. Topic assignment prefers the "
-      "smallest (most specific) real topic file.")
-    A("- **Membership, not partition:** a topic/department set contains every "
-      "usable question from its source file(s), so subject/department counts "
-      "overlap and sum to more than the bank total. Each question object "
-      "carries its primary subject/topic (`s`/`t`) and the same integer id in "
-      "every pack.")
-    A("- **5+ option questions kept as-is** (usually \"None of these\" as 5th). "
-      "Question, Urdu and option text/order are preserved exactly everywhere "
-      "(outer whitespace trimmed only; source-site names/URLs stripped if "
-      "present).")
-    A("- **Explanations → `info` (تفصیل):** URLs, source-site "
-      "mentions, \"check links\"/download/last-updated lines stripped; "
-      "reformatted into short bullet lines (never copied as one verbatim "
-      "block), max 6 bullets, each \u2264200 chars, "
-      f"({stats['info_bullets_truncated']:,} bullets beyond the 6-bullet cap "
-      "were dropped).")
-    A(f"- **تفصیل rewording (v1.2.1, user order):** every bullet is "
-      "reworded by automated rules — sentence restructuring (date "
-      "moving, definition -> colon fragment, clause swaps), filler "
-      "removal, English/Urdu synonym swaps, concise article-dropping "
-      "on long bullets; where nothing applies the bullet is shortened "
-      "to its main clause. Facts, numbers and names are preserved "
-      "(synonyms skip capitalised proper nouns and digits). "
-      f"Bullets changed: {stats['info_bullets_changed']:,} of "
-      f"{stats['info_bullets_total']:,} "
-      f"({100 * stats['info_bullets_changed'] / max(1, stats['info_bullets_total']):.1f}%); "
-      "the rest are short factual labels/lists/verses that cannot be "
-      "meaningfully reworded. Longest common word-sequence between a "
-      "final bullet and its source line, deterministic sample of "
-      f"{stats['info_run_sample_n']:,} bullets: mean "
-      f"{stats['info_run_mean']}, median {stats['info_run_median']}, "
-      f"max {stats['info_run_max']} (lists/verses), "
-      f"{stats['info_run_ge10']} sampled bullets with a run of 10+ "
-      "words. Honest limit: automated rewording is not a guaranteed "
-      "human paraphrase of every item.")
-    A(f"- **Title renaming (v1.2.1, user order):** topic/set titles "
-      f"reworded in our own words — {stats['renamed_topics']} of "
-      f"{stats['topics_count']} topics and {stats['renamed_sets']} of "
-      f"{stats['dept_sets_count']} department sets changed (unchanged "
-      "sets are factual act/ordinance titles). Dated paper titles stay "
-      "factual (service + post + date). IDs unchanged, so progress "
-      f"survives. Pack version bumped to {stats['pack_version']} so "
-      "the app re-downloads packs. Examples: "
-      + "; ".join(stats["rename_examples"][:8]) + ".")
-    A(f"- **Future years:** {stats['future_year_files']} files carry 2026 dates "
-      "in their names; per rule they became undated department sets "
-      "(year = null, date removed from title), not papers — but because they "
-      "are real dated papers, their exact question order and exact "
-      "question/option variants are still preserved inside those sets. "
-      "Listed below.")
-    A("- **Rescue 1122 → Other** department (per instruction); FIA, NAB, "
-      "Election Commission, PERA, Pakistan Post → Other; LAT/Law GAT → Judiciary.")
-    A("")
-    A("## Subjects")
-    A("")
-    A("| Subject | Code | Questions in pack | Topics | Pack gzip |")
-    A("|---|---|---:|---:|---:|")
-    pack_by_id = {p["id"]: p for p in packs_meta}
+    A("| Subject | Questions | Topics | Subtopics |")
+    A("|---|---:|---:|---:|")
     for s in catalog["subjects"]:
-        A(f"| {s['titleEn']} | {s['code']} | {s['questionCount']:,} | "
-          f"{len(s['topics'])} | {pack_by_id[s['packId']]['gzipBytes']:,} B |")
+        A(f"| {s['titleEn']} ({s['titleUr']}) | {s['questionCount']:,} | "
+          f"{len(s['topics'])} | {sum(len(t['subtopics']) for t in s['topics'])} |")
     A("")
-    A("## Departments")
+    A("### Duplicate topics merged/removed")
     A("")
-    A("| Department | Questions in pack | Posts | Sets | Pack gzip |")
+    for line in extra["topic_merge_log"]:
+        A(f"- {line} (duplicate topic in v2; kept in the subject where "
+          "it belongs; the GK pair were two mixed-practice topics).")
+    A("- Near-duplicate containment found but kept as honest subtopics "
+      "(parent set contains the child): MS Office ⊃ MS Word/MS Excel/"
+      "MS Access/MS PowerPoint; Class 9/10 General Science ⊃ class "
+      "Biology/Chemistry/Physics; Everyday Science Basics overlaps "
+      "General Science class sets (kept separate: EDS is the exam "
+      "subject, General Science is class-wise for teacher posts).")
+    A("- Duplicate topic titles within a subject: 0 (validated). "
+      "Duplicate subtopic titles within a subject: 0 (validated).")
+    A("")
+    A("## Taxonomy — departments → positions → papers/sets")
+    A("")
+    A("- Services (ETEA/KPPSC/FPSC/PPSC/SPSC/BPSC/NTS/PTS/ISSB/CSS/PMS/…) "
+      "are tags/filters only (`service` on sets/papers, `services` list "
+      "on positions). No fake positions: service compilations "
+      "(\"FPSC All Posts\" etc.), organisation-only compilations (FIA, "
+      "universities, ministries, courts…), exam/programme compilations "
+      "(MDCAT, LAT, Law GAT, CSS MPT, KMU-CAT…) and topic/act "
+      "compilations are department `practiceSets`, never labelled "
+      "positions. Multi-post compilations (KPK Teachers SST/PST/…, "
+      "Assistant/UDC/LDC) are practice entries; the individual positions "
+      "remain listed separately.")
+    A("- Variant posts merged into one position: Moavineen-e-Hujjaj (×2), "
+      "Sub Engineer (Civil) (×2), Medical Officer / Women Medical "
+      "Officer (×3), Tehsildar / Naib Tehsildar (×3), Officer Grade III "
+      "(OG-III) (×3), FBR + FBR Act practice, FIA + FIA Act practice, "
+      "ECP variants, NAB + NAB Ordinance practice, ASF/ANF + their Acts, "
+      "HEC + ETC practice, PMS variants, Rescue 1122 variants, CTS/ATS "
+      "service compilations. Duplicate v2 post IDs "
+      "(`other-moavineen-e-hujjaj`, `other-sub-engineer-civil`) are gone.")
+    A("- Misclassified departments corrected: Principal / Vice Principal "
+      "→ Education, Vaccinator → Health, Sipahi (Pakistan Coast Guards) "
+      "→ Armed Forces, Inspector (Islamabad Traffic Police) → Police, "
+      "Punjab Mass Transit Authority practice → Other (was Armed Forces "
+      "via the \"PMA\" token).")
+    A("- Paper-only real positions created from dated papers: SST "
+      "(General / Math-Physics / Biology-Chemistry / IT), CT (IT), "
+      "School Leader, Constable (KPK Police), Field Operator (CTD), "
+      "Muharrar, Police Assistant, Emergency Medical Technician (EMT), "
+      "Food Grain Supervisor, Shift Incharge (Rescue 1122). Qari (CBT) "
+      "papers attach to Qari; Lab Assistant papers to Laboratory "
+      "Assistant; Computer Operator (C2) paper to Computer Operator.")
+    A("- Position order: positions with dated papers first (most papers "
+      "first), then by question count. Inside a position, dated papers "
+      "newest first, then compilations largest first.")
+    A("")
+    A("| Department | Questions (union) | Positions | Practice entries | Dated papers |")
     A("|---|---:|---:|---:|---:|")
     for d in catalog["departments"]:
-        nsets = sum(len(p["sets"]) for p in d["posts"])
-        A(f"| {d['titleEn']} | {d['questionCount']:,} | {len(d['posts'])} | "
-          f"{nsets} | {pack_by_id[d['packId']]['gzipBytes']:,} B |")
+        A(f"| {d['titleEn']} ({d['titleUr']}) | {d['questionCount']:,} | "
+          f"{len(d['posts'])} | {len(d['practiceSets'])} | "
+          f"{sum(p['paperCount'] for p in d['posts'] + d['practiceSets'])} |")
     A("")
-    A("## Packs")
+    A("## Renaming (professional, own words)")
     A("")
-    A("| Pack | Kind | Questions | Gzip bytes | File |")
-    A("|---|---|---:|---:|---|")
+    A(f"- Subtopics renamed/cleaned: {stats['renamed_subtopics']}; posts "
+      f"reclassified/renamed: {stats['renamed_posts']}; set titles "
+      f"renamed: {stats['renamed_sets']}. Conventions: topics are plain "
+      "subject terms (\"Nouns\", \"Synonyms\", \"Algebra\" — no \"Questions\"/"
+      "\"Practice Set\"/\"Key Concepts\" filler); positions are "
+      "\"Title (Organisation)\" where an organisation applies "
+      "(\"Inspector (ASF)\", \"Lecturer (Chemistry)\"); compilation sets "
+      "are \"<Position> — <Service> Compilation\" or \"<Entry> — Practice "
+      "Compilation\" (act/subject sets keep their factual titles, e.g. "
+      "\"ASF Act 1975\", \"Shorthand\"); dated paper titles stay factual "
+      "(service + position + real date/year). No fake years; source "
+      "duration claims kept only as \"(5-Year Collection)\" etc.")
+    A("- Subtopic examples: " + "; ".join(extra["subtopic_rename_examples"][:12]) + ".")
+    A("- Post examples: " + "; ".join(extra["post_rename_examples"][:15]) + ".")
+    A("- Set examples: " + "; ".join(extra["set_rename_examples"][:12]) + ".")
+    A("")
+    A("## IDs and migration")
+    A("")
+    A(f"- Question IDs: {stats['question_ids_preserved']:,} preserved "
+      f"exactly; {stats['question_ids_new']} new questions received fresh "
+      "IDs after the previous maximum. No question was renumbered, so "
+      "saved/studied progress survives.")
+    A("- Subtopic IDs, compilation set IDs and dated paper IDs are "
+      "unchanged from v2. Topic IDs are new (grouping layer). Position "
+      "IDs follow the new professional titles; every changed/merged v2 "
+      "post ID and merged topic ID is in catalog `idMigration` "
+      f"({len(extra['id_migration'])} entries).")
+    A("")
+    A("## Schema additions (v3 contract)")
+    A("")
+    A("- Catalog: `version: 3`, `idMigration: {oldId: newId}`.")
+    A("- Topic: existing fields + `titleUr`, `packId`, "
+      "`subtopics: [{id, titleEn, titleUr, questionCount, packId}]`.")
+    A("- Department: existing fields + `practiceSets: [entry]`; "
+      "`packId` is the single department pack, or `null` for Other "
+      "(use each set's `packId`). `questionCount` is the union of the "
+      "department's sets + dated papers.")
+    A("- Position/practice entry: `id, titleEn, titleUr, questionCount, "
+      "paperCount, services[], sets[]` (dated papers first in `sets`). "
+      "**`paperCount` counts dated papers only** (entries in `sets` with "
+      "`isDatedPaper: true`); it is 0 for positions that have only "
+      "compilation sets. Total set/paper entries = `sets.length`.")
+    A("- Set/paper (catalog and pack): existing `id, titleEn, service, "
+      "year, questionCount` (catalog) / `q` (pack) + `departmentId, "
+      "postId` (null for practice entries), `postTitle, packId, date` "
+      "(ISO `yyyy-mm-dd` or null), `isDatedPaper`. Pack sets also carry "
+      "`kind: topic|subtopic|set|paper`.")
+    A("- Papers top-level: same fields, sorted newest first by real "
+      "date/year. `popularTopics` entries add `parentTopicId, titleUr, "
+      "packId` (`topicId` is the subtopic/standalone topic set ID).")
+    A("")
+    A("## Packs v3")
+    A("")
+    A("Total gzip grows versus v2 because overlapping compilations are "
+      "duplicated across service packs; each individual download is far "
+      "smaller, which is the point of the split. dept-other (12.3 MB in "
+      "v2) is split by service "
+      "(`dept-other-fpsc`, `dept-other-ppsc`, …, `dept-other-general`), "
+      "chunked further where a service union would exceed ~9,000 "
+      "questions. Every set points at its correct `packId`.")
+    A("")
+    A("| Pack | Kind | Questions | Gzip bytes |")
+    A("|---|---|---:|---:|")
     for p in packs_meta:
-        A(f"| {p['id']} | {p['kind']} | {p['questionCount']:,} | "
-          f"{p['gzipBytes']:,} | docs/{p['file']} |")
-    A(f"| **Total** | | | **{validation['total_gzip']:,}** | |")
+        A(f"| {p['id']} | {p['kind']} | {p['questionCount']:,} | {p['gzipBytes']:,} |")
+    A(f"| **Total** | | | **{validation['total_gzip']:,}** |")
     A("")
-    A(f"Papers pack holds {stats['papers_count']} dated papers "
-      f"({pack_by_id['papers']['questionCount']:,} unique questions). "
-      "Compilations without a single explicit year are department sets, not papers.")
+    A("## تفصیل rewording")
     A("")
-    A("## Starter pack")
-    A("")
-    A(f"{stats['starter_questions']:,} most-repeated questions "
-      f"(by source occurrence frequency), minimum 50 and capped at "
-      f"{STARTER_SUBJECT_CAP} per primary subject for spread. "
-      f"Per-subject: {stats['starter_per_subject']}. "
-      f"Size {stats['starter_bytes']:,} bytes uncompressed at "
-      "`assets/data/starter.json`.")
+    A(f"- Bullets changed by automated rewording: "
+      f"{stats['info_bullets_changed']:,} of {stats['info_bullets_total']:,} "
+      f"({100 * stats['info_bullets_changed'] / max(1, stats['info_bullets_total']):.1f}%); "
+      "the rest are short factual labels/lists/verses. Longest common "
+      f"word-sequence sample (n={stats['info_run_sample_n']}): mean "
+      f"{stats['info_run_mean']}, median {stats['info_run_median']}, max "
+      f"{stats['info_run_max']}. Automated rewording is not a guaranteed "
+      "human paraphrase of every item. The word \"explanation\" and source "
+      "names never appear in generated data (validated).")
     A("")
     A("## Validation")
     A("")
     A(f"- Result: **{'PASS' if validation['ok'] else 'FAIL'}** "
-      f"({len(validation['checks'])} checks, {len(validation['errors'])} errors)")
-    A("- Every catalog packId/file exists; sha256 and gzipBytes match manifest/catalog.")
-    A("- Every pack gunzips and parses; question counts match catalog "
-      "(subject, department, topic, set and paper counts).")
-    A("- Every set's question ids exist in its pack; no duplicate ids in a set; "
-      "question ids unique per pack and stable across packs.")
-    A("- correctIndex in range and ≥3 options for every question; "
-      "info ≤6 short bullets, each ≤200 chars, no newlines/bullet prefixes "
-      "(no verbatim explanation blocks).")
-    A("- Dated papers: every paper set sequence equals its exact source-file "
-      "question order (checked id-by-id); papers are never shuffled.")
-    A("- No source-site name and no \"PDF Download\" string anywhere in "
-      "generated files (case-insensitive byte scan of catalog, starter, "
-      "manifest and every decompressed pack).")
-    A(f"- {validation['titles_checked']} catalog titles checked: none contains "
-      "an underscore filename, source-site name, \"PDF\" or \"Explanation\".")
+      f"({len(validation['checks'])} checks, {len(validation['errors'])} errors).")
+    A("- sha256 + gzipBytes match for every pack; counts match catalog "
+      "(subject/topic/subtopic/position/practice/set/paper); every set's "
+      "question IDs exist in the pack its `packId` names; subtopic "
+      "questions are subsets of their topic set; no duplicate topic or "
+      "subtopic titles within a subject; no fake position names (regex: "
+      "All Posts / service-only / generic); papers newest-first and "
+      "exact source order id-by-id; starter 2,000; no source-site name, "
+      "\"PDF Download\" string anywhere in generated files and no "
+      "\"All Posts\" in any title (the phrase may occur inside question "
+      f"text itself); {validation['titles_checked']} titles checked clean.")
     if validation["errors"]:
         A("- Errors:")
         for e in validation["errors"][:50]:
             A(f"  - {e}")
     A("")
-    A("## Files mapped to Other department (review list)")
+    A("## Unmapped / honest limits")
     A("")
-    A(f"{len(other_dept_files)} source files landed in Other (no police/"
-      "education/health/revenue/judiciary/bank/armed-forces keyword). "
-      "This is expected for general clerical/assistant/audit/ministry posts:")
-    A("")
-    for src in sorted(set(other_dept_files)):
-        A(f"- {src}")
-    A("")
-    A("## Future-year (2026) files treated as undated sets")
-    A("")
-    for src in sorted(future_year_files):
-        A(f"- {src}")
-    A("")
-    for key, heading in [("duplicate_sets", "Duplicate sets dropped"),
-                         ("duplicate_papers", "Duplicate paper scrapes dropped (kept most complete verbatim)"),
+    A("- Organisation-only compilations cannot be split into real "
+      "positions from source granularity; they are practice entries "
+      "labelled with the organisation name, not invented posts.")
+    A("- Current-affairs office-holder sets reflect their source scrape "
+      "date; titles no longer claim \"Current\" where avoidable, but the "
+      "underlying facts can go stale.")
+    A("- Near-duplicate questions with reworded text/options are not "
+      "merged (exact normalized dedupe only), so semantic unique count "
+      "is somewhat lower than the headline.")
+    A(f"- {stats['future_year_files']} source files carry 2026 dates; "
+      "they remain undated compilation sets with exact order preserved, "
+      "never dated papers.")
+    for key, heading in [("corrupt", "Corrupt source file outcome"),
+                         ("duplicate_sets", "Duplicate compilation sets dropped"),
+                         ("duplicate_papers", "Duplicate paper scrapes dropped (most complete kept verbatim)"),
                          ("dropped_sets", "Sets dropped (<3 usable questions)"),
                          ("dropped_papers", "Papers dropped (<5 usable questions)"),
-                         ("tiny_topics", "Tiny topics merged into subject general"),
+                         ("tiny_topics", "Tiny topics merged into subject Mixed Practice"),
                          ("empty_files", "Files with no usable questions"),
                          ("multi_service", "Files naming multiple services (first used)"),
                          ("unmapped_mix", "Unmapped Mix files")]:
         if notes.get(key):
+            A("")
             A(f"## {heading}")
             A("")
             for n in notes[key]:
                 A(f"- {n}")
-            A("")
-    REPORT_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    AUDIT_PATH.write_text("\n".join(L) + "\n", encoding="utf-8")
+    # Keep the older conversion report pointing at the audit (not stale).
+    REPORT_PATH.write_text(
+        "# Afzal Preps — Data Conversion Report\n\n"
+        f"Generated: {GENERATED} · Packs v3. Full audit, taxonomy, "
+        "before/after counts, Drive merge and validation are in "
+        "`AUDIT-REPORT.md` (same folder). Headline: "
+        f"{stats['usable_unique']:,} usable unique questions, "
+        f"{stats['topics_count']} topics, {stats['subtopics_count']} "
+        f"subtopics, {stats['positions_count']} positions, "
+        f"{stats['practice_entries_count']} practice entries, "
+        f"{stats['papers_count']} dated papers, {len(packs_meta)} packs.\n",
+        encoding="utf-8")
+
 
 if __name__ == "__main__":
     sys.exit(main())

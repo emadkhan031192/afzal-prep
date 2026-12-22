@@ -23,6 +23,7 @@ class TestScore {
     required this.answered,
     required this.subjectScores,
     required this.weakestSubjectId,
+    this.negativeDeduction = 0,
   });
 
   final int total;
@@ -30,8 +31,15 @@ class TestScore {
   final int answered;
   final List<SubjectScore> subjectScores;
   final String? weakestSubjectId;
+  final double negativeDeduction;
 
+  int get wrong => answered - correct;
+  int get skipped => total - answered;
+  double get grossMarks => correct.toDouble();
+  double get deductedMarks => wrong * negativeDeduction;
+  double get netMarks => grossMarks - deductedMarks;
   double get accuracy => total == 0 ? 0 : correct / total;
+  double get netPercent => total == 0 ? 0 : netMarks / total;
 }
 
 /// Creates a unique-question test from [pool].
@@ -52,6 +60,43 @@ List<PrepQuestion> createTestQuestions(
   return shuffled.take(min(requestedCount, shuffled.length)).toList();
 }
 
+/// Applies approved test options in TEST mode only. The stored paper/topic
+/// order and question objects are never mutated: shuffling works on copies.
+/// OMR is filtered to 4-option questions before the count cap is applied.
+List<PrepQuestion> prepareTestQuestions(
+  List<PrepQuestion> pool, {
+  required TestStyle style,
+  required TestSettings settings,
+  int? seed,
+}) {
+  final unique = <String, PrepQuestion>{};
+  for (final q in pool) {
+    unique[q.id] = q;
+  }
+  var questions = unique.values
+      .where((q) => style != TestStyle.omr || q.options.length == 4)
+      .toList();
+  final random = Random(seed);
+  if (settings.shuffleQuestions) questions.shuffle(random);
+  if (settings.questionCount > 0) {
+    questions = questions.take(settings.questionCount).toList();
+  }
+  if (!settings.shuffleOptions) return questions;
+  return [
+    for (final q in questions)
+      () {
+        final order = List<int>.generate(q.options.length, (i) => i)
+          ..shuffle(random);
+        return q.copyWithOptions([
+          for (final i in order) q.options[i],
+        ], order.indexOf(q.correctIndex));
+      }(),
+  ];
+}
+
+int cappedQuestionCount(int available, int requested) =>
+    requested <= 0 ? available : min(available, requested);
+
 List<PrepQuestion> customTestPool(
   PrepData data, {
   required Set<String> subjectIds,
@@ -66,7 +111,11 @@ List<PrepQuestion> customTestPool(
   }).toList();
 }
 
-TestScore scoreTest(List<PrepQuestion> questions, Map<int, int> answers) {
+TestScore scoreTest(
+  List<PrepQuestion> questions,
+  Map<int, int> answers, {
+  double negativeDeduction = 0,
+}) {
   var correct = 0;
   final totals = <String, int>{};
   final correctBySubject = <String, int>{};
@@ -104,12 +153,12 @@ TestScore scoreTest(List<PrepQuestion> questions, Map<int, int> answers) {
     weakestSubjectId: subjectScores.isEmpty
         ? null
         : subjectScores.first.subjectId,
+    negativeDeduction: negativeDeduction,
   );
 }
 
-Duration durationForQuestionCount(int count) {
-  // One minute per question keeps sample tests calm but still timed.
-  return Duration(minutes: max(1, count));
+Duration durationForQuestionCount(int count, {int secondsPerQuestion = 60}) {
+  return Duration(seconds: max(1, count) * max(1, secondsPerQuestion));
 }
 
 String formatDuration(Duration duration) {

@@ -17,6 +17,12 @@ abstract final class PrepColors {
   static const red = Color(0xFFC0392B);
   static const redSoft = Color(0xFFFDECEA);
   static const purple = Color(0xFF6D28A8);
+  // Exact OMR reference palette (user flowchart D2 جوابی شیٹ).
+  static const omrNavy = Color(0xFF252B8F);
+  static const omrNavyDark = Color(0xFF1E2478);
+  static const omrBackground = Color(0xFFEEF0F7);
+  static const omrBorder = Color(0xFFB9BEE6);
+  static const omrGold = Color(0xFFE3A008);
 }
 
 Color colorFromHex(String hex) {
@@ -104,9 +110,22 @@ ThemeData prepTheme() {
     chipTheme: ChipThemeData(
       backgroundColor: Colors.white,
       selectedColor: PrepColors.greenSoft,
+      disabledColor: const Color(0xFFF1EAD8),
+      checkmarkColor: PrepColors.green,
       side: const BorderSide(color: PrepColors.border),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-      labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+      // Explicit ink: Material defaults rendered chip labels white-on-white
+      // on the user's phone (Custom Test screenshot, 2026-12-22).
+      labelStyle: const TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
+        color: PrepColors.ink,
+      ),
+      secondaryLabelStyle: const TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w800,
+        color: PrepColors.ink,
+      ),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: Colors.white,

@@ -5,11 +5,49 @@ import 'models.dart';
 import 'prep_controller.dart';
 import 'theme.dart';
 
-const optionLettersUr = ['الف', 'ب', 'ج', 'د', 'ہ'];
-const optionLettersEn = ['A', 'B', 'C', 'D', 'E'];
+const optionLettersUr = ['الف', 'ب', 'ج', 'د', 'ہ', 'و', 'ز', 'ح', 'ط', 'ی'];
+const optionLettersEn = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
 
-String optionLetter(PrepController c, int i) =>
-    c.s.ur ? optionLettersUr[i] : optionLettersEn[i];
+String optionLetter(PrepController c, int i) {
+  final letters = c.s.ur ? optionLettersUr : optionLettersEn;
+  return i >= 0 && i < letters.length ? letters[i] : '${i + 1}';
+}
+
+/// Contrast-safe chip used across the app. Explicit ink label/checkmark
+/// prevents the white-on-white Custom Test bug on real devices.
+class PrepChoiceChip extends StatelessWidget {
+  const PrepChoiceChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+  });
+  final String label;
+  final bool selected;
+  final ValueChanged<bool> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return ChoiceChip(
+      label: Text(
+        label,
+        style: TextStyle(
+          color: selected ? PrepColors.green : PrepColors.ink,
+          fontWeight: FontWeight.w800,
+          fontSize: 13,
+        ),
+      ),
+      selected: selected,
+      onSelected: onSelected,
+      backgroundColor: Colors.white,
+      selectedColor: PrepColors.greenSoft,
+      checkmarkColor: PrepColors.green,
+      side: BorderSide(
+        color: selected ? PrepColors.greenBright : PrepColors.border,
+      ),
+    );
+  }
+}
 
 /// Direction from the first strong character (Urdu/Arabic block -> RTL,
 /// Latin letter -> LTR), so a mixed line follows the script it starts

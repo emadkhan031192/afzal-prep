@@ -107,6 +107,8 @@ class PrepController extends ChangeNotifier {
     List<WrongAnswer>? wrongAnswers,
     List<ResultRecord>? results,
     this.lastActivity,
+    this.testSettings = const TestSettings(),
+    this.inProgressTest,
     PackManager? packManager,
     Set<String>? downloadedPackIds,
   }) : packManager = packManager ?? PackManager(),
@@ -129,6 +131,8 @@ class PrepController extends ChangeNotifier {
   static const resultsKey = 'prep_results';
   static const lastActivityKey = 'prep_last_activity';
   static const downloadedPacksKey = 'prep_downloaded_pack_ids';
+  static const testSettingsKey = 'prep_test_settings';
+  static const inProgressTestKey = 'prep_in_progress_test';
 
   final PrepData data;
   final PrepStore store;
@@ -141,6 +145,8 @@ class PrepController extends ChangeNotifier {
   final List<WrongAnswer> wrongAnswers;
   final List<ResultRecord> results;
   LastActivity? lastActivity;
+  TestSettings testSettings;
+  InProgressTest? inProgressTest;
   final PackManager packManager;
   final Set<String> downloadedPackIds;
 
@@ -176,6 +182,47 @@ class PrepController extends ChangeNotifier {
       }
     }
 
+    TestSettings settings = const TestSettings();
+    final settingsRaw = await store.loadString(testSettingsKey);
+    if (settingsRaw != null && settingsRaw.isNotEmpty) {
+      try {
+        settings = TestSettings.fromJson(
+          jsonDecode(settingsRaw) as Map<String, dynamic>,
+        );
+      } catch (_) {}
+    }
+    InProgressTest? inProgress;
+    final inProgressRaw = await store.loadString(inProgressTestKey);
+    if (inProgressRaw != null && inProgressRaw.isNotEmpty) {
+      try {
+        inProgress = InProgressTest.fromJson(
+          jsonDecode(inProgressRaw) as Map<String, dynamic>,
+        );
+        if (inProgress.questions.isEmpty) inProgress = null;
+      } catch (_) {
+        inProgress = null;
+      }
+    }
+
+    // Taxonomy v3 may rename IDs; migrate saved papers / continue item
+    // through catalog idMigration so progress is not lost.
+    final rawSavedPapers = await store.loadStringSet(savedPapersKey);
+    final savedPapers = rawSavedPapers.map(data.migrateId).toSet();
+    if (savedPapers.length != rawSavedPapers.length ||
+        !savedPapers.containsAll(rawSavedPapers)) {
+      await store.saveStringSet(savedPapersKey, savedPapers);
+    }
+    if (last != null && data.migrateId(last.id) != last.id) {
+      last = LastActivity(
+        kind: last.kind,
+        id: data.migrateId(last.id),
+        title: last.title,
+        done: last.done,
+        total: last.total,
+      );
+      await store.saveString(lastActivityKey, jsonEncode(last.toJson()));
+    }
+
     return PrepController(
       data: data,
       store: store,
@@ -186,7 +233,7 @@ class PrepController extends ChangeNotifier {
       hintsEnabled: await store.loadBool(hintsKey) ?? true,
       studiedQuestionIds: await store.loadStringSet(studiedKey),
       savedQuestionIds: await store.loadStringSet(savedKey),
-      savedPaperIds: await store.loadStringSet(savedPapersKey),
+      savedPaperIds: savedPapers,
       wrongAnswers: decodeList(
         await store.loadString(wrongKey),
         WrongAnswer.fromJson,
@@ -196,6 +243,8 @@ class PrepController extends ChangeNotifier {
         ResultRecord.fromJson,
       ),
       lastActivity: last,
+      testSettings: settings,
+      inProgressTest: inProgress,
       downloadedPackIds: await store.loadStringSet(downloadedPacksKey),
     );
   }
@@ -219,6 +268,25 @@ class PrepController extends ChangeNotifier {
     hintsEnabled = value;
     notifyListeners();
     await store.saveBool(hintsKey, value);
+  }
+
+  Future<void> setTestSettings(TestSettings value) async {
+    testSettings = value;
+    notifyListeners();
+    await store.saveString(testSettingsKey, jsonEncode(value.toJson()));
+  }
+
+  Future<void> saveInProgressTest(InProgressTest value) async {
+    inProgressTest = value;
+    notifyListeners();
+    await store.saveString(inProgressTestKey, jsonEncode(value.toJson()));
+  }
+
+  Future<void> clearInProgressTest() async {
+    if (inProgressTest == null) return;
+    inProgressTest = null;
+    notifyListeners();
+    await store.saveString(inProgressTestKey, '');
   }
 
   Future<void> markStudied(Iterable<String> questionIds) async {
@@ -296,7 +364,19 @@ class PrepController extends ChangeNotifier {
   }
 
   int studiedCountForTopic(PrepTopic topic) {
-    return topic.questionIds.where(studiedQuestionIds.contains).length;
+    if (topic.questionIds.isNotEmpty) {
+      return topic.questionIds.where(studiedQuestionIds.contains).length;
+    }
+    final ids = <String>{};
+    void collect(PrepTopic t) {
+      ids.addAll(t.questionIds);
+      for (final child in t.subtopics) {
+        collect(child);
+      }
+    }
+
+    collect(topic);
+    return ids.where(studiedQuestionIds.contains).length;
   }
 
   double progressForTopic(PrepTopic topic) {

@@ -28,7 +28,7 @@ class ResultsScreen extends StatelessWidget {
     final c = controller;
     final wrong = score.answered - score.correct;
     final skipped = score.total - score.answered;
-    final pct = (score.accuracy * 100).round();
+    final pct = (score.netPercent * 100).round();
     final weakest = score.weakestSubjectId == null
         ? null
         : c.data.subjectById[score.weakestSubjectId!];
@@ -145,6 +145,43 @@ class ResultsScreen extends StatelessWidget {
                 ),
               ],
             ),
+            if (score.negativeDeduction > 0) ...[
+              const SizedBox(height: 12),
+              Card(
+                key: const Key('negative-marking-result'),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${c.s.grossMarks}: ${c.s.formatMarks(score.grossMarks)}',
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          '${c.s.deducted}: ${c.s.formatMarks(score.deductedMarks)}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: PrepColors.red,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          '${c.s.netMarks}: ${c.s.formatMarks(score.netMarks)}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            color: PrepColors.green,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
             SectionTitle(text: c.s.bySubject),
             Card(
               child: Padding(
@@ -250,8 +287,12 @@ class ResultsScreen extends StatelessWidget {
               onPressed: () => copyText(
                 context,
                 c,
-                '${config.title}: ${score.correct}/${score.total} '
-                '(${c.s.correctPercent(pct)}) — Afzal Preps',
+                '${config.title}\n'
+                '${c.s.correct}: ${score.correct} · ${c.s.wrong}: $wrong · '
+                '${c.s.skipped}: $skipped\n'
+                '${c.s.grossMarks}: ${c.s.formatMarks(score.grossMarks)}'
+                '${score.negativeDeduction > 0 ? ' · ${c.s.deducted}: ${c.s.formatMarks(score.deductedMarks)} · ${c.s.netMarks}: ${c.s.formatMarks(score.netMarks)}' : ''}'
+                ' (${c.s.correctPercent(pct)}) — Afzal Preps',
               ),
               icon: const Icon(Icons.share_outlined, size: 18),
               label: Text(c.s.shareResult),
