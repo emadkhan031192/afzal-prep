@@ -263,32 +263,77 @@ def teaching_entries():
 
 
 def dedupe_entries(entries):
-    """Same post + department + subjects/marks across years -> keep
-    newest year only. Different composition stays as previous."""
+    """Strong dedupe (v1.3.5, user: too many duplicates): same post +
+    same/near-same subject composition merges into ONE syllabus across
+    departments/years; appearances (department/year/project) are kept
+    on the merged entry. Only genuinely different compositions stay
+    separate. Near-same = same subject set, every mark within 5."""
     def norm_post(post):
         p = re.sub(r"\(bps[-\s]?\d+\)", "", (post or "").lower())
         p = re.sub(r"[^a-z0-9 ]", " ", p)
         return re.sub(r"\s+", " ", p).strip()
-    best = {}
-    order = []
-    removed = 0
+
+    aliases = {
+        "comp science/ i.t": "computer / it", "it skills": "computer / it",
+        "msword & msexcel": "computer / it", "basic maths": "basic mathematics",
+        "gk": "general knowledge", "pak studies": "pakistan studies",
+    }
+
+    def composition(e):
+        agg = {}
+        for x in e.get("subjects", []):
+            name = x.get("nameEn", "").strip().lower()
+            name = aliases.get(name, name)
+            agg[name] = agg.get(name, 0) + x.get("questions", 0)
+        return sorted(agg.items())
+
+    def near_same(a, b):
+        if len(a) != len(b):
+            return False
+        return all(x[0] == y[0] and abs(x[1] - y[1]) <= 5
+                   for x, y in zip(a, b))
+
+    def rank(x):
+        return (0 if str(x.get("id", "")).startswith("etea-ocr-") else 1,
+                1 if x.get("upcoming") else 0, x.get("year") or 0)
+
+    groups = []  # list of [post_key, composition, [entries]]
     for e in entries:
-        sig = (e.get("departmentId", ""), norm_post(e.get("post", "")),
-               tuple(sorted((x.get("nameEn", ""), x.get("questions", 0))
-                            for x in e.get("subjects", []))))
-        if sig not in best:
-            best[sig] = e
-            order.append(sig)
-        else:
-            removed += 1
-            cur = best[sig]
-            # Curated/teaching entries and newer years win.
-            def rank(x):
-                return (0 if str(x.get("id", "")).startswith("etea-ocr-")
-                        else 1, x.get("year") or 0)
-            if rank(e) > rank(cur):
-                best[sig] = e
-    return [best[sig] for sig in order], removed
+        key = norm_post(e.get("post", "")) or norm_post(e.get("title", ""))
+        comp = composition(e)
+        placed = False
+        for g in groups:
+            if g[0] == key and near_same(g[1], comp):
+                g[2].append(e)
+                placed = True
+                break
+        if not placed:
+            groups.append([key, comp, [e]])
+
+    out = []
+    removed = 0
+    for _key, _comp, members in groups:
+        removed += len(members) - 1
+        rep = dict(max(members, key=rank))
+        appearances = []
+        seen = set()
+        for m in sorted(members, key=rank, reverse=True):
+            dept = (m.get("department") or "").strip()
+            sig = (dept, m.get("year"), m.get("projectCode", ""))
+            if sig in seen:
+                continue
+            seen.add(sig)
+            appearances.append({
+                "department": dept,
+                "departmentId": m.get("departmentId", ""),
+                "year": m.get("year"),
+                "projectCode": m.get("projectCode", ""),
+            })
+        rep["appearances"] = appearances
+        rep["mergedCount"] = len(members)
+        out.append(rep)
+    return out, removed
+
 
 
 KNOWN_POSTS = [

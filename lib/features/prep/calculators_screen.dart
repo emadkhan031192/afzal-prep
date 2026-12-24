@@ -480,7 +480,7 @@ class _TeachingCalculatorScreenState extends State<TeachingCalculatorScreen> {
             c,
             '${c.s.teachingCalc}: ${_f2(result.academic)}/100'
             '${result.total200 == null ? '' : ' · ${c.s.totalOf200}: ${_f2(result.total200!)}'}'
-            ' — Afzal Preps\n${c.s.estimateNote}',
+            ' — Afzal Academy\n${c.s.estimateNote}',
           ),
           icon: const Icon(Icons.share_outlined, size: 18),
           label: Text(c.s.shareResult),
@@ -601,7 +601,7 @@ class _KppscCalculatorScreenState extends State<KppscCalculatorScreen> {
             c,
             '${c.s.kppscCalc}: ${_f2(result.rounded)}/20'
             '${result.estimate100 == null ? '' : ' · ${c.s.estimateOf100}: ${_f2(result.estimate100!)}'}'
-            ' — Afzal Preps\n${c.s.estimateNote}',
+            ' — Afzal Academy\n${c.s.estimateNote}',
           ),
           icon: const Icon(Icons.share_outlined, size: 18),
           label: Text(c.s.shareResult),
@@ -697,8 +697,8 @@ class _MdcatCalculatorScreenState extends State<MdcatCalculatorScreen> {
             context,
             c,
             reverse
-                ? '${c.s.mdcatNeeded}: ${needed.feasible ? needed.neededMarks.ceil() : '—'}/200 — Afzal Preps\n${c.s.estimateNote}'
-                : '${c.s.mdcatCalc}: ${_f2(aggregate)}% — Afzal Preps\n${c.s.estimateNote}',
+                ? '${c.s.mdcatNeeded}: ${needed.feasible ? needed.neededMarks.ceil() : '—'}/200 — Afzal Academy\n${c.s.estimateNote}'
+                : '${c.s.mdcatCalc}: ${_f2(aggregate)}% — Afzal Academy\n${c.s.estimateNote}',
           ),
           icon: const Icon(Icons.share_outlined, size: 18),
           label: Text(c.s.shareResult),
@@ -782,8 +782,8 @@ class _PercentageCalculatorScreenState
             context,
             c,
             targetMode
-                ? '${c.s.marksNeeded}: ${needed?.toStringAsFixed(0)} / ${total.text} — Afzal Preps'
-                : '${c.s.percentage}: ${pct == null ? '—' : _f2(pct)}% (${obtained.text}/${total.text}) — Afzal Preps',
+                ? '${c.s.marksNeeded}: ${needed?.toStringAsFixed(0)} / ${total.text} — Afzal Academy'
+                : '${c.s.percentage}: ${pct == null ? '—' : _f2(pct)}% (${obtained.text}/${total.text}) — Afzal Academy',
           ),
           icon: const Icon(Icons.share_outlined, size: 18),
           label: Text(c.s.shareResult),
@@ -987,7 +987,7 @@ class _AgeCalculatorScreenState extends State<AgeCalculatorScreen> {
             context,
             c,
             '${c.s.ageForPost}: ${c.s.ageText(result.years, result.months, result.days)} '
-            '($status, ${c.s.limitText(result.effectiveLimitYears)}) — Afzal Preps\n${c.s.estimateNote}',
+            '($status, ${c.s.limitText(result.effectiveLimitYears)}) — Afzal Academy\n${c.s.estimateNote}',
           ),
           icon: const Icon(Icons.share_outlined, size: 18),
           label: Text(c.s.shareResult),

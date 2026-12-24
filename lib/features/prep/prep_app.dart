@@ -16,7 +16,7 @@ class AfzalPrepApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Afzal Preps',
+      title: 'Afzal Academy',
       debugShowCheckedModeBanner: false,
       theme: prepTheme(),
       home: controller == null

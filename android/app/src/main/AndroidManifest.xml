@@ -2,7 +2,7 @@
     <!-- Pack downloads only: public study material, no personal data. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="Afzal Preps"
+        android:label="Afzal Academy"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -335,7 +335,7 @@ class ResultsScreen extends StatelessWidget {
                 '${c.s.skipped}: $skipped\n'
                 '${c.s.grossMarks}: ${c.s.formatMarks(score.grossMarks)}'
                 '${score.negativeDeduction > 0 ? ' · ${c.s.deducted}: ${c.s.formatMarks(score.deductedMarks)} · ${c.s.netMarks}: ${c.s.formatMarks(score.netMarks)}' : ''}'
-                ' (${c.s.correctPercent(pct)}) — Afzal Preps',
+                ' (${c.s.correctPercent(pct)}) — Afzal Academy',
               ),
               icon: const Icon(Icons.share_outlined, size: 18),
               label: Text(c.s.shareResult),

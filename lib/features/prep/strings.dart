@@ -8,7 +8,7 @@ class S {
   bool get ur => lang.isUrdu;
   String t(String urdu, String english) => ur ? urdu : english;
 
-  String get appTitle => t('افضل تیاری', 'Afzal Preps');
+  String get appTitle => t('افضل اکیڈمی', 'Afzal Academy');
   String get disclaimer => t(
     'صرف مشق کے لیے مواد — کسی ٹیسٹنگ ادارے کی سرکاری ایپ نہیں',
     'Practice material only — not an official app of any testing body',
@@ -512,6 +512,7 @@ class S {
   String subjectSetSub(int n) =>
       t('$n سب سے زیادہ دہرائے گئے سوال', '$n most repeated questions');
   String get departmentLabel => t('محکمہ', 'Department');
+  String get alsoInLabel => t('ان میں بھی آیا', 'Also in');
   String departmentUnknownLabel(String projectCode) => projectCode.isEmpty
       ? t('محکمہ اشتہار میں درج نہیں', 'Department not named in advertisement')
       : t(

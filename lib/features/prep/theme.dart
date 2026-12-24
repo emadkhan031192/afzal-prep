@@ -6,12 +6,13 @@ abstract final class PrepColors {
   static const green = Color(0xFF14532D);
   static const greenBright = Color(0xFF1B6B3A);
   static const greenSoft = Color(0xFFDCEFE0);
-  static const navy = Color(0xFF21356B);
+  static const navy = Color(0xFF1C1B2E);
   static const navyBright = Color(0xFF2B3A9E);
   static const teal = Color(0xFF0F4C5C);
-  static const gold = Color(0xFFE3A008);
+  static const gold = Color(0xFFCAA84B);
   static const goldSoft = Color(0xFFFFF3C4);
-  static const ink = Color(0xFF1C2420);
+  static const ink = Color(0xFF231F20);
+  static const mint = Color(0xFF5ABF93);
   static const muted = Color(0xFF6B7268);
   static const border = Color(0xFFE4DCC4);
   static const red = Color(0xFFC0392B);
@@ -22,7 +23,7 @@ abstract final class PrepColors {
   static const omrNavyDark = Color(0xFF1E2478);
   static const omrBackground = Color(0xFFE7E9F6);
   static const omrBorder = Color(0xFFB9BEE6);
-  static const omrGold = Color(0xFFE3A008);
+  static const omrGold = Color(0xFFCAA84B);
 }
 
 Color colorFromHex(String hex) {

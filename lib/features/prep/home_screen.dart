@@ -118,6 +118,16 @@ class _HomeTabState extends State<HomeTab> {
         const SizedBox(height: 4),
         Row(
           children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Image.asset(
+                'assets/branding/icon-512.png',
+                key: const Key('home-logo'),
+                width: 44,
+                height: 44,
+              ),
+            ),
+            const SizedBox(width: 10),
             Expanded(
               child: PrepHeader(controller: c, title: c.s.appTitle),
             ),

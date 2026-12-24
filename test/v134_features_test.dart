@@ -219,7 +219,7 @@ void main() {
       File('assets/data/syllabus.json').readAsStringSync(),
     ) as Map<String, dynamic>;
     final entries = (payload['syllabus'] as List).cast<Map<String, dynamic>>();
-    expect(entries.length, 1146);
+    expect(entries.length, 1061);
     var unknown = 0;
     for (final e in entries) {
       final dept = (e['department'] as String? ?? '').trim();
@@ -234,7 +234,7 @@ void main() {
         );
       }
     }
-    // 80 vague labels are shown honestly as not-named + project code.
-    expect(unknown, 80);
+    // 74 vague (after v1.3.5 merge) labels are shown honestly as not-named + project code.
+    expect(unknown, 74);
   });
 }

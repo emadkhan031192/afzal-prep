@@ -43,6 +43,7 @@ class _SyllabusScreenState extends State<SyllabusScreen> {
       if (q.isEmpty) return true;
       return e.post.toLowerCase().contains(q) ||
           e.department.toLowerCase().contains(q) ||
+          e.appearancesLabel.toLowerCase().contains(q) ||
           e.title.toLowerCase().contains(q) ||
           '${e.year ?? ''}'.contains(q);
     }).toList();
@@ -594,6 +595,20 @@ class _SyllabusRow extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         meta,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: PrepColors.muted,
+                        ),
+                      ),
+                    ],
+                    if (entry.mergedCount > 1 &&
+                        entry.appearancesLabel.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        '${c.s.alsoInLabel}: ${entry.appearancesLabel}',
+                        key: Key('syllabus-appearances-${entry.id}'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 11,
                           color: PrepColors.muted,

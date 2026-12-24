@@ -312,6 +312,26 @@ class SyllabusSubject {
   final int questions;
 }
 
+class SyllabusAppearance {
+  const SyllabusAppearance({
+    this.department = '',
+    this.departmentId = '',
+    this.year,
+    this.projectCode = '',
+  });
+  factory SyllabusAppearance.fromJson(Map<String, dynamic> json) =>
+      SyllabusAppearance(
+        department: json['department'] as String? ?? '',
+        departmentId: json['departmentId'] as String? ?? '',
+        year: (json['year'] as num?)?.toInt(),
+        projectCode: json['projectCode'] as String? ?? '',
+      );
+  final String department;
+  final String departmentId;
+  final int? year;
+  final String projectCode;
+}
+
 class SyllabusEntry {
   const SyllabusEntry({
     required this.id,
@@ -332,6 +352,8 @@ class SyllabusEntry {
     this.lastDate = '',
     this.totalMarks = 0,
     this.unit = '',
+    this.appearances = const [],
+    this.mergedCount = 1,
   });
 
   factory SyllabusEntry.fromJson(Map<String, dynamic> json) {
@@ -359,6 +381,10 @@ class SyllabusEntry {
       lastDate: json['lastDate'] as String? ?? '',
       totalMarks: (json['totalMarks'] as num?)?.toInt() ?? 0,
       unit: json['unit'] as String? ?? '',
+      appearances: ((json['appearances'] as List<dynamic>?) ?? const [])
+          .map((e) => SyllabusAppearance.fromJson(e as Map<String, dynamic>))
+          .toList(growable: false),
+      mergedCount: (json['mergedCount'] as num?)?.toInt() ?? 1,
     );
   }
 
@@ -388,6 +414,20 @@ class SyllabusEntry {
 
   /// '%' or 'marks' or '' when the split is unknown.
   final String unit;
+
+  /// Departments/years this same syllabus appeared in (v1.3.5 merge).
+  final List<SyllabusAppearance> appearances;
+  final int mergedCount;
+
+  String get appearancesLabel => appearances
+      .map(
+        (a) => [
+          if (a.department.isNotEmpty) a.department,
+          if (a.year != null) '${a.year}',
+        ].join(' '),
+      )
+      .where((e) => e.isNotEmpty)
+      .join(' · ');
 
   int get totalQuestions => subjects.fold(0, (s, e) => s + e.questions);
 
