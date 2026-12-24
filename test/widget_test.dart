@@ -27,7 +27,7 @@ void main() {
     await tester.pumpWidget(AfzalPrepApp(controller: fixtureController()));
     await tester.pumpAndSettle();
 
-    expect(find.text('افضل اکیڈمی'), findsOneWidget);
+    expect(find.byKey(const Key('home-title')), findsOneWidget);
     expect(find.byKey(const Key('home-brand')), findsOneWidget);
     expect(find.text('An app by Afzal E Services'), findsWidgets);
     expect(find.text('سلیبس دیکھیں'), findsOneWidget);
@@ -56,7 +56,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(controller.language, AppLanguage.english);
-    expect(find.text('Afzal Academy'), findsOneWidget);
+    expect(find.byKey(const Key('home-title')), findsOneWidget);
     expect(find.text('Check Syllabus'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Preps'), findsOneWidget);

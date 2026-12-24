@@ -5,9 +5,15 @@ import 'package:path_provider/path_provider.dart';
 
 import 'models.dart';
 
-/// Single config point for pack hosting. Interim host is GitHub Pages;
-/// switching to Cloudflare R2 later is this one line.
-const String packBaseUrl = 'https://emadkhan031192.github.io/afzal-prep/packs/';
+/// Single config point for pack hosting. Interim host is GitHub Pages.
+/// R2 switch: build with --dart-define=PACK_BASE_URL=R2_PUBLIC_URL/packs/
+/// GitHub Pages stays as automatic fallback until the repo goes private.
+const String packFallbackBaseUrl =
+    'https://emadkhan031192.github.io/afzal-prep/packs/';
+const String packBaseUrl = String.fromEnvironment(
+  'PACK_BASE_URL',
+  defaultValue: packFallbackBaseUrl,
+);
 
 /// Downloads, caches and loads content packs. Packs are gzipped JSON of
 /// public study material only — no personal data is sent or collected.
@@ -64,11 +70,17 @@ class PackManager {
     PackInfo pack, {
     void Function(double progress)? onProgress,
   }) async {
-    final url = Uri.parse('$baseUrl${pack.file.replaceFirst('packs/', '')}');
+    final fileName = pack.file.replaceFirst('packs/', '');
     final client = HttpClient();
     try {
-      final request = await client.getUrl(url);
-      final response = await request.close();
+      var response = await (await client.getUrl(Uri.parse('$baseUrl$fileName')))
+          .close();
+      if (response.statusCode != 200 && baseUrl != packFallbackBaseUrl) {
+        await response.drain<void>();
+        response = await (await client.getUrl(
+          Uri.parse('$packFallbackBaseUrl$fileName'),
+        )).close();
+      }
       if (response.statusCode != 200) {
         throw HttpException('HTTP ${response.statusCode} for ${pack.id}');
       }
@@ -97,8 +109,14 @@ class PackManager {
   Future<Map<String, dynamic>?> fetchRemoteJson(String fileName) async {
     final client = HttpClient();
     try {
-      final request = await client.getUrl(Uri.parse('$baseUrl$fileName'));
-      final response = await request.close();
+      var response = await (await client.getUrl(Uri.parse('$baseUrl$fileName')))
+          .close();
+      if (response.statusCode != 200 && baseUrl != packFallbackBaseUrl) {
+        await response.drain<void>();
+        response = await (await client.getUrl(
+          Uri.parse('$packFallbackBaseUrl$fileName'),
+        )).close();
+      }
       if (response.statusCode != 200) return null;
       final text = await response.transform(utf8.decoder).join();
       final json = jsonDecode(text) as Map<String, dynamic>;

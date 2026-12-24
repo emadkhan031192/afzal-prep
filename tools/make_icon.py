@@ -32,13 +32,13 @@ def icon(size, frac, bg=NAVY):
     return canvas
 
 root=os.path.expanduser('~/workspace/afzal-prep')
-# Play 512 + assets: mark 72% 
-icon(512,0.72).convert('RGB').save(f'{root}/assets/branding/icon-512.png')
-icon(512,0.72).convert('RGB').save(os.path.expanduser('~/workspace/your_files/Afzal-Academy-Icon-512.png'))
-# legacy mipmaps 72%
+# Play 512 + assets: mark 53% height (darmiyan: asal 35% aur v1.3.6 72% ke beech)
+icon(512,0.53).convert('RGB').save(f'{root}/assets/branding/icon-512.png')
+icon(512,0.53).convert('RGB').save(os.path.expanduser('~/workspace/your_files/Afzal-Academy-Icon-512.png'))
+# legacy mipmaps 53%
 for name,size in [('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)]:
-    icon(size,0.72).convert('RGB').save(f'{root}/android/app/src/main/res/mipmap-{name}/ic_launcher.png')
-# adaptive foreground: transparent, mark 58% of 108dp canvas (safe zone ~66%)
+    icon(size,0.53).convert('RGB').save(f'{root}/android/app/src/main/res/mipmap-{name}/ic_launcher.png')
+# adaptive foreground: transparent, mark 44% of 108dp canvas (safe zone)
 for name,size in [('mdpi',108),('hdpi',162),('xhdpi',216),('xxhdpi',324),('xxxhdpi',432)]:
-    icon(size,0.58,bg=None).save(f'{root}/android/app/src/main/res/drawable-{name}/ic_launcher_foreground.png')
+    icon(size,0.44,bg=None).save(f'{root}/android/app/src/main/res/drawable-{name}/ic_launcher_foreground.png')
 print('icons done')

@@ -128,9 +128,28 @@ class _HomeTabState extends State<HomeTab> {
               ),
             ),
             const SizedBox(width: 10),
-            Expanded(
-              child: PrepHeader(controller: c, title: c.s.appTitle),
+            const Expanded(
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: 'THE AFZAL\n'),
+                    TextSpan(
+                      text: 'ACADEMY',
+                      style: TextStyle(color: PrepColors.gold),
+                    ),
+                  ],
+                ),
+                key: Key('home-title'),
+                style: TextStyle(
+                  fontFamily: 'serif',
+                  fontSize: 19,
+                  height: 1.15,
+                  fontWeight: FontWeight.w900,
+                  color: PrepColors.navy,
+                ),
+              ),
             ),
+            LangToggle(controller: c),
             IconButton(
               key: const Key('home-settings-gear'),
               tooltip: c.s.settings,
