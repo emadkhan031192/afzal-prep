@@ -13,6 +13,13 @@ String optionLetter(PrepController c, int i) {
   return i >= 0 && i < letters.length ? letters[i] : '${i + 1}';
 }
 
+/// Option label following the QUESTION's language, not the UI language:
+/// English/ETEA questions get A B C D, Urdu questions get الف ب ج د.
+String optionLetterFor(PrepQuestion q, int i) {
+  final letters = q.englishOptionLabels ? optionLettersEn : optionLettersUr;
+  return i >= 0 && i < letters.length ? letters[i] : '${i + 1}';
+}
+
 /// Contrast-safe chip used across the app. Explicit ink label/checkmark
 /// prevents the white-on-white Custom Test bug on real devices.
 class PrepChoiceChip extends StatelessWidget {
@@ -645,7 +652,7 @@ class StudyQuestionCard extends StatelessWidget {
                 ? PrepColors.greenBright
                 : PrepColors.teal.withValues(alpha: 0.15),
             child: Text(
-              optionLetter(c, i),
+              optionLetterFor(q, i),
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w800,

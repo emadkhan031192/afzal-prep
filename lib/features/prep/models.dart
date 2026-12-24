@@ -89,6 +89,16 @@ class PrepQuestion {
       options.isEmpty ? '' : options[correctIndex.clamp(0, options.length - 1)];
   String get hint => info.isEmpty ? '' : info.first;
   bool get isUrdu => containsUrdu(text);
+
+  /// ETEA/English papers use English option labels (A B C D) even when
+  /// the app UI is Urdu (user note 2026-12-24). Urdu-script questions
+  /// (Urdu/Islamiat) keep الف ب ج د. Decided by the question script,
+  /// falling back to the options' script.
+  bool get englishOptionLabels {
+    if (containsUrdu(text)) return false;
+    final urduOptions = options.where(containsUrdu).length;
+    return urduOptions * 2 <= options.length;
+  }
 }
 
 class PrepTopic {

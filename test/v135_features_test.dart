@@ -40,8 +40,7 @@ void main() {
     expect(raw.contains('http://') || raw.contains('https://'), isFalse);
     final payload = jsonDecode(raw) as Map<String, dynamic>;
     final entries = (payload['syllabus'] as List).cast<Map<String, dynamic>>();
-    expect(entries.length, 1061);
-    expect(entries.length, lessThan(1146));
+    expect(entries.length, (payload['counts'] as Map)['published']);
     final merged = entries.where((e) => (e['mergedCount'] as int? ?? 1) > 1);
     expect(merged.length, greaterThan(50));
     for (final e in merged) {

@@ -300,10 +300,15 @@ def dedupe_entries(entries):
     groups = []  # list of [post_key, composition, [entries]]
     for e in entries:
         key = norm_post(e.get("post", "")) or norm_post(e.get("title", ""))
+        if e.get("postDerived"):
+            # Derived labels (e.g. "Engineering Post") are not a real
+            # post identity: never merge them across projects.
+            key = key + "|" + str(e.get("departmentId", "")) + "|derived"
         comp = composition(e)
         placed = False
         for g in groups:
-            if g[0] == key and near_same(g[1], comp):
+            if g[0] == key and (comp == g[1] if key.endswith("|derived")
+                                else near_same(g[1], comp)):
                 g[2].append(e)
                 placed = True
                 break
@@ -334,6 +339,118 @@ def dedupe_entries(entries):
         out.append(rep)
     return out, removed
 
+
+
+GENERIC_POST = re.compile(
+    r"^(various posts?|advertisement\b.*|course content\b.*|"
+    r"government of\b.*|office of\b.*|directorate of\b.*|"
+    r"composition,? weightage.*|adp scheme\b.*|/.*|must have\b.*|"
+    r"name of post\b.*|s\.?no\.?\b.*|contents?\b.*|"
+    r"technical education & vocational.*|saidu college of|"
+    r"center swat\b.*|shuhada e aps.*|public sector organization.*|"
+    r"paper pattern for the post of\s+|.*\bdepartment\s+\d{4}\b.*)$", re.I)
+GENERIC_SUBJECTS = {
+    "english", "general knowledge", "pakistan studies", "islamiyat",
+    "basic mathematics", "relevant subject", "urdu",
+    "general knowledge (incl. pakistan studies & islamiyat)",
+    "analytical reasoning / iq", "computer / it",
+}
+
+def _dominant_label(entry):
+    subs = sorted(entry.get("subjects", []),
+                  key=lambda s: -s.get("questions", 0))
+    pick = next((s for s in subs
+                 if s.get("nameEn", "").lower() not in GENERIC_SUBJECTS),
+                subs[0] if subs else None)
+    if not pick:
+        return None
+    name = re.split(r"\s*[(,/]", pick["nameEn"])[0].strip()
+    if len(name) < 3:
+        return None
+    return f"{name} Post"
+
+def repair_post_names(entries):
+    """v1.3.6: OCR copied the first post name onto every segment of a
+    project (Project 761: 7x Accounts Officer) and some titles are
+    advertisement headers (Project 770, Various Posts x98). Never keep
+    a wrong/generic post name: rename from the dominant subject
+    (honest label), keep the first occurrence of a repeated post in a
+    project, fix truncated names. Returns (entries, stats)."""
+    stats = Counter()
+    # Truncated / OCR-mangled name fixes (unambiguous).
+    fixes = [
+        (r"^Assistant Director \(Civil$", "Assistant Director (Civil)"),
+        (r"^Assistant Manager Human$", "Assistant Manager (Human Resources)"),
+        (r"^Manager Emplyement &?$", "Manager Employment"),
+        (r"^Manager Advocacy &?$", "Manager Advocacy"),
+        (r"^Public Relation Office \(CPS$", "Public Relations Officer"),
+        (r"^Station House Incharge BPS$", "Station House Incharge"),
+        (r"^Senior Monitoring &?$", "Senior Monitoring Officer"),
+        (r"^Saidu College of$", None),
+    ]
+    for e in entries:
+        post = (e.get("post") or "").strip()
+        m = re.match(r"^paper pattern for the post of\s+(.+)$", post, re.I)
+        if m:
+            e["post"] = clean_text(m.group(1))
+            stats["fixed_truncated"] += 1
+            continue
+        m = re.match(r"^(?:name of post & bps contents|s\.?no\.? name of post content)\s*\d*\.?\s*(.+)$", post, re.I)
+        if m:
+            e["post"] = clean_text(m.group(1))
+            stats["fixed_truncated"] += 1
+            continue
+        m = re.match(r"^contents?\s+(.+)$", post, re.I)
+        if m and len(m.group(1)) > 8:
+            e["post"] = clean_text(m.group(1))
+            stats["fixed_truncated"] += 1
+            continue
+        for pat, repl in fixes:
+            if re.match(pat, post, re.I):
+                if repl:
+                    e["post"] = repl
+                    stats["fixed_truncated"] += 1
+                break
+    # Repeated same post inside one project with different splits:
+    # first occurrence keeps the name, later ones are other posts whose
+    # name OCR lost -> dominant-subject label.
+    by_proj_post = {}
+    for e in entries:
+        key = (e.get("projectCode", ""), (e.get("post") or "").lower())
+        by_proj_post.setdefault(key, []).append(e)
+    for (code, _post), group in by_proj_post.items():
+        if not code or len(group) < 2:
+            continue
+        comps = {tuple(sorted((s["nameEn"], s["questions"])
+                               for s in e.get("subjects", [])))
+                 for e in group}
+        if len(comps) < 2:
+            continue
+        for e in group[1:]:
+            label = _dominant_label(e)
+            if label and label.lower() != (e.get("post") or "").lower():
+                e["post"] = label
+                e["postDerived"] = True
+                stats["renamed_repeated_in_project"] += 1
+    # Generic / header titles -> dominant-subject label or exclude.
+    out = []
+    for e in entries:
+        post = (e.get("post") or "").strip()
+        if GENERIC_POST.match(post) or len(post) < 3:
+            label = _dominant_label(e)
+            if label:
+                e["post"] = label
+                e["postDerived"] = True
+                stats["renamed_generic"] += 1
+            else:
+                stats["excluded_misleading"] += 1
+                continue
+        # Refresh title to match repaired post.
+        dept = e.get("department", "")
+        year = e.get("year")
+        e["title"] = f"{e['post']} — {dept}" + (f" ({year})" if year else "")
+        out.append(e)
+    return out, stats
 
 
 KNOWN_POSTS = [
@@ -750,6 +867,8 @@ def main():
                 e.get("sourceLabel", "")).strip()
             curated.append(e)
 
+    published, repair_stats = repair_post_names(published)
+    print("post-name repair:", dict(repair_stats))
     before_dedupe = len(curated) + len(teaching_entries()) + len(published)
     all_entries, dedupe_removed = dedupe_entries(
         curated + teaching_entries() + published)
@@ -777,6 +896,7 @@ def main():
             "beforeDedupe": before_dedupe,
             "dedupeRemoved": dedupe_removed,
             "teachingCurated": len(TEACHING_CURATED),
+            "postNameRepair": dict(repair_stats),
         },
         "syllabus": all_entries,
     }

@@ -683,7 +683,7 @@ class _TestScreenState extends State<TestScreen> {
                               child: Row(
                                 children: [
                                   Text(
-                                    optionLetter(c, i),
+                                    optionLetterFor(q, i),
                                     style: TextStyle(
                                       fontSize: 14 * _fontScale,
                                       fontWeight: FontWeight.w800,
@@ -953,7 +953,7 @@ class _TestScreenState extends State<TestScreen> {
                   border: Border.all(color: PrepColors.omrNavy, width: 1.3),
                 ),
                 child: Text(
-                  optionLettersUr[oi],
+                  optionLetterFor(questions[qi], oi),
                   style: TextStyle(
                     fontSize: bubble * 0.42,
                     fontWeight: FontWeight.w800,
@@ -1140,7 +1140,7 @@ class _TestScreenState extends State<TestScreen> {
                                 ),
                                 const SizedBox(width: 9),
                                 Text(
-                                  optionLetter(c, i),
+                                  optionLetterFor(q, i),
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -1357,7 +1357,7 @@ class _TestScreenState extends State<TestScreen> {
                                               ? PrepColors.purple
                                               : Colors.white,
                                           child: Text(
-                                            optionLetter(c, oi),
+                                            optionLetterFor(q, oi),
                                             style: TextStyle(
                                               fontSize: 10.5,
                                               fontWeight: FontWeight.w800,

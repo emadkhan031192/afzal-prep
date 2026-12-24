@@ -872,7 +872,7 @@ class PaperDetailScreen extends StatelessWidget {
       final q = questions[i];
       b.writeln('${i + 1}. ${q.text}');
       for (var oi = 0; oi < q.options.length; oi++) {
-        b.writeln('   ${optionLetter(c, oi)} ${q.options[oi]}');
+        b.writeln('   ${optionLetterFor(q, oi)} ${q.options[oi]}');
       }
       b.writeln('   ${c.s.answer}: ${q.correctAnswer}');
       b.writeln();
