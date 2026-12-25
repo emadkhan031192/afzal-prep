@@ -1,148 +1,409 @@
 <!DOCTYPE html>
-<html lang="ur" dir="rtl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Afzal Academy Admin — Pins & Upcoming Tests</title>
+<title>THE AFZAL ACADEMY — Admin Panel</title>
 <style>
- body{font-family:system-ui,sans-serif;background:#f6f1e3;color:#1c2420;margin:0;padding:14px}
- h1{font-size:20px} h2{font-size:16px;margin-top:22px}
- .card{background:#fff;border:1px solid #e4dcc4;border-radius:14px;padding:14px;margin:10px 0}
- label{display:block;font-size:13px;font-weight:700;margin:8px 0 3px}
- input,select,textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:10px;font-size:14px}
- button{background:#14532d;color:#fff;border:0;border-radius:10px;padding:11px 16px;font-weight:800;margin:6px 4px 6px 0;cursor:pointer}
- button.alt{background:#fff;color:#14532d;border:1.5px solid #14532d}
- button.danger{background:#c0392b}
- .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
- .item{border:1px solid #e4dcc4;border-radius:12px;padding:10px;margin:8px 0;background:#fffdf5}
- .muted{color:#6b7268;font-size:12.5px;line-height:1.7}
- #status{white-space:pre-wrap;font-weight:700}
- [dir=ltr]{text-align:left}
+:root{--navy:#1C1B2E;--gold:#CAA84B;--mint:#5ABF93;--bg:#F4F3EF;--card:#fff;--text:#1C1B2E;--muted:#6B6980;--red:#C0392B;--radius:16px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:16px;line-height:1.5}
+header{background:var(--navy);color:#fff;padding:18px 16px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:10;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+.logo{width:52px;height:52px;background:#fff;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;color:var(--navy);flex:none;position:relative}
+.logo:after{content:"";position:absolute;bottom:7px;left:50%;transform:translateX(-50%);border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:10px solid var(--gold)}
+header h1{font-size:19px;letter-spacing:1px;line-height:1.2}
+header h1 span{color:var(--gold)}
+header p{font-size:13px;color:#B9B7CC}
+#logoutBtn{margin-left:auto}
+main{max-width:980px;margin:0 auto;padding:16px 14px 60px}
+.card{background:var(--card);border-radius:var(--radius);padding:18px;margin-bottom:16px;box-shadow:0 1px 6px rgba(28,27,46,.08)}
+.card h2{font-size:19px;margin-bottom:4px}
+.card h2 .ur{color:var(--muted);font-size:15px;font-weight:600}
+.sub{color:var(--muted);font-size:14px;margin-bottom:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:12px;padding:14px 20px;font-size:16px;font-weight:700;cursor:pointer;min-height:52px;text-decoration:none}
+.btn-gold{background:var(--gold);color:var(--navy)}
+.btn-mint{background:var(--mint);color:#fff}
+.btn-navy{background:var(--navy);color:#fff}
+.btn-ghost{background:transparent;color:#fff;border:2px solid var(--gold);padding:9px 16px;min-height:44px;font-size:14px}
+.btn-light{background:#ECEAF4;color:var(--navy)}
+.btn-red{background:#FBEAE8;color:var(--red)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-block{width:100%}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--navy);color:#fff;border-radius:14px;padding:16px;text-align:center}
+.stat b{display:block;font-size:28px;color:var(--gold)}
+.stat span{font-size:13px;color:#CFCDE0}
+label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
+label .ur{color:var(--muted);font-weight:600}
+input,select,textarea{width:100%;padding:13px 14px;border:2px solid #D9D7E6;border-radius:12px;font-size:16px;font-family:inherit;background:#fff}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1}
+.pin{border:2px solid #ECEAF4;border-radius:14px;padding:14px;margin-bottom:12px}
+.pin h3{font-size:16px}
+.pin .ur-title{color:var(--muted);font-size:15px}
+.badge{display:inline-block;background:#E7F5EE;color:#1E7A52;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;margin-right:6px}
+.badge.exp{background:#FBEAE8;color:var(--red)}
+.badge.gold{background:#FBF3DE;color:#8A6D1F}
+.pin-actions{display:flex;gap:8px;margin-top:10px}
+.pin-actions .btn{flex:1;padding:10px;min-height:46px;font-size:15px}
+.phone{max-width:320px;margin:14px auto;background:var(--navy);border-radius:28px;padding:14px 12px 20px;box-shadow:0 8px 24px rgba(28,27,46,.3)}
+.phone .notch{width:90px;height:5px;background:#3A3860;border-radius:99px;margin:0 auto 14px}
+.phone .p-title{color:#fff;font-weight:800;font-size:14px;letter-spacing:.5px;margin-bottom:10px}
+.phone .p-title span{color:var(--gold)}
+.chip{background:#fff;border-radius:999px;padding:9px 14px;font-size:13px;font-weight:700;margin-bottom:8px;display:flex;gap:7px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip:before{content:"📌"}
+.chip.new{outline:3px solid var(--gold)}
+.msg{border-radius:12px;padding:13px 15px;margin-top:14px;font-weight:600;display:none}
+.msg.ok{display:block;background:#E7F5EE;color:#1E7A52}
+.msg.err{display:block;background:#FBEAE8;color:var(--red)}
+.msg.info{display:block;background:#FBF3DE;color:#8A6D1F}
+ol.steps{padding-left:22px}
+ol.steps li{margin-bottom:8px}
+a{color:#8A6D1F;font-weight:700}
+.hidden{display:none!important}
+.progress{height:12px;background:#ECEAF4;border-radius:99px;overflow:hidden;margin-top:12px;display:none}
+.progress i{display:block;height:100%;width:35%;background:var(--mint);border-radius:99px;animation:slide 1.2s infinite alternate ease-in-out}
+@keyframes slide{from{margin-left:0}to{margin-left:65%}}
+.grid2{display:grid;gap:16px}
+@media(min-width:820px){.grid2{grid-template-columns:1fr 1fr}}
+.small{font-size:13px;color:var(--muted)}
+.token-wrap{position:relative}
+.token-wrap button{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:none;background:#ECEAF4;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer}
 </style>
 </head>
 <body>
-<h1>Afzal Academy — Admin</h1>
-<p class="muted">یہ صفحہ صرف آپ کے لیے ہے۔ یہاں سے Home پر نظر آنے والے <b>Pinned</b> اور
-<b>Recent &amp; Upcoming Tests</b> بدلیں۔ Publish کرنے سے pins.json سیدھا GitHub پر
-اپڈیٹ ہو جائے گا اور ایپ اگلی بار کھلنے پر نیا ڈیٹا لے لے گی (انٹرنیٹ ہو تو)۔<br>
-<span dir="ltr">Control the Home pins and upcoming tests. Publishing updates
-pins.json on GitHub; the app fetches it on next launch (cache/offline fallback included).</span></p>
+<header>
+  <div class="logo">A</div>
+  <div><h1>THE AFZAL <span>ACADEMY</span></h1><p>Admin Panel · ایڈمن پینل</p></div>
+  <button id="logoutBtn" class="btn btn-ghost hidden" onclick="logout()">Logout · لاگ آؤٹ</button>
+</header>
+<main>
 
-<div class="card">
- <h2>1) GitHub Token (ایک بار)</h2>
- <p class="muted">GitHub → Settings → Developer settings → Fine-grained tokens →
- صرف <b>afzal-prep</b> repo، اجازت <b>Contents: Read and write</b>۔ Token یہاں paste کریں؛
- یہ صرف آپ کے براؤزر میں محفوظ رہتا ہے (localStorage)، repo یا ایپ میں کبھی نہیں جاتا۔
- کسی اور کو نہ دیں۔<br><span dir="ltr">Create a fine-grained token for the afzal-prep
- repo only, Contents read/write. It stays in this browser only.</span></p>
- <input id="token" type="password" placeholder="github_pat_..." dir="ltr">
- <button onclick="saveToken()">Token محفوظ کریں / Save token</button>
- <button class="alt" onclick="loadAll()">موجودہ ڈیٹا لوڈ کریں / Load current</button>
+<section id="loginCard" class="card">
+  <h2>🔐 Login <span class="ur">· لاگ اِن</span></h2>
+  <p class="sub">Ek dafa apni GitHub chaabi (token) lagayein, phir ye panel yaad rakh lega. Chaabi sirf is browser mein save hoti hai, kahin bheji nahi jati.<br>
+  Paste your GitHub token once — it stays only in this browser.</p>
+  <label>GitHub Token <span class="ur">· گٹ ہب ٹوکن</span></label>
+  <div class="token-wrap">
+    <input id="tokenInput" type="password" placeholder="github_pat_..." autocomplete="off">
+    <button type="button" onclick="toggleToken()">Show</button>
+  </div>
+  <div style="height:14px"></div>
+  <button class="btn btn-gold btn-block" onclick="login()">Login karein · لاگ اِن کریں</button>
+  <div id="loginMsg" class="msg"></div>
+  <div style="height:18px"></div>
+  <h2 style="font-size:16px">Token kahan se milega? <span class="ur">· ٹوکن کہاں سے ملے گا؟</span></h2>
+  <ol class="steps" style="margin-top:10px">
+    <li><a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">github.com/settings/tokens</a> kholein → <b>Generate new token</b></li>
+    <li>Name: <b>afzal-academy-admin</b> · Expiration: <b>1 year</b></li>
+    <li>Repository access: <b>Only select repositories</b> → sirf <b>afzal-prep</b></li>
+    <li>Permissions: <b>Contents = Read and write</b> aur <b>Actions = Read and write</b> (Metadata read-only lazmi hai, rehne dein)</li>
+    <li><b>Generate token</b> dabayein, token copy karke upar paste kar dein</li>
+  </ol>
+</section>
+
+<div id="app" class="hidden">
+
+  <section class="card">
+    <h2>📊 Dashboard <span class="ur">· مجموعی صورتحال</span></h2>
+    <p class="sub" id="dashSub">Live data load ho raha hai…</p>
+    <div class="stats">
+      <div class="stat"><b id="stPacks">…</b><span>Data Packs<br>ڈیٹا پیک</span></div>
+      <div class="stat"><b id="stSyllabus">…</b><span>Syllabus Posts<br>سلیبس</span></div>
+      <div class="stat"><b id="stPins">…</b><span>Active Pins<br>فعال پن</span></div>
+      <div class="stat"><b id="stRepeated">…</b><span>Most Repeated<br>سب سے زیادہ دہرائے گئے</span></div>
+    </div>
+    <div id="dashMsg" class="msg"></div>
+  </section>
+
+  <section class="card">
+    <h2>📌 Home Pins <span class="ur">· ہوم اسکرین پن</span></h2>
+    <p class="sub">Ye pins app ki home screen par chips ki surat mein nazar aate hain. Add / edit / delete karke <b>Save</b> dabayein — pin khud app tak pohanch jayega, app update ki zaroorat nahi.</p>
+    <div id="pinList"></div>
+    <button class="btn btn-light btn-block" onclick="newPin()">➕ Naya Pin lagayein · نیا پن لگائیں</button>
+
+    <div id="pinForm" class="hidden">
+      <label>Title (English)</label>
+      <input id="fTitleEn" placeholder="e.g. Police Constable — Past Papers" oninput="previewPin()">
+      <label>Title (Urdu) <span class="ur">· اردو عنوان</span></label>
+      <input id="fTitleUr" dir="rtl" placeholder="مثلاً کانسٹیبل — پرانے پرچے" oninput="previewPin()">
+      <div class="row">
+        <div>
+          <label>Kis cheez ka pin hai? <span class="ur">· قسم</span></label>
+          <select id="fKind" onchange="kindChanged()">
+            <option value="post">Post / نوکری</option>
+            <option value="paper">Past Paper / پرانا پرچہ</option>
+            <option value="topic">Topic / موضوع</option>
+            <option value="link">Link / لنک</option>
+          </select>
+        </div>
+        <div>
+          <label>Expiry date <span class="ur">· آخری تاریخ (خالی = ہمیشہ)</span></label>
+          <input id="fExpires" type="date">
+        </div>
+      </div>
+      <label id="refLabel">Post ka code (refId)</label>
+      <input id="fRef" placeholder="e.g. police-constable-kpk-police">
+      <p class="small" id="refHint">Ye code app ke andar wali post se milta hai. Ghalat code ho to pin khulega nahi — shak ho to Muse se pooch lein.</p>
+      <label>Order <span class="ur">· ترتیب (1 = sab se pehle)</span></label>
+      <input id="fOrder" type="number" min="1" value="1">
+
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="p-title">THE AFZAL <span>ACADEMY</span></div>
+        <div id="phoneChips"></div>
+      </div>
+      <p class="small" style="text-align:center">👆 App mein aisa lagega · Preview</p>
+
+      <div style="height:12px"></div>
+      <div class="row">
+        <button class="btn btn-mint" id="savePinBtn" onclick="savePin()">💾 Save karein · محفوظ کریں</button>
+        <button class="btn btn-light" onclick="closeForm()">Cancel</button>
+      </div>
+    </div>
+    <div class="progress" id="pinProgress"><i></i></div>
+    <div id="pinMsg" class="msg"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>☁️ Data Update <span class="ur">· ڈیٹا اپڈیٹ</span></h2>
+      <p class="sub">Saara data Cloudflare R2 par hai. Ye button dabane se repo wala data dobara R2 par upload ho jayega.</p>
+      <button class="btn btn-navy btn-block" id="uploadBtn" onclick="triggerUpload()">⬆️ R2 par dobara upload karein</button>
+      <div class="progress" id="upProgress"><i></i></div>
+      <div id="upMsg" class="msg"></div>
+      <div style="height:14px"></div>
+      <h2 style="font-size:16px">Naya paper add karna hai?</h2>
+      <p class="sub" style="margin-top:6px">Paper ki file <b>Muse ko bhej dein</b> — wo pack bana kar repo mein add kar dega, phir yahan se upload button dabayein. Browser se seedha R2 upload is liye nahi rakha ke R2 ki secret chaabi panel mein rakhna khatarnak hai — wo kabhi yahan nahi hogi.</p>
+    </section>
+
+    <section class="card">
+      <h2>📚 Syllabus &amp; Most Repeated</h2>
+      <p class="sub" id="infoSub">Load ho raha hai…</p>
+      <p style="margin-bottom:10px">Syllabus posts: <b id="infoSyllabus">…</b><br>
+      <a href="https://pub-64b985342add4fd885b669b0d77cb9ec.r2.dev/packs/syllabus.json" target="_blank" rel="noopener">Syllabus file kholein ↗</a></p>
+      <p>Most Repeated MCQs: <b id="infoRepeated">…</b><br>
+      <a href="https://pub-64b985342add4fd885b669b0d77cb9ec.r2.dev/packs/most_repeated.json" target="_blank" rel="noopener">Most Repeated file kholein ↗</a></p>
+      <p style="margin-top:10px"><a href="https://pub-64b985342add4fd885b669b0d77cb9ec.r2.dev/packs/pins.json" target="_blank" rel="noopener">Live pins file kholein ↗</a></p>
+    </section>
+  </div>
+
 </div>
-
-<h2>2) Upcoming Tests (آنے والے ٹیسٹ)</h2>
-<div id="upcoming"></div>
-<button class="alt" onclick="addUpcoming()">+ نیا Upcoming Test</button>
-
-<h2>3) Pins (Home پر اوپر دکھائیں)</h2>
-<p class="muted">kind: paper / topic / post / category — refId ایپ کے catalog والا id۔
-مثال: post = police-constable-kpk-police، topic = topic-synonyms-antonyms۔
-expires خالی چھوڑیں تو pin ہمیشہ رہے گا۔</p>
-<div id="pins"></div>
-<button class="alt" onclick="addPin()">+ نیا Pin</button>
-
-<div class="card">
- <h2>4) Publish کریں</h2>
- <button onclick="publish('docs/packs/pins.json', collectPins())">Publish pins.json</button>
- <button class="alt" onclick="downloadJson('pins.json', collectPins())">pins.json ڈاؤن لوڈ (بغیر token)</button>
- <p class="muted">Token نہ ہو تو: فائل ڈاؤن لوڈ کریں، پھر GitHub repo میں
- <span dir="ltr">docs/packs/pins.json</span> کھول کر پرانا مواد مٹا کر نیا paste کر کے Commit کریں — بس یہی 2 قدم ہیں۔</p>
- <p id="status"></p>
-</div>
-
-<div class="card">
- <h2>Syllabus (syllabus.json)</h2>
- <p class="muted">سلیبس بھی اسی طرح اپڈیٹ ہوتا ہے، ایپ ریلیز کی ضرورت نہیں۔
- ہمیشہ سرکاری اشتہار کا source link لکھیں؛ نمبر خود سے نہ بنائیں۔</p>
- <textarea id="syllabus" rows="12" dir="ltr"></textarea>
- <button onclick="publishText('docs/packs/syllabus.json', document.getElementById('syllabus').value)">Publish syllabus.json</button>
- <button class="alt" onclick="downloadText('syllabus.json', document.getElementById('syllabus').value)">syllabus.json ڈاؤن لوڈ</button>
-</div>
+</main>
 
 <script>
-const REPO='emadkhan031192/afzal-prep', BRANCH='main';
-const PAGES='https://emadkhan031192.github.io/afzal-prep/';
-let data={version:1,updated:'',pins:[],upcoming:[]};
-const $=id=>document.getElementById(id);
-function status(m){$('status').textContent=m;}
-function saveToken(){localStorage.setItem('afzal_preps_gh_token',$('token').value.trim());status('Token saved in this browser only.');}
-$('token').value=localStorage.getItem('afzal_preps_gh_token')||'';
-async function loadAll(){
- try{
-  data=await (await fetch(PAGES+'packs/pins.json?ts='+Date.now())).json();
-  render();
-  $('syllabus').value=JSON.stringify(await (await fetch(PAGES+'packs/syllabus.json?ts='+Date.now())).json(),null,1);
-  status('Loaded current pins + syllabus.');
- }catch(e){status('Load failed: '+e);}
+"use strict";
+var R2 = "https://pub-64b985342add4fd885b669b0d77cb9ec.r2.dev/packs/";
+var REPO = "emadkhan031192/afzal-prep";
+var TOKEN_KEY = "afzal_academy_admin_token";
+var pinsData = null;
+var editingId = null;
+var busy = false;
+
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function msg(id,text,kind){var e=$(id);e.textContent=text;e.className="msg "+(kind||"info");}
+function token(){return localStorage.getItem(TOKEN_KEY)||"";}
+
+function toggleToken(){var i=$("tokenInput");i.type=i.type==="password"?"text":"password";}
+function login(){
+  var t=$("tokenInput").value.trim();
+  if(!t){msg("loginMsg","Pehle token paste karein · پہلے ٹوکن پیسٹ کریں","err");return;}
+  localStorage.setItem(TOKEN_KEY,t);
+  showApp();
 }
-function field(label,value,oninput,dir){return `<label>${label}</label><input ${dir?'dir=ltr':''} value="${(value??'').toString().replace(/"/g,'&quot;')}" oninput="${oninput}">`;}
-function render(){
- $('upcoming').innerHTML=data.upcoming.map((u,i)=>`<div class="item">
-  ${field('Title EN',u.titleEn,`data.upcoming[${i}].titleEn=this.value`,'ltr')}
-  ${field('Title UR',u.titleUr,`data.upcoming[${i}].titleUr=this.value`)}
-  <div class="row"><div>${field('Apply last date (YYYY-MM-DD)',u.applyLastDate,`data.upcoming[${i}].applyLastDate=this.value`,'ltr')}</div>
-  <div>${field('Test date (خالی = اعلان نہیں)',u.testDate,`data.upcoming[${i}].testDate=this.value||null`,'ltr')}</div></div>
-  <div class="row"><div>${field('Link kind (post/paper/topic/category)',u.linkKind,`data.upcoming[${i}].linkKind=this.value`,'ltr')}</div>
-  <div>${field('Link refId',u.linkRefId,`data.upcoming[${i}].linkRefId=this.value`,'ltr')}</div></div>
-  ${field('Syllabus id',u.syllabusId,`data.upcoming[${i}].syllabusId=this.value`,'ltr')}
-  ${field('Note EN',u.noteEn,`data.upcoming[${i}].noteEn=this.value`,'ltr')}
-  ${field('Note UR',u.noteUr,`data.upcoming[${i}].noteUr=this.value`)}
-  <button class="alt" onclick="move(data.upcoming,${i},-1)">↑ اوپر</button>
-  <button class="alt" onclick="move(data.upcoming,${i},1)">↓ نیچے</button>
-  <button class="danger" onclick="data.upcoming.splice(${i},1);render()">حذف / Remove</button></div>`).join('');
- $('pins').innerHTML=data.pins.map((p,i)=>`<div class="item">
-  <div class="row"><div>${field('Kind',p.kind,`data.pins[${i}].kind=this.value`,'ltr')}</div>
-  <div>${field('refId',p.refId,`data.pins[${i}].refId=this.value`,'ltr')}</div></div>
-  ${field('Title EN',p.titleEn,`data.pins[${i}].titleEn=this.value`,'ltr')}
-  ${field('Title UR',p.titleUr,`data.pins[${i}].titleUr=this.value`)}
-  ${field('Expires (YYYY-MM-DD یا خالی)',p.expires,`data.pins[${i}].expires=this.value||null`,'ltr')}
-  <button class="alt" onclick="move(data.pins,${i},-1)">↑ اوپر</button>
-  <button class="alt" onclick="move(data.pins,${i},1)">↓ نیچے</button>
-  <button class="danger" onclick="data.pins.splice(${i},1);render()">حذف / Remove</button></div>`).join('');
+function logout(){
+  localStorage.removeItem(TOKEN_KEY);
+  $("app").classList.add("hidden");$("loginCard").classList.remove("hidden");
+  $("logoutBtn").classList.add("hidden");$("tokenInput").value="";
 }
-function move(arr,i,d){const j=i+d;if(j<0||j>=arr.length)return;[arr[i],arr[j]]=[arr[j],arr[i]];render();}
-function addUpcoming(){data.upcoming.push({id:'upcoming-'+Date.now(),titleEn:'',titleUr:'',applyLastDate:'',testDate:null,linkKind:'post',linkRefId:'',syllabusId:'',noteEn:'',noteUr:''});render();}
-function addPin(){data.pins.push({id:'pin-'+Date.now(),kind:'topic',refId:'',titleEn:'',titleUr:'',order:data.pins.length+1,expires:null});render();}
-function collectPins(){
- data.updated=new Date().toISOString().slice(0,10);
- data.pins.forEach((p,i)=>p.order=i+1);
- return data;
+function showApp(){
+  $("loginCard").classList.add("hidden");$("app").classList.remove("hidden");
+  $("logoutBtn").classList.remove("hidden");
+  loadDashboard(); loadPinsFromRepo();
 }
-function downloadText(name,text){
- const a=document.createElement('a');
- a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));
- a.download=name;a.click();
+
+function fetchJson(url){return fetch(url+"?t="+Date.now()).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});}
+function loadDashboard(){
+  Promise.allSettled([fetchJson(R2+"manifest.json"),fetchJson(R2+"syllabus.json"),
+    fetchJson(R2+"pins.json"),fetchJson(R2+"most_repeated.json")]).then(function(res){
+    var man=res[0],syl=res[1],pin=res[2],mr=res[3],ok=0;
+    if(man.status==="fulfilled"){$("stPacks").textContent=(man.value.packs||[]).length;ok++;}
+    if(syl.status==="fulfilled"){$("stSyllabus").textContent=(syl.value.syllabus||[]).length;
+      $("infoSyllabus").textContent=(syl.value.syllabus||[]).length+" posts (updated "+(syl.value.updated||"—")+")";ok++;}
+    if(pin.status==="fulfilled"){
+      var today=new Date().toISOString().slice(0,10);
+      var active=(pin.value.pins||[]).filter(function(p){return !p.expires||p.expires>=today;});
+      $("stPins").textContent=active.length;ok++;
+    }
+    if(mr.status==="fulfilled"){$("stRepeated").textContent=mr.value.topCount||(mr.value.items||[]).length;
+      $("infoRepeated").textContent=(mr.value.topCount||0)+" MCQs · sab se zyada "+(mr.value.maxRepeats||0)+" dafa aya";ok++;}
+    if(ok===4){$("dashSub").textContent="Live data R2 se aa raha hai ✅ · Live from R2";
+      $("infoSub").textContent="Ye files app seedha R2 se leti hai.";}
+    else msg("dashMsg","Kuch data load nahi hua — internet check karke page refresh karein. ("+ok+"/4)","err");
+  });
 }
-function downloadJson(name,obj){downloadText(name,JSON.stringify(obj,null,1));}
-async function publish(path,obj){return publishText(path,JSON.stringify(obj,null,1));}
-async function publishText(path,text){
- const token=localStorage.getItem('afzal_preps_gh_token')||$('token').value.trim();
- if(!token){status('پہلے token محفوظ کریں، یا فائل ڈاؤن لوڈ کر کے خود commit کریں۔');return;}
- try{JSON.parse(text);}catch(e){status('JSON غلط ہے: '+e);return;}
- status('Publishing '+path+' …');
- const api=`https://api.github.com/repos/${REPO}/contents/${path}`;
- const headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json'};
- let sha=null;
- const cur=await fetch(api+'?ref='+BRANCH,{headers});
- if(cur.ok){sha=(await cur.json()).sha;}
- const body={message:'admin: update '+path,branch:BRANCH,
-   content:btoa(unescape(encodeURIComponent(text)))};
- if(sha)body.sha=sha;
- const res=await fetch(api,{method:'PUT',headers,body:JSON.stringify(body)});
- if(res.ok){status('✅ Publish ہو گیا: '+path+'\nایپ اگلی بار کھلنے پر نیا ڈیٹا لے گی۔');}
- else{status('❌ Publish ناکام ('+res.status+'): '+(await res.text()).slice(0,300));}
+
+function gh(path,opts){
+  opts=opts||{};opts.headers=Object.assign({"Authorization":"Bearer "+token(),
+    "Accept":"application/vnd.github+json"},opts.headers||{});
+  return fetch("https://api.github.com/repos/"+REPO+path,opts);
 }
-loadAll();
+function loadPinsFromRepo(){
+  gh("/contents/docs/packs/pins.json").then(function(r){
+    if(r.status===401||r.status===403)throw new Error("auth");
+    if(!r.ok)throw new Error("http"+r.status);
+    return r.json();
+  }).then(function(d){
+    pinsData=JSON.parse(decodeURIComponent(escape(atob(d.content.replace(/\n/g,"")))));
+    renderPins();
+  }).catch(function(e){
+    if(e.message==="auth")msg("pinMsg","Token ghalat hai ya permission kam hai. Logout karke sahi token lagayein (Contents + Actions Read/write, sirf afzal-prep).","err");
+    else msg("pinMsg","Pins load nahi hue ("+e.message+") — internet check karein.","err");
+  });
+}
+function sortedPins(){return (pinsData.pins||[]).slice().sort(function(a,b){return (a.order||99)-(b.order||99);});}
+function renderPins(){
+  var today=new Date().toISOString().slice(0,10),html="";
+  sortedPins().forEach(function(p){
+    var expired=p.expires&&p.expires<today;
+    html+='<div class="pin"><h3>'+esc(p.titleEn)+'</h3><div class="ur-title" dir="rtl" style="text-align:right">'+esc(p.titleUr)+'</div>'
+      +'<div style="margin-top:8px"><span class="badge gold">'+esc(p.kind)+'</span>'
+      +(p.expires?'<span class="badge'+(expired?" exp":"")+'">'+(expired?"Expire ho gaya · ":"Expiry · ")+esc(p.expires)+'</span>':'<span class="badge">Hamesha · ہمیشہ</span>')
+      +'<span class="badge">Order '+esc(p.order)+'</span></div>'
+      +'<div class="pin-actions"><button class="btn btn-light" onclick="editPin(\''+esc(p.id)+'\')">✏️ Edit</button>'
+      +'<button class="btn btn-red" onclick="deletePin(\''+esc(p.id)+'\')">🗑️ Delete</button></div></div>';
+  });
+  $("pinList").innerHTML=html||'<p class="sub">Abhi koi pin nahi hai.</p>';
+  previewPin();
+}
+function kindChanged(){
+  var k=$("fKind").value;
+  var labels={post:"Post ka code (refId)",paper:"Paper ka code (refId)",topic:"Topic ka code (refId)",link:"Link (https://…)"};
+  $("refLabel").textContent=labels[k];
+  $("fRef").placeholder=k==="link"?"https://…":"e.g. police-constable-kpk-police";
+  $("refHint").textContent=k==="link"?"Pin dabane par ye link khulega.":
+    "Ye code app ke andar wali cheez se milta hai. Ghalat code ho to pin khulega nahi — shak ho to Muse se pooch lein.";
+}
+function newPin(){
+  editingId=null;
+  $("fTitleEn").value="";$("fTitleUr").value="";$("fKind").value="post";$("fRef").value="";
+  $("fExpires").value="";$("fOrder").value=(pinsData&&pinsData.pins?pinsData.pins.length:0)+1;
+  kindChanged();$("pinForm").classList.remove("hidden");previewPin();
+  $("pinForm").scrollIntoView({behavior:"smooth"});
+}
+function editPin(id){
+  var p=(pinsData.pins||[]).find(function(x){return x.id===id;});if(!p)return;
+  editingId=id;
+  $("fTitleEn").value=p.titleEn||"";$("fTitleUr").value=p.titleUr||"";
+  $("fKind").value=p.kind||"post";$("fRef").value=p.refId||p.link||"";
+  $("fExpires").value=p.expires||"";$("fOrder").value=p.order||1;
+  kindChanged();$("pinForm").classList.remove("hidden");previewPin();
+  $("pinForm").scrollIntoView({behavior:"smooth"});
+}
+function closeForm(){$("pinForm").classList.add("hidden");editingId=null;previewPin();}
+function previewPin(){
+  if(!pinsData){$("phoneChips").innerHTML="";return;}
+  var html="",formOpen=!$("pinForm").classList.contains("hidden");
+  sortedPins().forEach(function(p){
+    if(formOpen&&p.id===editingId)return;
+    html+='<div class="chip">'+esc(p.titleEn)+'</div>';
+  });
+  if(formOpen){
+    var t=$("fTitleEn").value.trim()||"Naya Pin · نیا پن";
+    html+='<div class="chip new">'+esc(t)+'</div>';
+  }
+  $("phoneChips").innerHTML=html||'<div class="chip">Koi pin nahi</div>';
+}
+function deletePin(id){
+  var p=(pinsData.pins||[]).find(function(x){return x.id===id;});
+  if(!confirm("Ye pin delete kar dein?\n"+(p?p.titleEn:id)))return;
+  pinsData.pins=pinsData.pins.filter(function(x){return x.id!==id;});
+  renderPins();persistPins("Pin delete ho gaya");
+}
+function savePin(){
+  var titleEn=$("fTitleEn").value.trim(),titleUr=$("fTitleUr").value.trim(),
+      kind=$("fKind").value,ref=$("fRef").value.trim();
+  if(!titleEn||!titleUr){msg("pinMsg","English aur Urdu dono title likhein.","err");return;}
+  if(!ref){msg("pinMsg",kind==="link"?"Link likhein.":"Code (refId) likhein — shak ho to Muse se pooch lein.","err");return;}
+  var pin={id:editingId||("pin-"+Date.now()),kind:kind,
+    order:parseInt($("fOrder").value,10)||1,expires:$("fExpires").value||null,
+    titleEn:titleEn,titleUr:titleUr};
+  if(kind==="link")pin.link=ref;else pin.refId=ref;
+  if(editingId){
+    var i=pinsData.pins.findIndex(function(x){return x.id===editingId;});
+    pinsData.pins[i]=Object.assign({},pinsData.pins[i],pin);
+    if(kind!=="link")delete pinsData.pins[i].link;else delete pinsData.pins[i].refId;
+  }else pinsData.pins.push(pin);
+  closeForm();renderPins();persistPins("Pin save ho gaya");
+}
+
+function persistPins(doneText){
+  if(busy)return;busy=true;
+  $("pinProgress").style.display="block";
+  msg("pinMsg","Save ho raha hai… pehle repo mein, phir R2 par upload hoga. Page band na karein.","info");
+  pinsData.updated=new Date().toISOString().slice(0,10);
+  var content=btoa(unescape(encodeURIComponent(JSON.stringify(pinsData))));
+  gh("/contents/docs/packs/pins.json").then(function(r){return r.json();}).then(function(cur){
+    return gh("/contents/docs/packs/pins.json",{method:"PUT",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({message:"Admin panel: update pins",content:content,sha:cur.sha})});
+  }).then(function(r){
+    if(!r.ok)throw new Error("save"+r.status);
+    return dispatchUpload();
+  }).then(function(){
+    msg("pinMsg",doneText+" — R2 upload chal raha hai, 1–2 minute mein app mein nazar aayega…","info");
+    return pollUpload("pinMsg","pinProgress");
+  }).then(function(ok){
+    if(ok){msg("pinMsg","✅ "+doneText+" aur R2 par live ho gaya! App band karke dobara kholein, pin nazar aayega.","ok");loadDashboard();}
+  }).catch(function(e){
+    $("pinProgress").style.display="none";
+    msg("pinMsg","Masla ho gaya ("+e.message+"). Token ki permission check karein: Contents + Actions Read/write. Dobara koshish karein.","err");
+  }).finally(function(){busy=false;});
+}
+function dispatchUpload(){
+  return gh("/actions/workflows/upload-r2.yml/dispatches",{method:"POST",
+    headers:{"Content-Type":"application/json"},body:JSON.stringify({ref:"main"})})
+    .then(function(r){if(r.status!==204)throw new Error("upload-start"+r.status);});
+}
+function pollUpload(msgId,progId){
+  var tries=0;
+  return new Promise(function(resolve){
+    function check(){
+      tries++;
+      gh("/actions/workflows/upload-r2.yml/runs?per_page=1").then(function(r){return r.json();})
+      .then(function(d){
+        var run=d.workflow_runs&&d.workflow_runs[0];
+        if(run&&run.status==="completed"){
+          $(progId).style.display="none";
+          if(run.conclusion==="success")resolve(true);
+          else{msg(msgId,"Upload fail ho gaya. GitHub Actions mein ja kar wajah dekhein, ya Muse ko bata dein.","err");resolve(false);}
+        }else if(tries>40){$(progId).style.display="none";
+          msg(msgId,"Upload abhi chal raha hai — kuch minute baad app mein check karein.","info");resolve(false);}
+        else setTimeout(check,6000);
+      }).catch(function(){if(tries>40){$(progId).style.display="none";resolve(false);}else setTimeout(check,6000);});
+    }
+    setTimeout(check,5000);
+  });
+}
+function triggerUpload(){
+  if(busy)return;busy=true;
+  $("upProgress").style.display="block";$("uploadBtn").disabled=true;
+  msg("upMsg","Upload shuru ho raha hai…","info");
+  dispatchUpload().then(function(){
+    msg("upMsg","Upload chal raha hai, 1–2 minute lagein ge…","info");
+    return pollUpload("upMsg","upProgress");
+  }).then(function(ok){
+    if(ok){msg("upMsg","✅ Data R2 par upload ho gaya, sab live hai!","ok");loadDashboard();}
+  }).catch(function(e){
+    $("upProgress").style.display="none";
+    msg("upMsg","Upload shuru nahi hua ("+e.message+"). Token mein Actions Read/write permission check karein.","err");
+  }).finally(function(){busy=false;$("uploadBtn").disabled=false;});
+}
+
+if(token())showApp();
 </script>
 </body>
 </html>
