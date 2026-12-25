@@ -1,0 +1,62 @@
+name: Upload packs to Cloudflare R2
+
+# Manual only. Secrets required (repo Settings > Secrets and variables > Actions):
+#   R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
+# Account/bucket/public URL are non-secret constants below.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upload-r2
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    env:
+      R2_ACCOUNT_ID: b32cafc649ad5179791fe5c6a7a7ac19
+      R2_BUCKET: afzal-academy
+      R2_PUBLIC_BASE_URL: https://pub-64b985342add4fd885b669b0d77cb9ec.r2.dev
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check secrets are present
+        run: |
+          if [ -z "$R2_ACCESS_KEY_ID" ] || [ -z "$R2_SECRET_ACCESS_KEY" ]; then
+            echo "::error::Add R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY in Settings > Secrets and variables > Actions, then re-run."
+            exit 1
+          fi
+          echo "Secrets present (values hidden)."
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install boto3
+        run: pip install --quiet boto3
+
+      - name: Dry run (file list)
+        run: python3 tools/upload_r2.py --dry-run
+
+      - name: Upload packs + syllabus + pins + most-repeated + privacy to R2
+        run: python3 tools/upload_r2.py
+
+      - name: Verify public URLs
+        run: |
+          set -e
+          for path in packs/manifest.json packs/syllabus.json packs/pins.json packs/most_repeated.json privacy.html; do
+            url="$R2_PUBLIC_BASE_URL/$path"
+            code=$(curl -s -o /tmp/probe -w "%{http_code}" "$url")
+            size=$(stat -c%s /tmp/probe)
+            echo "$code $size bytes $url"
+            [ "$code" = "200" ] && [ "$size" -gt 0 ] || { echo "::error::Verify failed for $url"; exit 1; }
+          done
+          # One compressed pack, headers only
+          curl -fsSI "$R2_PUBLIC_BASE_URL/packs/cat-english_language.json.gz" | head -5
+          echo "All public URLs verified."
+          echo "Build app with: --dart-define=PACK_BASE_URL=$R2_PUBLIC_BASE_URL/packs/"
