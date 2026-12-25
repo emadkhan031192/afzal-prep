@@ -87,7 +87,9 @@ def main():
     if base:
         for probe in ("packs/syllabus.json", "privacy.html"):
             url = f"{base}/{probe}"
-            with urllib.request.urlopen(url, timeout=30) as r:
+            req = urllib.request.Request(
+                url, headers={"User-Agent": "AfzalAcademy-Upload/1.0"})
+            with urllib.request.urlopen(req, timeout=30) as r:
                 print("verify", url, r.status, len(r.read()), "bytes")
         print(f"\nBuild with: --dart-define=PACK_BASE_URL={base}/packs/")
     else:

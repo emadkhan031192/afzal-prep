@@ -5,14 +5,17 @@ import 'package:path_provider/path_provider.dart';
 
 import 'models.dart';
 
-/// Single config point for pack hosting. Interim host is GitHub Pages.
-/// R2 switch: build with --dart-define=PACK_BASE_URL=R2_PUBLIC_URL/packs/
-/// GitHub Pages stays as automatic fallback until the repo goes private.
+/// Single config point for pack hosting. Primary host is Cloudflare R2
+/// (bucket afzal-academy, public r2.dev URL). GitHub Pages stays as
+/// automatic fallback until the repo goes private.
+/// Override at build time: --dart-define=PACK_BASE_URL=URL/packs/
 const String packFallbackBaseUrl =
     'https://emadkhan031192.github.io/afzal-prep/packs/';
+const String packR2BaseUrl =
+    'https://pub-64b985342add4fd885b669b0d77cb9ec.r2.dev/packs/';
 const String packBaseUrl = String.fromEnvironment(
   'PACK_BASE_URL',
-  defaultValue: packFallbackBaseUrl,
+  defaultValue: packR2BaseUrl,
 );
 
 /// Downloads, caches and loads content packs. Packs are gzipped JSON of
@@ -73,8 +76,9 @@ class PackManager {
     final fileName = pack.file.replaceFirst('packs/', '');
     final client = HttpClient();
     try {
-      var response = await (await client.getUrl(Uri.parse('$baseUrl$fileName')))
-          .close();
+      final request = await client.getUrl(Uri.parse('$baseUrl$fileName'));
+      request.headers.set(HttpHeaders.userAgentHeader, 'AfzalAcademy/1.3.8');
+      var response = await request.close();
       if (response.statusCode != 200 && baseUrl != packFallbackBaseUrl) {
         await response.drain<void>();
         response = await (await client.getUrl(
@@ -109,8 +113,9 @@ class PackManager {
   Future<Map<String, dynamic>?> fetchRemoteJson(String fileName) async {
     final client = HttpClient();
     try {
-      var response = await (await client.getUrl(Uri.parse('$baseUrl$fileName')))
-          .close();
+      final request = await client.getUrl(Uri.parse('$baseUrl$fileName'));
+      request.headers.set(HttpHeaders.userAgentHeader, 'AfzalAcademy/1.3.8');
+      var response = await request.close();
       if (response.statusCode != 200 && baseUrl != packFallbackBaseUrl) {
         await response.drain<void>();
         response = await (await client.getUrl(
