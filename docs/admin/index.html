@@ -39,7 +39,7 @@ label .ur{color:var(--muted);font-weight:600}
 input,select,textarea{width:100%;padding:13px 14px;border:2px solid #D9D7E6;border-radius:12px;font-size:16px;font-family:inherit;background:#fff}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
 .row{display:flex;gap:10px;flex-wrap:wrap}
-.row>*{flex:1}
+.row>*{flex:1 1 150px;min-width:0}
 .pin{border:2px solid #ECEAF4;border-radius:14px;padding:14px;margin-bottom:12px}
 .pin h3{font-size:16px}
 .pin .ur-title{color:var(--muted);font-size:15px}
@@ -71,6 +71,49 @@ a{color:#8A6D1F;font-weight:700}
 .small{font-size:13px;color:var(--muted)}
 .token-wrap{position:relative}
 .token-wrap button{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:none;background:#ECEAF4;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer}
+
+/* ===== Browser-tabs modern UI ===== */
+main{max-width:1280px}
+.tabbar{position:sticky;top:0;z-index:9;background:var(--bg);padding:14px 2px 10px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.tabbar::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;display:flex;align-items:center;gap:7px;border:none;cursor:pointer;background:#E9E5DA;color:var(--navy);font-family:inherit;font-size:16px;font-weight:600;padding:13px 24px;border-radius:12px;position:relative;transition:background .15s;white-space:nowrap}
+.tab:hover{background:#DED8C9}
+.tab.active{background:#fff;color:var(--navy);font-weight:800;box-shadow:0 1px 6px rgba(28,27,46,.10)}
+.tab.active:after{content:"";position:absolute;left:18px;right:18px;bottom:5px;height:4px;border-radius:99px;background:var(--gold)}
+.tab .ur{font-size:12px;font-weight:600;opacity:.75}
+.tabpane{display:none;padding-top:4px}
+.tabpane.active{display:block;animation:fadein .18s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+/* Papers split screen */
+.split{display:grid;gap:16px;align-items:start}
+@media(min-width:900px){.split{grid-template-columns:370px 1fr}
+  .paper-left{position:sticky;top:64px;max-height:calc(100vh - 84px);overflow-y:auto;padding-right:2px}}
+.paper-left .pin{cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.paper-left .pin:hover{border-color:var(--gold)}
+.paper-left .pin.selected{border-color:var(--gold);background:#FBF6E7;box-shadow:0 2px 10px rgba(202,168,75,.35)}
+.paper-right{min-height:300px}
+.editor-empty{border:2px dashed #D9D7E6;border-radius:16px;padding:44px 20px;text-align:center;color:var(--muted)}
+.editor-empty .big{font-size:44px;display:block;margin-bottom:10px}
+#questionList .pin{background:#FCFBF8}
+@media(max-width:899px){.tab{padding:11px 14px;font-size:14px}.tab .ur{display:none}}
+
+/* MIX preview: stats row, papers table, editor drawer */
+.stats-strip{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:2px 0 16px}
+@media(min-width:800px){.stats-strip{grid-template-columns:repeat(4,1fr)}}
+.stats-strip .stat{text-align:left;padding:16px 20px;border-radius:16px}
+.stats-strip .stat b{font-size:34px;line-height:1.1}
+.stats-strip .stat span{font-size:15px;color:#fff}
+.paper-table-head,.paper-row{display:grid;grid-template-columns:1fr 52px 40px 64px;gap:8px;align-items:center;padding:11px 12px}
+.paper-table-head{font-weight:700;color:var(--muted);font-size:14px;padding-bottom:4px}
+.paper-row{border:2px solid transparent;border-radius:12px;cursor:pointer;font-size:16px}
+.paper-row:hover{background:#F7F4EC}
+.paper-row.selected{border-color:var(--gold);background:#FBF6E7;font-weight:700}
+.paper-row .quality{color:#1E9E62;font-weight:800}
+.paper-left{background:#fff;border-radius:16px;padding:16px;box-shadow:0 1px 6px rgba(28,27,46,.08)}
+.paper-right{background:#fff;border:2px solid var(--gold);border-radius:16px;padding:18px;box-shadow:0 1px 6px rgba(28,27,46,.08)}
+@media(min-width:900px){.paper-right{position:sticky;top:76px;max-height:calc(100vh - 96px);overflow-y:auto}
+.paper-left{top:76px;max-height:calc(100vh - 96px)}}
+.opt-row.correct input{background:#E3F4EA;border-color:#BFE6D2}
 </style>
 </head>
 <body>
@@ -105,19 +148,43 @@ a{color:#8A6D1F;font-weight:700}
 </section>
 
 <div id="app" class="hidden">
+  <nav class="tabbar" id="tabbar" role="tablist">
+    <button class="tab" data-tab="dashboard" onclick="showTab('dashboard')">📊 Dashboard <span class="ur">ڈیش بورڈ</span></button>
+    <button class="tab" data-tab="papers" onclick="showTab('papers')">📄 Papers <span class="ur">پرچے</span></button>
+    <button class="tab" data-tab="pins" onclick="showTab('pins')">📌 Pins <span class="ur">پن</span></button>
+    <button class="tab" data-tab="syllabus" onclick="showTab('syllabus')">📖 Syllabus <span class="ur">سلیبس</span></button>
+    <button class="tab" data-tab="calendar" onclick="showTab('calendar')">🗓️ Calendar <span class="ur">کیلنڈر</span></button>
+    <button class="tab" data-tab="reports" onclick="showTab('reports')">🐞 Reports <span class="ur">رپورٹس</span></button>
+    <button class="tab" data-tab="backup" onclick="showTab('backup')">💾 Backup / Settings <span class="ur">بیک اپ</span></button>
+  </nav>
 
+  <div class="stats-strip">
+    <div class="stat"><b id="stPapers">…</b><span>Papers · پرچے</span></div>
+    <div class="stat"><b id="stPacks">…</b><span>Data Packs</span></div>
+    <div class="stat"><b id="stSyllabus">…</b><span>Syllabus</span></div>
+    <div class="stat"><b id="stPins">…</b><span>Active Pins</span></div>
+  </div>
+
+
+<div class="tabpane" id="pane-dashboard">
   <section class="card">
     <h2>📊 Dashboard <span class="ur">· مجموعی صورتحال</span></h2>
     <p class="sub" id="dashSub">Live data load ho raha hai…</p>
     <div class="stats">
-      <div class="stat"><b id="stPacks">…</b><span>Data Packs<br>ڈیٹا پیک</span></div>
-      <div class="stat"><b id="stSyllabus">…</b><span>Syllabus Posts<br>سلیبس</span></div>
-      <div class="stat"><b id="stPins">…</b><span>Active Pins<br>فعال پن</span></div>
-      <div class="stat"><b id="stRepeated">…</b><span>Most Repeated<br>سب سے زیادہ دہرائے گئے</span></div>
+      <div class="stat"><b id="stRepeated">…</b><span>Most Repeated MCQs<br>سب سے زیادہ دہرائے گئے</span></div>
+    </div>
+    <div style="height:14px"></div>
+    <div class="row">
+      <button class="btn btn-gold" onclick="showTab('papers')">📄 Papers edit karein</button>
+      <button class="btn btn-light" onclick="showTab('pins')">📌 Pins</button>
+      <button class="btn btn-light" onclick="showTab('calendar')">🗓️ Calendar</button>
+      <button class="btn btn-light" onclick="showTab('reports')">🐞 Reports</button>
     </div>
     <div id="dashMsg" class="msg"></div>
   </section>
 
+</div>
+<div class="tabpane" id="pane-pins">
   <section class="card">
     <h2>📌 Home Pins <span class="ur">· ہوم اسکرین پن</span></h2>
     <p class="sub">Ye pins app ki home screen par chips ki surat mein nazar aate hain. Add / edit / delete karke <b>Save</b> dabayein — pin khud app tak pohanch jayega, app update ki zaroorat nahi.</p>
@@ -168,17 +235,27 @@ a{color:#8A6D1F;font-weight:700}
   </section>
 
 
-  <section class="card" id="papersCard">
+</div>
+<div class="tabpane" id="pane-papers">
+  <section id="papersCard">
     <h2>📄 Past Papers <span class="ur">· پرانے پرچے</span></h2>
     <p class="sub">Purana paper search karke edit karein, ya khud naya paper add karein. Save karne par paper R2 par publish ho jayega.</p>
-    <div class="row">
-      <input id="paperSearch" placeholder="Paper search karein… e.g. PST 2025, Police, Assistant" oninput="searchPapers()">
-      <button class="btn btn-navy" style="flex:0 0 auto" onclick="loadExistingPapers()">🔍 Papers load karein</button>
+    <div class="split">
+    <div class="paper-left">
+      <input id="paperSearch" placeholder="Search / filter:  ETEA  |  2025  |  PST" oninput="searchPapers()">
+      <div style="height:10px"></div>
+      <button class="btn btn-gold btn-block" onclick="newCustomPaper()">➕ Naya Paper add karein · نیا پرچہ</button>
+      <div style="height:10px"></div>
+      <button class="btn btn-light btn-block" onclick="loadExistingPapers()">🔄 Papers dobara load karein</button>
+      <div style="height:12px"></div>
+      <div class="paper-table-head"><span>Paper</span><span>Year</span><span>Q</span><span>Quality</span></div>
+      <div id="paperResults"><p class="sub">Papers load ho rahe hain…</p></div>
     </div>
-    <div style="height:10px"></div>
-    <button class="btn btn-gold btn-block" onclick="newCustomPaper()">➕ Naya Paper add karein · نیا پرچہ شامل کریں</button>
-    <div style="height:12px"></div>
-    <div id="paperResults"></div>
+    <div class="paper-right">
+      <div class="editor-empty" id="editorEmpty"><span class="big">📄</span>
+        <b>Left side se koi paper choose karein</b><br>
+        Paper yahin isi page par khul jayega — edit, sawal arrange, jawab mark, sab yahin.<br>
+        <span class="small">Ya upar wala button dabaa kar naya paper banayein.</span></div>
 
     <div id="paperEditor" class="hidden">
       <p class="sub" id="paperMode" style="margin-top:14px"></p>
@@ -216,6 +293,8 @@ a{color:#8A6D1F;font-weight:700}
     </div>
     <div class="progress" id="paperProgress"><i></i></div>
     <div id="paperMsg" class="msg"></div>
+    </div>
+    </div>
   </section>
 
   <section class="card hidden" id="captionCard">
@@ -230,6 +309,8 @@ a{color:#8A6D1F;font-weight:700}
     <div id="captionMsg" class="msg"></div>
   </section>
 
+</div>
+<div class="tabpane" id="pane-calendar">
   <section class="card">
     <h2>🗓️ Upcoming Tests Calendar <span class="ur">· آنے والے ٹیسٹ</span></h2>
     <p class="sub">Apply last date, roll slip aur test date yahan lagayein — app countdown dikhayegi.</p>
@@ -257,6 +338,8 @@ a{color:#8A6D1F;font-weight:700}
     <div id="calMsg" class="msg"></div>
   </section>
 
+</div>
+<div class="tabpane" id="pane-syllabus">
   <section class="card">
     <h2>📖 Syllabus Editor <span class="ur">· سلیبس درستگی</span></h2>
     <p class="sub">Post search karke subjects aur marks theek karein. Original syllabus waisa hi rahega, correction alag save hogi.</p>
@@ -279,6 +362,8 @@ a{color:#8A6D1F;font-weight:700}
     <div id="sylMsg" class="msg"></div>
   </section>
 
+</div>
+<div class="tabpane" id="pane-reports">
   <section class="card">
     <h2>🐞 User Reports <span class="ur">· صارفین کی رپورٹس</span></h2>
     <p class="sub">App se aayi ghalti ki reports yahan nazar aayengi. Report khol kar paper theek karein, phir resolved mark karein.</p>
@@ -289,6 +374,8 @@ a{color:#8A6D1F;font-weight:700}
     <div id="repMsg" class="msg"></div>
   </section>
 
+</div>
+<div class="tabpane" id="pane-backup">
   <section class="card">
     <h2>💾 Backup <span class="ur">· بیک اپ</span></h2>
     <p class="sub">Pins, naye papers ki list, corrections, calendar aur reports — sab ek file mein download karein.</p>
@@ -319,6 +406,7 @@ a{color:#8A6D1F;font-weight:700}
     </section>
   </div>
 
+</div>
 </div>
 </main>
 
@@ -352,6 +440,7 @@ function showApp(){
   $("loginCard").classList.add("hidden");$("app").classList.remove("hidden");
   $("logoutBtn").classList.remove("hidden");
   loadDashboard(); loadPinsFromRepo();
+  showTab(location.hash.replace("#","")||"dashboard");
 }
 
 function fetchJson(url){return fetch(url+"?t="+Date.now()).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});}
@@ -548,9 +637,32 @@ function triggerUpload(){
   }).finally(function(){busy=false;$("uploadBtn").disabled=false;});
 }
 
+/* ===== Browser-tabs navigation ===== */
+var TABS=["dashboard","papers","pins","syllabus","calendar","reports","backup"];
+var tabLoaded={};
+function showTab(name){
+  if(TABS.indexOf(name)<0)name="dashboard";
+  TABS.forEach(function(t){
+    var pane=$("pane-"+t);if(pane)pane.classList.toggle("active",t===name);
+  });
+  document.querySelectorAll("#tabbar .tab").forEach(function(b){
+    b.classList.toggle("active",b.getAttribute("data-tab")===name);
+  });
+  if(location.hash!=="#"+name)history.replaceState(null,"","#"+name);
+  var loaders={papers:"loadExistingPapers",syllabus:"loadSyllabus",
+    calendar:"loadCalendar",reports:"loadReports"};
+  if(!tabLoaded[name]&&(!loaders[name]||typeof window[loaders[name]]==="function")){
+    tabLoaded[name]=true;
+    if(loaders[name])window[loaders[name]]();
+  }
+}
+window.addEventListener("hashchange",function(){
+  if(token())showTab(location.hash.replace("#","")||"dashboard");
+});
+
 if(token())showApp();
 </script>
 <script src="admin-extra.js"></script>
-<script>if(token())loadDraft();</script>
+<script>if(token()){showTab(location.hash.replace("#","")||"dashboard");loadDraft();}</script>
 </body>
 </html>

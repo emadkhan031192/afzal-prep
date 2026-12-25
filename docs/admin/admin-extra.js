@@ -69,16 +69,20 @@ function searchPapers(){
     if(!q)return true;
     return norm(p.titleEn+" "+(p.postTitle||"")+" "+(p.service||"")+" "+(p.year||"")+" "+(p.departmentId||"")).indexOf(q)>-1;
   }).slice(0,30);
+  var st=$("stPapers");if(st&&existingLoaded)st.textContent=existingPapers.length;
   $("paperResults").innerHTML=list.map(function(p){
-    return '<div class="pin"><h3>'+esc(p.titleEn)+'</h3>'
-      +'<div style="margin-top:6px"><span class="badge gold">'+esc(p.service||"")+'</span>'
-      +'<span class="badge">'+esc(p.year||"")+'</span><span class="badge">'+(p.q?p.q.length:0)+' sawal</span>'
-      +'<span class="badge">Original · اصل</span></div>'
-      +'<div class="pin-actions"><button class="btn btn-light" onclick="openExistingPaper(\''+esc(p.id)+'\')">✏️ Khol kar edit karein</button></div></div>';
+    var total=p.q?p.q.length:0,withInfo=0;
+    (p.q||[]).forEach(function(qid){var q=existingQuestions[qid];
+      if(q&&q.info&&q.info.length)withInfo++;});
+    var quality=total?Math.round(withInfo/total*100):0;
+    return '<div class="paper-row'+(p.id===selectedPaperId?" selected":"")+'" onclick="openExistingPaper(\''+esc(p.id)+'\')" title="'+esc(p.service||"")+' · '+esc(p.postTitle||"")+'">'
+      +'<span>'+esc(p.titleEn)+'</span><span>'+esc(p.year||"—")+'</span>'
+      +'<span>'+total+'</span><span class="quality">'+quality+'%</span></div>';
   }).join("")||'<p class="sub">Koi paper nahi mila. Naam badal kar search karein.</p>';
 }
 function openExistingPaper(id){
   var p=existingPapers.find(function(x){return x.id===id;});if(!p)return;
+  selectedPaperId=id;searchPapers();
   currentPaper={mode:"correction",id:p.id,originalTitle:p.titleEn,
     questions:(p.q||[]).map(function(qid){
       var q=existingQuestions[qid]||{q:"",o:["","","",""],a:0,info:[]};
@@ -92,13 +96,19 @@ function openExistingPaper(id){
   showEditor();renderQuestions();
 }
 function newCustomPaper(){
+  selectedPaperId=null;if(existingLoaded)searchPapers();
   currentPaper={mode:"custom",id:null,originalTitle:null,questions:[]};
   ["pTitleEn","pTitleUr","pPost","pDept","pService","pYear","pDate"].forEach(function(i){$(i).value="";});
   $("paperMode").innerHTML="🟢 <b>Naya paper:</b> khud search karke paper yahan add karein.";
   showEditor();addQuestion();
 }
-function showEditor(){$("paperEditor").classList.remove("hidden");
-  $("paperEditor").scrollIntoView({behavior:"smooth"});}
+var selectedPaperId=null;
+function showEditor(){
+  if(typeof showTab==="function")showTab("papers");
+  $("paperEditor").classList.remove("hidden");
+  var empty=$("editorEmpty");if(empty)empty.classList.add("hidden");
+  if(window.innerWidth<900)$("paperEditor").scrollIntoView({behavior:"smooth"});
+}
 
 /* ---------- Question editor ---------- */
 function renderQuestions(){
@@ -106,7 +116,7 @@ function renderQuestions(){
   var dupes=findDuplicates();
   $("questionList").innerHTML=currentPaper.questions.map(function(q,i){
     var opts=q.options.map(function(o,j){
-      return '<div class="row" style="align-items:center;margin-top:6px">'
+      return '<div class="row opt-row'+(q.answer===j?" correct":"")+'" style="align-items:center;margin-top:6px">'
         +'<button type="button" class="btn '+(q.answer===j?"btn-mint":"btn-light")+'" style="flex:0 0 58px" title="Sahi jawab mark karein" onclick="markAnswer('+i+','+j+')">'+("ABCD"[j])+(q.answer===j?" ✓":"")+'</button>'
         +'<input value="'+esc(o)+'" placeholder="Option '+("ABCD"[j])+'" oninput="updQ('+i+',\'opt'+j+'\',this.value)"></div>';
     }).join("");
@@ -411,6 +421,7 @@ function renderReports(){
   }).join(""):'<p class="sub">Abhi koi report nahi hai. App mein report button next build mein aayega — reports yahan nazar aayengi.</p>';
 }
 function openReportPaper(paperId){
+  if(typeof showTab==="function")showTab("papers");
   loadExistingPapers().then(function(){openExistingPaper(paperId);});
 }
 function resolveReport(i){
