@@ -167,6 +167,135 @@ a{color:#8A6D1F;font-weight:700}
     <div id="pinMsg" class="msg"></div>
   </section>
 
+
+  <section class="card" id="papersCard">
+    <h2>📄 Past Papers <span class="ur">· پرانے پرچے</span></h2>
+    <p class="sub">Purana paper search karke edit karein, ya khud naya paper add karein. Save karne par paper R2 par publish ho jayega.</p>
+    <div class="row">
+      <input id="paperSearch" placeholder="Paper search karein… e.g. PST 2025, Police, Assistant" oninput="searchPapers()">
+      <button class="btn btn-navy" style="flex:0 0 auto" onclick="loadExistingPapers()">🔍 Papers load karein</button>
+    </div>
+    <div style="height:10px"></div>
+    <button class="btn btn-gold btn-block" onclick="newCustomPaper()">➕ Naya Paper add karein · نیا پرچہ شامل کریں</button>
+    <div style="height:12px"></div>
+    <div id="paperResults"></div>
+
+    <div id="paperEditor" class="hidden">
+      <p class="sub" id="paperMode" style="margin-top:14px"></p>
+      <label>Paper title (English)</label><input id="pTitleEn" placeholder="e.g. ETEA PST Paper — 19 July 2025">
+      <label>Paper title (Urdu) <span class="ur">· اردو عنوان</span></label><input id="pTitleUr" dir="rtl">
+      <div class="row">
+        <div><label>Post <span class="ur">· عہدہ</span></label><input id="pPost" placeholder="e.g. PST"></div>
+        <div><label>Department <span class="ur">· محکمہ</span></label><input id="pDept" placeholder="e.g. Education"></div>
+      </div>
+      <div class="row">
+        <div><label>Service / Board</label><input id="pService" placeholder="ETEA / KPPSC / NTS"></div>
+        <div><label>Year <span class="ur">· سال</span></label><input id="pYear" type="number" placeholder="2025"></div>
+        <div><label>Test date <span class="ur">· ٹیسٹ کی تاریخ</span></label><input id="pDate" type="date"></div>
+      </div>
+
+      <label>Sawal paste karke import karein <span class="ur">· سوالات پیسٹ کریں</span></label>
+      <textarea id="pasteBox" rows="6" placeholder="1. Sawal yahan likhein?&#10;A) Option one&#10;B) Option two&#10;C) Option three&#10;D) Option four&#10;Answer: B&#10;&#10;2. Dusra sawal… (har sawal ke darmiyan khaali line)"></textarea>
+      <div style="height:8px"></div>
+      <button class="btn btn-light btn-block" onclick="pasteImport()">📥 Paste kiye sawal editor mein layein</button>
+
+      <label>Answer key <span class="ur">· جوابی کلید (1-B 2-C 3-A)</span></label>
+      <div class="row">
+        <input id="answerKeyBox" placeholder="1-B 2-C 3-A 4-D …">
+        <button class="btn btn-light" style="flex:0 0 auto" onclick="answerKeyImport()">Jawab mark karein</button>
+      </div>
+
+      <p id="qualityBox" style="margin:14px 0;font-weight:600"></p>
+      <div id="questionList"></div>
+      <button class="btn btn-light btn-block" onclick="addQuestion()">➕ Sawal add karein · سوال شامل کریں</button>
+      <div style="height:8px"></div>
+      <button class="btn btn-light btn-block" onclick="checkExistingDuplicates()">🔎 Duplicate sawal check karein</button>
+      <div style="height:12px"></div>
+      <button class="btn btn-mint btn-block" onclick="publishPaper()">🚀 Paper publish karein · شائع کریں</button>
+      <p class="small" style="margin-top:8px">Draft khud browser mein save hota rehta hai — page band ho jaye to wapas khul jayega.</p>
+    </div>
+    <div class="progress" id="paperProgress"><i></i></div>
+    <div id="paperMsg" class="msg"></div>
+  </section>
+
+  <section class="card hidden" id="captionCard">
+    <h2>💬 WhatsApp Caption</h2>
+    <p class="sub">Paper publish ho gaya — ye caption copy karke WhatsApp par lagayein. App link wali jagah apna link lagayein.</p>
+    <textarea id="captionBox" rows="7"></textarea>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:600">
+      <input type="checkbox" id="captionFooter" style="width:auto" onchange="makeCaption()"> Shop footer + phone number shamil karein
+    </label>
+    <div style="height:10px"></div>
+    <button class="btn btn-mint btn-block" onclick="copyCaption()">📋 Caption copy karein</button>
+    <div id="captionMsg" class="msg"></div>
+  </section>
+
+  <section class="card">
+    <h2>🗓️ Upcoming Tests Calendar <span class="ur">· آنے والے ٹیسٹ</span></h2>
+    <p class="sub">Apply last date, roll slip aur test date yahan lagayein — app countdown dikhayegi.</p>
+    <button class="btn btn-light btn-block" onclick="loadCalendar()">Calendar load karein</button>
+    <div style="height:12px"></div>
+    <div id="calList"></div>
+    <label>Title (English)</label><input id="cTitleEn" placeholder="e.g. KPK Police Constable — ETEA">
+    <label>Title (Urdu)</label><input id="cTitleUr" dir="rtl">
+    <div class="row">
+      <div><label>Post</label><input id="cPost"></div>
+      <div><label>Department</label><input id="cDept"></div>
+    </div>
+    <div class="row">
+      <div><label>Apply last date</label><input id="cApply" type="date"></div>
+      <div><label>Roll slip date</label><input id="cRoll" type="date"></div>
+      <div><label>Test date</label><input id="cTest" type="date"></div>
+    </div>
+    <label>Link (optional)</label><input id="cLink" placeholder="https://…">
+    <div style="height:12px"></div>
+    <div class="row">
+      <button class="btn btn-light" onclick="addEvent()">➕ Event add karein</button>
+      <button class="btn btn-mint" onclick="publishCalendar()">🚀 Calendar publish karein</button>
+    </div>
+    <div class="progress" id="calProgress"><i></i></div>
+    <div id="calMsg" class="msg"></div>
+  </section>
+
+  <section class="card">
+    <h2>📖 Syllabus Editor <span class="ur">· سلیبس درستگی</span></h2>
+    <p class="sub">Post search karke subjects aur marks theek karein. Original syllabus waisa hi rahega, correction alag save hogi.</p>
+    <div class="row">
+      <input id="sylSearch" placeholder="Post search karein… e.g. PST, Constable" oninput="searchSyllabus()">
+      <button class="btn btn-navy" style="flex:0 0 auto" onclick="loadSyllabus()">Syllabus load karein</button>
+    </div>
+    <div style="height:12px"></div>
+    <div id="sylResults"></div>
+    <div id="sylEditor" class="hidden">
+      <h3 id="sylTitle" style="margin:12px 0"></h3>
+      <div id="sylSubjects"></div>
+      <p id="sylTotal" style="font-weight:700;margin:10px 0"></p>
+      <div class="row">
+        <button class="btn btn-light" onclick="currentSyllabus.subjects.push({name:'',marks:null});renderSyllabusSubjects()">➕ Subject add karein</button>
+        <button class="btn btn-mint" onclick="publishSyllabus()">🚀 Correction publish karein</button>
+      </div>
+    </div>
+    <div class="progress" id="sylProgress"><i></i></div>
+    <div id="sylMsg" class="msg"></div>
+  </section>
+
+  <section class="card">
+    <h2>🐞 User Reports <span class="ur">· صارفین کی رپورٹس</span></h2>
+    <p class="sub">App se aayi ghalti ki reports yahan nazar aayengi. Report khol kar paper theek karein, phir resolved mark karein.</p>
+    <button class="btn btn-light btn-block" onclick="loadReports()">Reports load karein</button>
+    <div style="height:12px"></div>
+    <div id="repList"></div>
+    <div class="progress" id="repProgress"><i></i></div>
+    <div id="repMsg" class="msg"></div>
+  </section>
+
+  <section class="card">
+    <h2>💾 Backup <span class="ur">· بیک اپ</span></h2>
+    <p class="sub">Pins, naye papers ki list, corrections, calendar aur reports — sab ek file mein download karein.</p>
+    <button class="btn btn-navy btn-block" onclick="downloadBackup()">⬇️ Backup download karein</button>
+    <div id="backupMsg" class="msg"></div>
+  </section>
+
   <div class="grid2">
     <section class="card">
       <h2>☁️ Data Update <span class="ur">· ڈیٹا اپڈیٹ</span></h2>
@@ -405,5 +534,7 @@ function triggerUpload(){
 
 if(token())showApp();
 </script>
+<script src="admin-extra.js"></script>
+<script>if(token())loadDraft();</script>
 </body>
 </html>
