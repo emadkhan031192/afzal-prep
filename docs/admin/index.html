@@ -355,9 +355,20 @@ function showApp(){
 }
 
 function fetchJson(url){return fetch(url+"?t="+Date.now()).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});}
+/* R2 r2.dev sends no CORS header, so browser fetch from GitHub Pages is blocked.
+   Same files live same-origin under ../packs/ — try those first, R2 as fallback. */
+var PAGES_PACKS = "../packs/";
+function fetchPackJson(name){
+  return fetchJson(PAGES_PACKS+name).catch(function(){return fetchJson(R2+name);});
+}
+function fetchPackRaw(name){
+  return fetch(PAGES_PACKS+name+"?t="+Date.now()).then(function(r){
+    if(!r.ok)throw new Error(r.status);return r;
+  }).catch(function(){return fetch(R2+name+"?t="+Date.now());});
+}
 function loadDashboard(){
-  Promise.allSettled([fetchJson(R2+"manifest.json"),fetchJson(R2+"syllabus.json"),
-    fetchJson(R2+"pins.json"),fetchJson(R2+"most_repeated.json")]).then(function(res){
+  Promise.allSettled([fetchPackJson("manifest.json"),fetchPackJson("syllabus.json"),
+    fetchPackJson("pins.json"),fetchPackJson("most_repeated.json")]).then(function(res){
     var man=res[0],syl=res[1],pin=res[2],mr=res[3],ok=0;
     if(man.status==="fulfilled"){$("stPacks").textContent=(man.value.packs||[]).length;ok++;}
     if(syl.status==="fulfilled"){$("stSyllabus").textContent=(syl.value.syllabus||[]).length;
@@ -369,9 +380,14 @@ function loadDashboard(){
     }
     if(mr.status==="fulfilled"){$("stRepeated").textContent=mr.value.topCount||(mr.value.items||[]).length;
       $("infoRepeated").textContent=(mr.value.topCount||0)+" MCQs · sab se zyada "+(mr.value.maxRepeats||0)+" dafa aya";ok++;}
-    if(ok===4){$("dashSub").textContent="Live data R2 se aa raha hai ✅ · Live from R2";
-      $("infoSub").textContent="Ye files app seedha R2 se leti hai.";}
-    else msg("dashMsg","Kuch data load nahi hua — internet check karke page refresh karein. ("+ok+"/4)","err");
+    if(man.status!=="fulfilled")$("stPacks").textContent="—";
+    if(syl.status!=="fulfilled")$("stSyllabus").textContent="—";
+    if(pin.status!=="fulfilled")$("stPins").textContent="—";
+    if(mr.status!=="fulfilled")$("stRepeated").textContent="—";
+    if(ok===4){$("dashSub").textContent="Live data load ho gaya ✅ · Data loaded";
+      $("infoSub").textContent="Ye files app R2 se leti hai, panel wohi data dikhata hai.";}
+    else if(ok>0)msg("dashMsg","Kuch cards load nahi hue ("+ok+"/4) — baqi data theek hai. Page refresh karke dobara dekhein.","err");
+    else msg("dashMsg","Data load nahi hua — internet check karke page refresh karein. (0/4)","err");
   });
 }
 

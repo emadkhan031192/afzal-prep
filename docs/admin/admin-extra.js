@@ -51,7 +51,7 @@ function publishFiles(files,msgId,progId,doneText){
 function loadExistingPapers(){
   if(existingLoaded)return Promise.resolve();
   msg("paperMsg","Purane papers load ho rahe hain… (pehli dafa thoda time lagega)","info");
-  return fetch(R2+"papers.json.gz?t="+Date.now()).then(function(r){
+  return fetchPackRaw("papers.json.gz").then(function(r){
     if(!r.ok)throw new Error(r.status);
     var stream=r.body.pipeThrough(new DecompressionStream("gzip"));
     return new Response(stream).json();
@@ -343,7 +343,7 @@ function publishCalendar(){
 /* ---------- Syllabus editor ---------- */
 function loadSyllabus(){
   if(syllabusList.length)return;
-  fetchJson(R2+"syllabus.json").then(function(d){
+  fetchPackJson("syllabus.json").then(function(d){
     syllabusList=d.syllabus||[];
     msg("sylMsg","✅ "+syllabusList.length+" syllabus posts load ho gaye. Search karein.","ok");
   }).catch(function(e){msg("sylMsg","Syllabus load nahi hua ("+e.message+").","err");});
