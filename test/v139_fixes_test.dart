@@ -80,9 +80,7 @@ void main() {
   test('bundled catalog: every practice set has a real pack', () {
     final raw = File('assets/data/catalog.json').readAsStringSync();
     final data = PrepData.fromCatalogJson(raw);
-    final sets = [
-      for (final d in data.departments) ...d.practiceSets,
-    ];
+    final sets = [for (final d in data.departments) ...d.practiceSets];
     // 172 compilations flatten to 196 nested sets in the shipped catalog.
     expect(sets.length, greaterThanOrEqualTo(172));
     for (final set in sets) {

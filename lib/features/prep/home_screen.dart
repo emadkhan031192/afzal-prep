@@ -98,8 +98,9 @@ class _HomeTabState extends State<HomeTab> {
     final c = widget.controller;
     final daily = dailyMockQuestions(c.data, DateTime.now()).take(10).toList();
     final recent = c.data.recentPapers;
-    final upcomingCount =
-        c.data.syllabus.where((e) => e.isUpcomingOn(DateTime.now())).length;
+    final upcomingCount = c.data.syllabus
+        .where((e) => e.isUpcomingOn(DateTime.now()))
+        .length;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),

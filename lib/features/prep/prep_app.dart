@@ -82,10 +82,7 @@ class _PrepBootstrapState extends State<_PrepBootstrap> {
                     'Afzal Academy',
                     style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
                   ),
-                  Text(
-                    'Loading…',
-                    style: TextStyle(color: PrepColors.muted),
-                  ),
+                  Text('Loading…', style: TextStyle(color: PrepColors.muted)),
                 ],
               ),
             ),

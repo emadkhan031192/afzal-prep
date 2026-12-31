@@ -38,8 +38,7 @@ class _SyllabusScreenState extends State<SyllabusScreen> {
   List<SyllabusEntry> get _filtered {
     final q = query.trim().toLowerCase();
     return widget.controller.data.syllabus.where((e) {
-      if (when == SyllabusWhen.upcoming &&
-          !e.isUpcomingOn(DateTime.now())) {
+      if (when == SyllabusWhen.upcoming && !e.isUpcomingOn(DateTime.now())) {
         return false;
       }
       if (when == SyllabusWhen.previous && e.isUpcomingOn(DateTime.now())) {
@@ -471,8 +470,7 @@ class SyllabusDepartmentScreen extends StatelessWidget {
             !e.isUpcomingOn(DateTime.now())) {
           return false;
         }
-        if (when == SyllabusWhen.previous &&
-            e.isUpcomingOn(DateTime.now())) {
+        if (when == SyllabusWhen.previous && e.isUpcomingOn(DateTime.now())) {
           return false;
         }
         return true;
