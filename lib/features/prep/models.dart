@@ -429,6 +429,17 @@ class SyllabusEntry {
   final List<SyllabusAppearance> appearances;
   final int mergedCount;
 
+  /// True only while this entry is still upcoming on [now]: a passed
+  /// apply last date means it must no longer be shown as upcoming.
+  bool isUpcomingOn(DateTime now) {
+    if (!upcoming) return false;
+    if (lastDate.isEmpty) return true;
+    final end = DateTime.tryParse(lastDate);
+    if (end == null) return true;
+    final today = DateTime(now.year, now.month, now.day);
+    return !DateTime(end.year, end.month, end.day).isBefore(today);
+  }
+
   String get appearancesLabel => appearances
       .map(
         (a) => [
@@ -657,12 +668,27 @@ class PrepData {
       }
       final practiceSets = <PrepPaper>[];
       for (final sraw in (d['practiceSets'] as List<dynamic>? ?? const [])) {
-        final setMap = Map<String, dynamic>.from(sraw as Map<String, dynamic>);
-        setMap['departmentId'] ??= d['id'];
-        setMap['packId'] ??= d['packId'];
-        final set = paperFrom(setMap, isSet: true);
-        practiceSets.add(set);
-        allSets.add(set);
+        final compilation = sraw as Map<String, dynamic>;
+        // Catalog practice compilations nest their real sets under
+        // practiceSets[].sets[]; flatten them so each set keeps its own
+        // id, service and packId (otherwise compilations open empty and
+        // no pack download is triggered). Flat entries still work.
+        final nested = compilation['sets'] as List<dynamic>?;
+        final entries = (nested == null || nested.isEmpty)
+            ? [compilation]
+            : nested.cast<Map<String, dynamic>>();
+        for (final entry in entries) {
+          final setMap = Map<String, dynamic>.from(entry);
+          setMap['departmentId'] ??= d['id'];
+          setMap['postTitle'] ??= compilation['titleEn'];
+          setMap['packId'] ??= d['packId'];
+          final set = paperFrom(
+            setMap,
+            isSet: !(setMap['isDatedPaper'] as bool? ?? false),
+          );
+          practiceSets.add(set);
+          allSets.add(set);
+        }
       }
       departments.add(
         PrepDepartment(
@@ -965,6 +991,15 @@ class UpcomingTest {
 
   /// Whole days from [now]'s date to the apply last date (negative =
   /// passed). Null when no date is set.
+  /// True only while a future date remains: passed apply/test dates
+  /// must not be shown as upcoming, and dateless entries never claim it.
+  bool isUpcomingOn(DateTime now) {
+    final apply = daysToApplyLastDate(now);
+    final test = daysToTest(now);
+    if (apply == null && test == null) return false;
+    return (apply ?? -1) >= 0 || (test ?? -1) >= 0;
+  }
+
   int? daysToApplyLastDate(DateTime now) => _daysTo(applyLastDate, now);
   int? daysToTest(DateTime now) => _daysTo(testDate, now);
 
@@ -1000,6 +1035,9 @@ class PinsConfig {
 
   List<PinItem> livePins(DateTime now) =>
       pins.where((p) => p.isLive(now)).toList(growable: false);
+
+  List<UpcomingTest> liveUpcoming(DateTime now) =>
+      upcoming.where((u) => u.isUpcomingOn(now)).toList(growable: false);
 }
 
 enum TimerMode { auto, on, off }

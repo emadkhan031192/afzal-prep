@@ -49,9 +49,10 @@ class _PrepBootstrapState extends State<_PrepBootstrap> {
       store: SharedPreferencesPrepStore(),
     );
     await controller.restoreDownloadedPacks();
-    // Pins/syllabus refresh in the background; bundled/cached copies
-    // already show, so the app never waits on the network.
-    controller.refreshRemoteConfig();
+    // No network on launch: only previously cached pins/syllabus are
+    // applied. Remote refresh happens only on explicit user action
+    // (content-pack download), matching the privacy policy.
+    controller.loadCachedRemoteConfig();
     return controller;
   }
 
@@ -78,11 +79,11 @@ class _PrepBootstrapState extends State<_PrepBootstrap> {
                   CircularProgressIndicator(color: PrepColors.green),
                   SizedBox(height: 16),
                   Text(
-                    'افضل تیاری',
+                    'Afzal Academy',
                     style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
                   ),
                   Text(
-                    'تیاری لوڈ ہو رہی ہے…',
+                    'Loading…',
                     style: TextStyle(color: PrepColors.muted),
                   ),
                 ],

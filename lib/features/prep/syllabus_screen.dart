@@ -38,8 +38,13 @@ class _SyllabusScreenState extends State<SyllabusScreen> {
   List<SyllabusEntry> get _filtered {
     final q = query.trim().toLowerCase();
     return widget.controller.data.syllabus.where((e) {
-      if (when == SyllabusWhen.upcoming && !e.upcoming) return false;
-      if (when == SyllabusWhen.previous && e.upcoming) return false;
+      if (when == SyllabusWhen.upcoming &&
+          !e.isUpcomingOn(DateTime.now())) {
+        return false;
+      }
+      if (when == SyllabusWhen.previous && e.isUpcomingOn(DateTime.now())) {
+        return false;
+      }
       if (q.isEmpty) return true;
       return e.post.toLowerCase().contains(q) ||
           e.department.toLowerCase().contains(q) ||
@@ -462,8 +467,14 @@ class SyllabusDepartmentScreen extends StatelessWidget {
     final entries = _yearSorted(
       c.data.syllabus.where((e) {
         if (e.departmentId != departmentId) return false;
-        if (when == SyllabusWhen.upcoming && !e.upcoming) return false;
-        if (when == SyllabusWhen.previous && e.upcoming) return false;
+        if (when == SyllabusWhen.upcoming &&
+            !e.isUpcomingOn(DateTime.now())) {
+          return false;
+        }
+        if (when == SyllabusWhen.previous &&
+            e.isUpcomingOn(DateTime.now())) {
+          return false;
+        }
         return true;
       }).toList(),
     );
@@ -631,7 +642,7 @@ class _SyllabusRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              if (entry.upcoming)
+              if (entry.isUpcomingOn(DateTime.now()))
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 7,
@@ -713,7 +724,7 @@ class SyllabusDetailScreen extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (entry.upcoming)
+                        if (entry.isUpcomingOn(DateTime.now()))
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,

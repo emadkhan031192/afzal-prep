@@ -66,7 +66,7 @@ class S {
   String get departments => t('محکمے', 'Departments');
   String get questionSet => t('سوالات کا سیٹ', 'Question set');
   String totalQuestionsLabel(int n) =>
-      t('کل $n سوالات', '$n questions in total');
+      t('$n منفرد سوالات', '$n unique questions');
   String get pastPapersTab => t('پرانے پرچے', 'Past Papers');
   String get byPostTab => t('پوسٹ', 'By Post');
   String get seeAll => t('سب دیکھیں', 'See all');
@@ -180,7 +180,7 @@ class S {
   String ageText(int y, int m, int d) =>
       t('$y سال، $m ماہ، $d دن', '$y years, $m months, $d days');
   String get overLimit => t('حد سے زیادہ', 'Over the limit');
-  String get withinLimit => t('حد کے اندر — اہل', 'Within limit — eligible');
+  String get withinLimit => t('حد کے اندر (اندازہ)', 'Within limit (estimate)');
   String limitText(int years) => t('حد: $years سال', 'Limit: $years years');
   String get shareResult => t('نتیجہ شیئر / کاپی کریں', 'Share / copy result');
   String get checkAgeForPost =>
@@ -217,7 +217,7 @@ class S {
       t('اسکریننگ ٹیسٹ % (اختیاری)', 'Screening test % (optional)');
   String get academicOf20 => t('اکیڈمک /20', 'Academic /20');
   String get estimateOf100 => t('اندازہ /100', 'Estimate /100');
-  String get exactLabel => t('درست', 'Exact');
+  String get exactLabel => t('حساب شدہ', 'Calculated');
   String get mdcatMarks => t('MDCAT نمبر (/200)', 'MDCAT marks (/200)');
   String get targetAggregate => t('ہدف ایگریگیٹ', 'Target aggregate');
   String get mdcatNeeded => t('درکار MDCAT نمبر', 'MDCAT marks needed');
@@ -355,8 +355,8 @@ class S {
   );
   String get important => t('اہم بات', 'Important');
   String get importantNote => t(
-    'صرف مشق کے لیے مواد — کسی ٹیسٹنگ ادارے کی سرکاری ایپ نہیں۔ ہر پرچے پر ماخذ درج ہے۔ تفصیل ہمیشہ اشتہار سے تصدیق کریں۔',
-    'Practice material only — not an official app of any testing body. Every paper names its source. Always verify details from the advertisement.',
+    'صرف مشق کے لیے مواد — کسی ٹیسٹنگ ادارے کی سرکاری ایپ نہیں۔ تفصیل ہمیشہ اشتہار سے تصدیق کریں۔',
+    'Practice material only — not an official app of any testing body. Always verify details from the advertisement.',
   );
   String get feedback =>
       t('رائے یا غلطی کی اطلاع', 'Feedback or report a mistake');

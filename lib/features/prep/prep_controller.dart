@@ -368,15 +368,20 @@ class PrepController extends ChangeNotifier {
     return refs.take(8).toList(growable: false);
   }
 
-  /// Refresh pins + syllabus from the packs host (admin-updatable
-  /// without an app release). Cached copy first, then network; any
-  /// failure keeps the bundled/cached data (offline fallback).
-  Future<void> refreshRemoteConfig() async {
+  /// Apply previously cached pins/syllabus only. No network access:
+  /// launch must not contact the packs host (privacy policy).
+  Future<void> loadCachedRemoteConfig() async {
     for (final file in ['pins.json', 'syllabus.json']) {
       final cached = await packManager.cachedRemoteJson(file);
       if (cached != null) _applyRemoteConfig(file, cached);
     }
     notifyListeners();
+  }
+
+  /// Refresh pins + syllabus from the packs host. Only call from an
+  /// explicit user action (e.g. content-pack download), never launch.
+  Future<void> refreshRemoteConfig() async {
+    await loadCachedRemoteConfig();
     for (final file in ['pins.json', 'syllabus.json']) {
       final remote = await packManager.fetchRemoteJson(file);
       if (remote != null) {
@@ -510,6 +515,9 @@ class PrepController extends ChangeNotifier {
     downloadedPackIds.add(packId);
     notifyListeners();
     await store.saveStringSet(downloadedPacksKey, downloadedPackIds);
+    // User explicitly downloaded content, so refreshing the small
+    // pins/syllabus config now matches the privacy policy.
+    refreshRemoteConfig();
     return true;
   }
 

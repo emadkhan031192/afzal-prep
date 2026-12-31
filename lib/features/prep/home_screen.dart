@@ -98,7 +98,8 @@ class _HomeTabState extends State<HomeTab> {
     final c = widget.controller;
     final daily = dailyMockQuestions(c.data, DateTime.now()).take(10).toList();
     final recent = c.data.recentPapers;
-    final upcomingCount = c.data.syllabus.where((e) => e.upcoming).length;
+    final upcomingCount =
+        c.data.syllabus.where((e) => e.isUpcomingOn(DateTime.now())).length;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
@@ -132,7 +133,7 @@ class _HomeTabState extends State<HomeTab> {
               child: Text.rich(
                 TextSpan(
                   children: [
-                    TextSpan(text: 'THE AFZAL\n'),
+                    TextSpan(text: 'AFZAL\n'),
                     TextSpan(
                       text: 'ACADEMY',
                       style: TextStyle(color: PrepColors.gold),
@@ -318,7 +319,7 @@ class _HomeTabState extends State<HomeTab> {
   /// card with countdown + pinned items as a horizontal chips row.
   Widget _recentUpcomingSection(PrepController c) {
     final pins = c.data.pins.livePins(DateTime.now());
-    final upcoming = c.data.pins.upcoming;
+    final upcoming = c.data.pins.liveUpcoming(DateTime.now());
     if (pins.isEmpty && upcoming.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
