@@ -167,9 +167,9 @@ void main() {
   });
 
   test('syllabus.json deduped, teaching 8 exact, no links, dept hint', () {
-    final payload = jsonDecode(
-      File('assets/data/syllabus.json').readAsStringSync(),
-    ) as Map<String, dynamic>;
+    final payload =
+        jsonDecode(File('assets/data/syllabus.json').readAsStringSync())
+            as Map<String, dynamic>;
     final entries = (payload['syllabus'] as List).cast<Map<String, dynamic>>();
     final counts = payload['counts'] as Map<String, dynamic>;
     expect(entries.length, counts['published']);
@@ -224,9 +224,9 @@ void main() {
   });
 
   test('most_repeated.json: top 1000 sorted, honest counts', () {
-    final payload = jsonDecode(
-      File('assets/data/most_repeated.json').readAsStringSync(),
-    ) as Map<String, dynamic>;
+    final payload =
+        jsonDecode(File('assets/data/most_repeated.json').readAsStringSync())
+            as Map<String, dynamic>;
     final items = (payload['items'] as List).cast<Map<String, dynamic>>();
     expect(items.length, 1000);
     expect(payload['topCount'], 1000);

@@ -466,8 +466,7 @@ class SyllabusDepartmentScreen extends StatelessWidget {
     final entries = _yearSorted(
       c.data.syllabus.where((e) {
         if (e.departmentId != departmentId) return false;
-        if (when == SyllabusWhen.upcoming &&
-            !e.isUpcomingOn(DateTime.now())) {
+        if (when == SyllabusWhen.upcoming && !e.isUpcomingOn(DateTime.now())) {
           return false;
         }
         if (when == SyllabusWhen.previous && e.isUpcomingOn(DateTime.now())) {

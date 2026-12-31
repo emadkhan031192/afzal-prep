@@ -5,8 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('v1.3.5 rebrand: name, icon assets, exact colors', () {
-    final manifest = File('android/app/src/main/AndroidManifest.xml')
-        .readAsStringSync();
+    final manifest = File(
+      'android/app/src/main/AndroidManifest.xml',
+    ).readAsStringSync();
     expect(manifest, contains('android:label="Afzal Academy"'));
     expect(manifest, contains('com.afzaleservices.prep'.split('.').first));
     final theme = File('lib/features/prep/theme.dart').readAsStringSync();
@@ -21,8 +22,9 @@ void main() {
     expect(File('assets/branding/icon-512.png').existsSync(), isTrue);
     expect(File('assets/branding/logo-full.png').existsSync(), isTrue);
     expect(
-      File('android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png')
-          .existsSync(),
+      File(
+        'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png',
+      ).existsSync(),
       isTrue,
     );
     final lib = Directory('lib')
