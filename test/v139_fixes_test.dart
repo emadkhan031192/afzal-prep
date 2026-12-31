@@ -139,9 +139,9 @@ void main() {
     expect(app, contains('loadCachedRemoteConfig'));
     expect(app, isNot(contains('controller.refreshRemoteConfig()')));
     // Catalog JSON sanity for the counts used above.
-    final catalog =
-        jsonDecode(File('assets/data/catalog.json').readAsStringSync())
-            as Map<String, dynamic>;
+    final catalog = jsonDecode(
+      File('assets/data/catalog.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
     expect(catalog['totalQuestions'], 99396);
   });
 }

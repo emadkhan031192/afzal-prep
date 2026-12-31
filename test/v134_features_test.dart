@@ -143,9 +143,8 @@ void main() {
     final raw = gzip.decode(
       File('assets/data/most_repeated_subjects.json.gz').readAsBytesSync(),
     );
-    final remote = File(
-      'docs/packs/most_repeated_subjects.json.gz',
-    ).readAsBytesSync();
+    final remote = File('docs/packs/most_repeated_subjects.json.gz')
+        .readAsBytesSync();
     expect(
       remote,
       File('assets/data/most_repeated_subjects.json.gz').readAsBytesSync(),
@@ -216,9 +215,9 @@ void main() {
   });
 
   test('syllabus data audit: department present or honestly unknown', () {
-    final payload =
-        jsonDecode(File('assets/data/syllabus.json').readAsStringSync())
-            as Map<String, dynamic>;
+    final payload = jsonDecode(
+      File('assets/data/syllabus.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
     final entries = (payload['syllabus'] as List).cast<Map<String, dynamic>>();
     expect(entries.length, 1055);
     var unknown = 0;

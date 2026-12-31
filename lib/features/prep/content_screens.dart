@@ -45,9 +45,8 @@ Future<bool> ensurePackUi(
   final ok = await c.ensurePack(packId, onProgress: (p) => progress.value = p);
   if (dialogShown && context.mounted) Navigator.of(context).pop();
   if (!ok && context.mounted) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(c.s.downloadFailed)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(c.s.downloadFailed)));
   }
   return ok;
 }

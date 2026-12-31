@@ -207,9 +207,8 @@ class _MethodChooserScreenState extends State<MethodChooserScreen> {
         borderRadius: BorderRadius.circular(16),
         onTap: () {
           if (_availableFor(style) == 0) {
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(SnackBar(content: Text(c.s.noResults)));
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(c.s.noResults)));
             return;
           }
           startTest(
@@ -745,9 +744,8 @@ class _CustomTestScreenState extends State<CustomTestScreen> {
     required bool withTimer,
   }) async {
     if (questions.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(c.s.noResults)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(c.s.noResults)));
       return;
     }
     final settings = c.testSettings.copyWith(
@@ -1243,9 +1241,8 @@ class _CustomTestScreenState extends State<CustomTestScreen> {
       }).toList();
     }
     if (pool.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(c.s.noResults)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(c.s.noResults)));
       return;
     }
     final settings = c.testSettings.copyWith(

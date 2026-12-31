@@ -37,9 +37,9 @@ void main() {
   });
 
   test('syllabus entries: no links, totals validate, none sample', () {
-    final json =
-        jsonDecode(File('docs/packs/syllabus.json').readAsStringSync())
-            as Map<String, dynamic>;
+    final json = jsonDecode(
+      File('docs/packs/syllabus.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
     final entries = [
       for (final raw in json['syllabus'] as List)
         SyllabusEntry.fromJson(raw as Map<String, dynamic>),
@@ -61,9 +61,9 @@ void main() {
   });
 
   test('complete data: arranged total, no repeats inside a list', () {
-    final catalog =
-        jsonDecode(File('assets/data/catalog.json').readAsStringSync())
-            as Map<String, dynamic>;
+    final catalog = jsonDecode(
+      File('assets/data/catalog.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
     expect(catalog['arrangedQuestions'], 412133);
     final breakdown = catalog['arrangedBreakdown'] as Map;
     expect(
@@ -72,18 +72,18 @@ void main() {
       412133,
     );
     // Every pack set list is repeat-free and matches catalog counts.
-    final manifest =
-        jsonDecode(File('docs/packs/manifest.json').readAsStringSync())
-            as Map<String, dynamic>;
+    final manifest = jsonDecode(
+      File('docs/packs/manifest.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
     expect(manifest['version'], 4);
     var checkedSets = 0;
     for (final raw in manifest['packs'] as List) {
       final pack = raw as Map;
       final file = File('docs/${pack['file']}');
       expect(file.existsSync(), isTrue, reason: '${pack['id']}');
-      final decoded =
-          jsonDecode(utf8.decode(gzip.decode(file.readAsBytesSync())))
-              as Map<String, dynamic>;
+      final decoded = jsonDecode(
+        utf8.decode(gzip.decode(file.readAsBytesSync())),
+      ) as Map<String, dynamic>;
       expect(decoded['version'], 4);
       for (final s in decoded['sets'] as List) {
         final ids = (s as Map)['q'] as List;

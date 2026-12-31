@@ -118,9 +118,8 @@ Future<void> copyText(
 ) async {
   await Clipboard.setData(ClipboardData(text: text));
   if (context.mounted) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(c.s.copied)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(c.s.copied)));
   }
 }
 
